@@ -7,7 +7,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { darkMode: 'class' }</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; }
   body { font-family: Inter, system-ui, -apple-system, sans-serif; font-size: 12px; -webkit-font-smoothing: antialiased; }
@@ -217,6 +217,34 @@
     animation: btnSweep 3.2s ease-in-out infinite;
   }
   @keyframes btnSweep { 0%, 55% { left: -120%; } 100% { left: 140%; } }
+  .luaak-emblem {
+    background: linear-gradient(145deg, rgba(16,185,129,0.22), rgba(15,23,42,0.95));
+    border: 1.5px solid rgba(52,211,153,0.45);
+    box-shadow: 0 8px 22px -6px rgba(16,185,129,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+  }
+  .luaak-wordmark {
+    font-family: 'Outfit', Inter, sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    background: linear-gradient(120deg, #ffffff 0%, #6ee7b7 30%, #2dd4bf 52%, #ffffff 74%, #34d399 100%);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: luaakShine 5.5s linear infinite;
+  }
+  @keyframes luaakShine {
+    0% { background-position: 0% center; }
+    100% { background-position: 220% center; }
+  }
+  .luaak-tagline {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+  .luaak-tagline span { color: #34d399; }
 </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -229,15 +257,27 @@
   <div id="loginSpotlight"></div>
 
   <form id="loginCard" onsubmit="handleLogin(event)" class="w-[410px] max-w-[92vw] rounded-2xl bg-slate-900/75 backdrop-blur-2xl border border-white/10 shadow-2xl p-7 text-slate-100 space-y-5">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="login-logo-ring w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-lg">L</div>
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3.5">
+        <div class="login-logo-ring luaak-emblem w-12 h-12 rounded-2xl flex items-center justify-center shrink-0">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="luaakGradLogin" x1="4" y1="3" x2="24" y2="25" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6ee7b7"/>
+                <stop offset="55%" stop-color="#10b981"/>
+                <stop offset="100%" stop-color="#38bdf8"/>
+              </linearGradient>
+            </defs>
+            <path d="M8 5V20.5C8 21.6 8.9 22.5 10 22.5H21.5" stroke="url(#luaakGradLogin)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M15.5 7.5L21.5 7.5M21.5 7.5L21.5 13.5M21.5 7.5L14 15" stroke="#a7f3d0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
         <div>
-          <div class="font-extrabold text-lg tracking-tight text-white leading-tight">LUAAK</div>
-          <div class="text-[11px] text-emerald-300/80 font-medium">Control Center</div>
+          <div class="luaak-wordmark text-xl leading-none">LUAAK</div>
+          <div class="luaak-tagline mt-1.5">E-COMMERCE <span>•</span> ANALYSIS</div>
         </div>
       </div>
-      <span id="loginModeBadge" class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🔓 Open Access</span>
+      <span id="loginModeBadge" class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">🔓 Open Access</span>
     </div>
 
     <div>
@@ -2543,10 +2583,22 @@ function render(fromFit) {
   if (clearTabNameSpan) clearTabNameSpan.textContent = tab;
 
   const brandHtml = `<div class="flex items-center gap-2.5 px-1.5 py-2 mb-4 border-b border-slate-800/80 pb-3.5">
-    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-sm shadow-md shrink-0">L</div>
+    <div class="luaak-emblem w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+      <svg width="20" height="20" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="luaakGradNav" x1="4" y1="3" x2="24" y2="25" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6ee7b7"/>
+            <stop offset="55%" stop-color="#10b981"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+        </defs>
+        <path d="M8 5V20.5C8 21.6 8.9 22.5 10 22.5H21.5" stroke="url(#luaakGradNav)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M15.5 7.5L21.5 7.5M21.5 7.5L21.5 13.5M21.5 7.5L14 15" stroke="#a7f3d0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
     <div class="nav-label">
-      <div class="font-extrabold text-sm tracking-tight text-white leading-tight">LUAAK</div>
-      <div class="text-[10px] text-slate-400 font-medium">Control Center</div>
+      <div class="luaak-wordmark text-sm leading-none">LUAAK</div>
+      <div class="luaak-tagline mt-1" style="font-size:8px;letter-spacing:0.12em;">E-COMMERCE <span>•</span> ANALYSIS</div>
     </div>
   </div>`;
   const topNav = brandHtml + TABS.map(t => `<button onclick="go('${t}')" title="${escAttr(t)}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-lg transition-all ${t === tab ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900 border border-transparent'}"><span class="w-6 text-center text-sm leading-none shrink-0">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${t}</span></button>`).join('');
