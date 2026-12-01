@@ -717,11 +717,17 @@ let channelSheets = {};
 let channelDraftUrls = {};
 let channelSyncStatus = {};
 let driveFolderUrl = '';
-let gasApiUrl = '';
+const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxlbmnFtyLLJmyB72BYHWY723hHiVGb3EWoEqHnncv_BNzy_T3dDXFQ_wGB4PtyCr9NOg/exec';
+let gasApiUrl = DEFAULT_GAS_API_URL;
 let gasApiStatus = '';
 
 function loadGasApiUrl() {
-  try { gasApiUrl = (localStorage.getItem('luaak_gas_api_url') || '').trim(); } catch (e) { gasApiUrl = ''; }
+  try {
+    const saved = localStorage.getItem('luaak_gas_api_url');
+    gasApiUrl = saved === null ? DEFAULT_GAS_API_URL : saved.trim();
+  } catch (e) {
+    gasApiUrl = DEFAULT_GAS_API_URL;
+  }
 }
 function saveGasApiUrl() {
   const inp = document.getElementById('gasApiUrlInput');
@@ -752,7 +758,7 @@ function saveGasApiUrl() {
 function clearGasApiUrl() {
   gasApiUrl = '';
   gasApiStatus = 'Disconnected';
-  try { localStorage.removeItem('luaak_gas_api_url'); } catch (e) {}
+  try { localStorage.setItem('luaak_gas_api_url', ''); } catch (e) {}
   render();
 }
 
