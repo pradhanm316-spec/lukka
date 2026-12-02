@@ -325,11 +325,28 @@
 <div class="app-shell">
   <nav id="nav" class="shrink-0 bg-slate-950 text-slate-300 border-r border-slate-800/80 p-2.5 flex flex-col justify-between text-xs overflow-y-auto"></nav>
   <main class="app-main">
-    <header class="relative z-40 flex justify-between items-center px-5 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shrink-0">
-      <div class="flex items-center gap-3 min-w-0">
+    <header class="relative z-40 flex justify-between items-center gap-3 px-5 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shrink-0">
+      <div class="flex items-center gap-3 min-w-0 shrink-0">
         <h1 id="title" class="text-base font-bold tracking-tight text-slate-900 dark:text-white truncate"></h1>
         <span id="sync" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 empty:hidden"></span>
       </div>
+
+      <!-- Universal Search Bar -->
+      <div id="globalSearchWrap" class="relative flex-1 max-w-md mx-2">
+        <div class="relative flex items-center">
+          <span class="absolute left-3 text-slate-400 text-xs pointer-events-none">🔍</span>
+          <input id="globalSearchInput" type="text" autocomplete="off"
+            placeholder="Search Order Line ID, Order ID, SKU, Invoice, CN, NEFT…"
+            oninput="onGlobalSearchInput(this.value)"
+            onfocus="onGlobalSearchFocus()"
+            onkeydown="onGlobalSearchKey(event)"
+            class="w-full pl-8 pr-16 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/80 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
+          <button id="globalSearchClear" type="button" onclick="clearGlobalSearch()" class="hidden absolute right-11 text-slate-400 hover:text-rose-500 text-xs font-bold px-1">✕</button>
+          <span class="absolute right-2.5 text-[9.5px] font-semibold text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 pointer-events-none">Ctrl+K</span>
+        </div>
+        <div id="globalSearchDropdown" class="hidden absolute left-0 right-0 mt-2 rounded-2xl shadow-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 z-50 max-h-[65vh] overflow-y-auto p-1.5 space-y-1"></div>
+      </div>
+
       <div class="flex gap-2 items-center text-xs shrink-0">
         <!-- 3-Line Hamburger Menu (Top Right) -->
         <div class="relative inline-block text-left" id="menuDropdownContainer">
@@ -421,6 +438,23 @@
       </div>
       <div class="overflow-auto flex-1 p-3" id="previewTableContainer"></div>
     </div>
+  </div>
+</div>
+
+<!-- Universal Transaction History Modal -->
+<div id="txHistoryModal" onclick="if(event.target===this) closeTxHistory()" class="fixed inset-0 bg-slate-950/65 backdrop-blur-sm z-[120] hidden flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-[880px] max-w-[96vw] max-h-[88vh] flex flex-col overflow-hidden">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 shrink-0">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-sm font-extrabold text-slate-900 dark:text-white">Transaction History</span>
+          <span id="txModalSubtitle" class="text-xs font-semibold text-emerald-700 dark:text-emerald-400"></span>
+        </div>
+        <div id="txModalMeta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"></div>
+      </div>
+      <button onclick="closeTxHistory()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-bold transition-colors shrink-0">✕</button>
+    </div>
+    <div id="txModalBody" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
   </div>
 </div>
 
@@ -2627,6 +2661,451 @@ function render(fromFit) {
   positionFilterPanel();
   scheduleFit(!fromFit);
 }
+// ---------- Universal Search & Transaction History ----------
+let globalSearchMatches = [];
+
+function normTxVal(v) {
+  return String(v ?? '').trim().replace(/^'+/, '').toLowerCase();
+}
+
+function fmtTxDate(v) {
+  if (!v) return '-';
+  const d = new Date(String(v).replace(' ', 'T'));
+  return isNaN(d) ? String(v) : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function buildUniversalSearchResults(query) {
+  const q = normTxVal(query);
+  if (!q) return [];
+
+  const groups = new Map();
+  const addMatch = (key, seed) => {
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key: key,
+        channel: seed.channel || '',
+        lineId: seed.lineId || '',
+        orderId: seed.orderId || '',
+        sku: seed.sku || '',
+        skuName: seed.skuName || '',
+        sales: [],
+        returns: [],
+        payments: [],
+        products: [],
+        score: 0
+      });
+    }
+    return groups.get(key);
+  };
+
+  const matchFields = (fields) => {
+    let best = 0;
+    for (let i = 0; i < fields.length; i++) {
+      const fv = normTxVal(fields[i]);
+      if (!fv) continue;
+      if (fv === q) best = Math.max(best, 3);
+      else if (fv.startsWith(q)) best = Math.max(best, 2);
+      else if (fv.indexOf(q) !== -1) best = Math.max(best, 1);
+    }
+    return best;
+  };
+
+  S.Sales.forEach(s => {
+    const score = matchFields([s.lineId, s.id, s.sku, s.skuName, s.invoiceNumber, s.channel, s.state, s.status]);
+    if (!score) return;
+    const lid = String(s.lineId || '').trim();
+    const oid = String(s.id || '').trim();
+    const k = lid ? ('line|' + normTxVal(lid)) : ('order|' + normTxVal(oid || s.sku));
+    const g = addMatch(k, { channel: s.channel, lineId: lid, orderId: oid, sku: s.sku, skuName: s.skuName });
+    g.sales.push(s);
+    g.score = Math.max(g.score, score);
+  });
+
+  S.Returns.forEach(r => {
+    const score = matchFields([r.lineId, r.orderId, r.sku, r.skuName, r.creditNoteNumber, r.channel, r.state, r.reason, r.status]);
+    const lid = String(r.lineId || '').trim();
+    const oid = String(r.orderId || '').trim();
+    const k = lid ? ('line|' + normTxVal(lid)) : ('order|' + normTxVal(oid || r.sku));
+    if (!score && !groups.has(k)) return;
+    const g = addMatch(k, { channel: r.channel, lineId: lid, orderId: oid, sku: r.sku, skuName: r.skuName });
+    if (!g.channel && r.channel) g.channel = r.channel;
+    if (!g.orderId && oid) g.orderId = oid;
+    if (!g.sku && r.sku) g.sku = r.sku;
+    if (!g.skuName && r.skuName) g.skuName = r.skuName;
+    g.returns.push(r);
+    g.score = Math.max(g.score, score);
+  });
+
+  S.Payments.forEach(p => {
+    const score = matchFields([p.orderLineId, p.sellerOrderId, p.neftRef, p.channel, p.orderType]);
+    const lid = String(p.orderLineId || '').trim();
+    const oid = String(p.sellerOrderId || '').trim();
+    const k = lid ? ('line|' + normTxVal(lid)) : (oid ? ('order|' + normTxVal(oid)) : ('neft|' + normTxVal(p.neftRef)));
+    if (!score && !groups.has(k)) return;
+    const g = addMatch(k, { channel: p.channel, lineId: lid, orderId: oid });
+    if (!g.channel && p.channel) g.channel = p.channel;
+    if (!g.orderId && oid) g.orderId = oid;
+    g.payments.push(p);
+    g.score = Math.max(g.score, score);
+  });
+
+  // Also enrich matched lineId groups with any linked returns/payments that didn't match query string directly
+  groups.forEach(g => {
+    const lidNorm = normTxVal(g.lineId);
+    const oidNorm = normTxVal(g.orderId);
+    if (lidNorm || oidNorm) {
+      if (!g.sales.length) {
+        g.sales = S.Sales.filter(s => (lidNorm && normTxVal(s.lineId) === lidNorm) || (!lidNorm && oidNorm && normTxVal(s.id) === oidNorm));
+      }
+      if (!g.returns.length) {
+        g.returns = S.Returns.filter(r => (lidNorm && normTxVal(r.lineId) === lidNorm) || (!lidNorm && oidNorm && normTxVal(r.orderId) === oidNorm));
+      }
+      if (!g.payments.length) {
+        g.payments = S.Payments.filter(p => (lidNorm && normTxVal(p.orderLineId) === lidNorm) || (!lidNorm && oidNorm && normTxVal(p.sellerOrderId) === oidNorm));
+      }
+    }
+  });
+
+  S.Products.forEach(pr => {
+    const score = matchFields([pr.sku, pr.name, pr.hsn, pr.location]);
+    if (!score) return;
+    const k = 'sku|' + normTxVal(pr.sku || pr.name);
+    const g = addMatch(k, { channel: pr.channel || 'Inventory', sku: pr.sku, skuName: pr.name });
+    g.products.push(pr);
+    g.score = Math.max(g.score, score);
+  });
+
+  return Array.from(groups.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 25);
+}
+
+function renderGlobalSearchDropdown() {
+  const inp = $('globalSearchInput');
+  const dd = $('globalSearchDropdown');
+  const clr = $('globalSearchClear');
+  if (!inp || !dd) return;
+  const q = inp.value.trim();
+  if (clr) clr.classList.toggle('hidden', !q);
+  if (!q) {
+    dd.classList.add('hidden');
+    globalSearchMatches = [];
+    return;
+  }
+
+  globalSearchMatches = buildUniversalSearchResults(q);
+  if (!globalSearchMatches.length) {
+    dd.innerHTML = `<div class="px-3 py-4 text-center text-xs text-slate-400">No matching transaction found for "<b>${esc(q)}</b>"</div>`;
+    dd.classList.remove('hidden');
+    return;
+  }
+
+  dd.innerHTML = globalSearchMatches.map((g, idx) => {
+    const pills = [];
+    if (g.sales.length) {
+      const s0 = g.sales[0];
+      pills.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 text-[9.5px] font-semibold">Sale${s0.status ? ': ' + esc(s0.status) : ''}</span>`);
+      if (g.sales.some(x => x.invoiceNumber || x.invoiceValue)) {
+        pills.push(`<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 text-[9.5px] font-semibold">Invoice</span>`);
+      }
+    }
+    if (g.returns.length) {
+      const r0 = g.returns[0];
+      pills.push(`<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300 text-[9.5px] font-semibold">Return${r0.status ? ': ' + esc(r0.status) : ''}</span>`);
+      if (g.returns.some(x => x.creditNoteNumber || x.creditNoteValue)) {
+        pills.push(`<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 text-[9.5px] font-semibold">Credit Note</span>`);
+      }
+    }
+    if (g.payments.length) {
+      const settled = g.payments.reduce((sum, p) => sum + (Number(p.settledAmount) || 0), 0);
+      pills.push(`<span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300 text-[9.5px] font-semibold">Paid ${inr(settled)}</span>`);
+    }
+    if (g.products.length && !g.sales.length && !g.returns.length) {
+      pills.push(`<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 text-[9.5px] font-semibold">Inventory</span>`);
+    }
+
+    const titleText = g.lineId
+      ? `Line: ${esc(g.lineId)}`
+      : (g.orderId ? `Order: ${esc(g.orderId)}` : `SKU: ${esc(g.sku || g.skuName)}`);
+    const subParts = [];
+    if (g.lineId && g.orderId) subParts.push(`Order: ${esc(g.orderId)}`);
+    if (g.sku) subParts.push(`SKU ID: ${esc(g.sku)}`);
+    if (g.skuName) subParts.push(esc(g.skuName));
+
+    return `<button type="button" onclick="selectGlobalSearchMatch(${idx})" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors flex flex-col gap-1 border border-transparent hover:border-slate-200 dark:hover:border-slate-700">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          ${chBadge(g.channel || 'Record')}
+          <span class="font-bold text-xs text-slate-900 dark:text-white truncate">${titleText}</span>
+        </div>
+        <span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">View History →</span>
+      </div>
+      ${subParts.length ? `<div class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">${subParts.join(' · ')}</div>` : ''}
+      <div class="flex flex-wrap gap-1 mt-0.5">${pills.join('')}</div>
+    </button>`;
+  }).join('');
+  dd.classList.remove('hidden');
+}
+
+function onGlobalSearchInput() { renderGlobalSearchDropdown(); }
+function onGlobalSearchFocus() {
+  if ($('globalSearchInput') && $('globalSearchInput').value.trim()) renderGlobalSearchDropdown();
+}
+function onGlobalSearchKey(e) {
+  if (e.key === 'Enter' && globalSearchMatches.length) {
+    e.preventDefault();
+    selectGlobalSearchMatch(0);
+  } else if (e.key === 'Escape') {
+    const dd = $('globalSearchDropdown');
+    if (dd) dd.classList.add('hidden');
+  }
+}
+function clearGlobalSearch() {
+  const inp = $('globalSearchInput');
+  const dd = $('globalSearchDropdown');
+  const clr = $('globalSearchClear');
+  if (inp) inp.value = '';
+  if (dd) dd.classList.add('hidden');
+  if (clr) clr.classList.add('hidden');
+  globalSearchMatches = [];
+}
+
+function selectGlobalSearchMatch(idx) {
+  const g = globalSearchMatches[idx];
+  if (!g) return;
+  const dd = $('globalSearchDropdown');
+  if (dd) dd.classList.add('hidden');
+  openTxHistory(g);
+}
+
+function openTxHistory(seedGroup) {
+  const modal = $('txHistoryModal');
+  const sub = $('txModalSubtitle');
+  const meta = $('txModalMeta');
+  const body = $('txModalBody');
+  if (!modal || !body) return;
+
+  const lidNorm = normTxVal(seedGroup.lineId);
+  const oidNorm = normTxVal(seedGroup.orderId);
+  const skuNorm = normTxVal(seedGroup.sku);
+  const isSkuOnly = seedGroup.key && seedGroup.key.startsWith('sku|');
+
+  const salesRows = isSkuOnly
+    ? S.Sales.filter(s => skuNorm && normTxVal(s.sku) === skuNorm)
+    : S.Sales.filter(s => (lidNorm && normTxVal(s.lineId) === lidNorm) || (oidNorm && normTxVal(s.id) === oidNorm));
+
+  const returnsRows = isSkuOnly
+    ? S.Returns.filter(r => skuNorm && normTxVal(r.sku) === skuNorm)
+    : S.Returns.filter(r => (lidNorm && normTxVal(r.lineId) === lidNorm) || (oidNorm && normTxVal(r.orderId) === oidNorm));
+
+  const paymentRows = isSkuOnly
+    ? []
+    : S.Payments.filter(p =>
+        (lidNorm && normTxVal(p.orderLineId) === lidNorm) ||
+        (oidNorm && normTxVal(p.sellerOrderId) === oidNorm) ||
+        (seedGroup.payments && seedGroup.payments.some(sp => sp.neftRef && sp.neftRef === p.neftRef && !lidNorm && !oidNorm))
+      );
+
+  const skuLookup = skuNorm || normTxVal((salesRows[0] && salesRows[0].sku) || (returnsRows[0] && returnsRows[0].sku));
+  const productRows = skuLookup ? S.Products.filter(p => normTxVal(p.sku) === skuLookup) : [];
+
+  const hasSale = salesRows.length > 0;
+  const hasInvoice = salesRows.some(s => s.invoiceNumber || s.invoiceValue || s.invoiceStatus);
+  const hasReturn = returnsRows.length > 0;
+  const hasCN = returnsRows.some(r => r.creditNoteNumber || r.creditNoteValue || r.creditNoteStatus);
+  const hasPayment = paymentRows.length > 0;
+
+  const totalSaleAmt = salesRows.reduce((a, s) => a + (Number(s.amount) || 0), 0);
+  const totalInvAmt = salesRows.reduce((a, s) => a + (Number(s.invoiceValue) || 0), 0);
+  const totalRetAmt = returnsRows.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+  const totalSettled = paymentRows.reduce((a, p) => a + (Number(p.settledAmount) || 0), 0);
+
+  const refTitle = seedGroup.lineId
+    ? `Order Line ID: ${seedGroup.lineId}`
+    : (seedGroup.orderId ? `Order ID: ${seedGroup.orderId}` : `SKU: ${seedGroup.sku || seedGroup.skuName}`);
+  sub.textContent = refTitle;
+  const metaParts = [];
+  if (seedGroup.channel) metaParts.push(`Channel: ${seedGroup.channel}`);
+  if (seedGroup.orderId && seedGroup.lineId) metaParts.push(`Order ID: ${seedGroup.orderId}`);
+  if (skuLookup) metaParts.push(`SKU: ${skuLookup.toUpperCase()}`);
+  meta.textContent = metaParts.join('  •  ');
+
+  const stepChip = (label, active, tone) => {
+    const cls = active
+      ? (tone === 'rose'
+          ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30'
+          : (tone === 'amber'
+              ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'))
+      : 'bg-slate-50 text-slate-400 border-slate-200 dark:bg-slate-800/50 dark:text-slate-500 dark:border-slate-800';
+    return `<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-semibold ${cls}">
+      <span>${active ? '●' : '○'}</span><span>${label}</span>
+    </div>`;
+  };
+
+  const kv = (l, v) => `<div><div class="text-[9.5px] uppercase text-slate-400 font-semibold">${l}</div><div class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-0.5 break-all">${v}</div></div>`;
+
+  let sectionsHtml = `
+    <div class="flex flex-wrap items-center gap-2">
+      ${stepChip('1. Sale', hasSale, 'emerald')}
+      <span class="text-slate-300 dark:text-slate-700">→</span>
+      ${stepChip('2. Tax Invoice', hasInvoice, 'emerald')}
+      <span class="text-slate-300 dark:text-slate-700">→</span>
+      ${stepChip('3. Return', hasReturn, 'rose')}
+      <span class="text-slate-300 dark:text-slate-700">→</span>
+      ${stepChip('4. Credit Note', hasCN, 'amber')}
+      <span class="text-slate-300 dark:text-slate-700">→</span>
+      ${stepChip('5. Payment Received', hasPayment, 'emerald')}
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-950/50">
+        <div class="text-[9.5px] uppercase font-semibold text-slate-400">Sales Amount</div>
+        <div class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">${inr(totalSaleAmt)}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-950/50">
+        <div class="text-[9.5px] uppercase font-semibold text-slate-400">Invoice Value</div>
+        <div class="text-base font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">${inr(totalInvAmt)}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-950/50">
+        <div class="text-[9.5px] uppercase font-semibold text-slate-400">Return Amount</div>
+        <div class="text-base font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">${inr(totalRetAmt)}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-950/50">
+        <div class="text-[9.5px] uppercase font-semibold text-slate-400">Net Settled</div>
+        <div class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">${inr(totalSettled)}</div>
+      </div>
+    </div>
+  `;
+
+  if (salesRows.length) {
+    sectionsHtml += `<div class="rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 overflow-hidden">
+      <div class="px-4 py-2.5 bg-emerald-50/80 dark:bg-emerald-950/40 border-b border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-between">
+        <span class="font-bold text-xs text-emerald-900 dark:text-emerald-200">🛍️ Sales &amp; Invoice State (${salesRows.length})</span>
+        <button type="button" onclick="jumpToTabWithFilter('Sales')" class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline">Open Sales Tab →</button>
+      </div>
+      <div class="divide-y divide-slate-100 dark:divide-slate-800">
+        ${salesRows.map(s => `<div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${kv('Channel', chBadge(s.channel))}
+          ${kv('Order Line ID', esc(s.lineId || '-'))}
+          ${kv('Order ID', esc(s.id || '-'))}
+          ${kv('Order Date', esc(fmtTxDate(s.date)))}
+          ${kv('SKU ID', esc(s.sku || '-'))}
+          ${kv('SKU Name', esc(s.skuName || '-'))}
+          ${kv('Status / State', (s.status ? badge(s.status) : '-') + (s.state ? ` <span class="text-[10px] text-slate-500">(${esc(s.state)})</span>` : ''))}
+          ${kv('Total Amount', `<b class="text-emerald-700 dark:text-emerald-400">${inr(s.amount)}</b>`)}
+          ${(s.invoiceNumber || s.invoiceValue || s.invoiceStatus) ? `
+            ${kv('Invoice No.', esc(s.invoiceNumber || '-'))}
+            ${kv('Invoice Date', esc(fmtTxDate(s.invoiceDate)))}
+            ${kv('Taxable / Taxes', `${inr(s.withoutTax || 0)} + Tax (${inr((s.igst||0)+(s.cgst||0)+(s.sgst||0))})`)}
+            ${kv('Invoice Value / Status', `${inr(s.invoiceValue || 0)} ${s.invoiceStatus ? badge(s.invoiceStatus) : ''}`)}
+          ` : ''}
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  if (returnsRows.length) {
+    sectionsHtml += `<div class="rounded-xl border border-rose-200/80 dark:border-rose-800/60 overflow-hidden">
+      <div class="px-4 py-2.5 bg-rose-50/80 dark:bg-rose-950/40 border-b border-rose-200/70 dark:border-rose-800/60 flex items-center justify-between">
+        <span class="font-bold text-xs text-rose-900 dark:text-rose-200">↩️ Returns &amp; Credit Note State (${returnsRows.length})</span>
+        <button type="button" onclick="jumpToTabWithFilter('Returns')" class="text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:underline">Open Returns Tab →</button>
+      </div>
+      <div class="divide-y divide-slate-100 dark:divide-slate-800">
+        ${returnsRows.map(r => `<div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${kv('Return Date', esc(fmtTxDate(r.returnDate || r.date)))}
+          ${kv('Order Line ID', esc(r.lineId || '-'))}
+          ${kv('Order ID', esc(r.orderId || '-'))}
+          ${kv('Return Status', r.status ? badge(r.status) : '-')}
+          ${kv('Reason', esc(r.reason || '-'))}
+          ${kv('State', esc(r.state || '-'))}
+          ${kv('Return Amount', `<b class="text-rose-600 dark:text-rose-400">${inr(r.amount)}</b>`)}
+          ${kv('SKU', esc((r.sku || '') + (r.skuName ? ' — ' + r.skuName : '') || '-'))}
+          ${(r.creditNoteNumber || r.creditNoteValue || r.creditNoteStatus) ? `
+            ${kv('Credit Note No.', esc(r.creditNoteNumber || '-'))}
+            ${kv('Credit Note Date', esc(fmtTxDate(r.creditNoteDate)))}
+            ${kv('CN Taxable / Taxes', `${inr(r.withoutTax || 0)} + Tax (${inr((r.igst||0)+(r.cgst||0)+(r.sgst||0))})`)}
+            ${kv('CN Value / Status', `${inr(r.creditNoteValue || 0)} ${r.creditNoteStatus ? badge(r.creditNoteStatus) : ''}`)}
+          ` : ''}
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  if (paymentRows.length) {
+    sectionsHtml += `<div class="rounded-xl border border-teal-200/80 dark:border-teal-800/60 overflow-hidden">
+      <div class="px-4 py-2.5 bg-teal-50/80 dark:bg-teal-950/40 border-b border-teal-200/70 dark:border-teal-800/60 flex items-center justify-between">
+        <span class="font-bold text-xs text-teal-900 dark:text-teal-200">💳 Payment / Settlement State (${paymentRows.length})</span>
+        <button type="button" onclick="jumpToTabWithFilter('Payment received')" class="text-[11px] font-semibold text-teal-700 dark:text-teal-300 hover:underline">Open Payments Tab →</button>
+      </div>
+      <div class="divide-y divide-slate-100 dark:divide-slate-800">
+        ${paymentRows.map(p => `<div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${kv('NEFT Ref', esc(p.neftRef || '-'))}
+          ${kv('Payment Date', esc(fmtTxDate(p.paymentDate)))}
+          ${kv('Order Type', esc(p.orderType || '-'))}
+          ${kv('Settled Amount', `<b class="text-emerald-600 dark:text-emerald-400">${inr(p.settledAmount || 0)}</b>`)}
+          ${kv('Invoice Amount', inr(p.invoiceAmount || 0))}
+          ${kv('Commission', inr(p.commission || 0))}
+          ${kv('Forward Shipping', inr(p.shippingFee || 0))}
+          ${kv('Reverse Shipping', inr(p.reverseShippingFee || 0))}
+          ${kv('Fixed / PG / Pick&Pack', `${inr(p.fixedFee||0)} / ${inr(p.paymentGatewayFee||0)} / ${inr(p.pickAndPackFee||0)}`)}
+          ${p.nodComment ? kv('NOD Comment', esc(p.nodComment)) : ''}
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  if (productRows.length) {
+    sectionsHtml += `<div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <span class="font-bold text-xs text-slate-800 dark:text-slate-200">📦 Inventory Snapshot (${productRows.length})</span>
+        <button type="button" onclick="jumpToTabWithFilter('Inventory')" class="text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:underline">Open Inventory Tab →</button>
+      </div>
+      <div class="divide-y divide-slate-100 dark:divide-slate-800">
+        ${productRows.map(pr => `<div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${kv('SKU ID', esc(pr.sku || '-'))}
+          ${kv('Product Name', esc(pr.name || '-'))}
+          ${kv('Cost / Available QTY', `${inr(pr.cost || 0)} × <b>${pr.qty !== undefined ? pr.qty : (pr.stock || 0)}</b>`)}
+          ${kv('HSN / Location', `${esc(pr.hsn || '-')} · ${esc(pr.location || '-')}`)}
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  body.innerHTML = sectionsHtml;
+  modal.classList.remove('hidden');
+}
+
+function closeTxHistory() {
+  const modal = $('txHistoryModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function jumpToTabWithFilter(targetTab) {
+  closeTxHistory();
+  go(targetTab);
+}
+
+document.addEventListener('click', e => {
+  if (e.target && e.target.closest && e.target.closest('#globalSearchWrap')) return;
+  const dd = $('globalSearchDropdown');
+  if (dd) dd.classList.add('hidden');
+});
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    const loginOv = $('loginOverlay');
+    if (loginOv && !loginOv.classList.contains('hidden')) return;
+    e.preventDefault();
+    const inp = $('globalSearchInput');
+    if (inp) { inp.focus(); inp.select(); }
+  } else if (e.key === 'Escape') {
+    closeTxHistory();
+    const dd = $('globalSearchDropdown');
+    if (dd) dd.classList.add('hidden');
+  }
+});
+
 init();
 </script>
 </body>
