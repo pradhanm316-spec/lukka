@@ -474,7 +474,7 @@ const SEED = {
   Sales: [], Returns: [], PurchaseOrders: [], Payments: []
 };
 let S = {Sales:[],Products:[],Returns:[],PurchaseOrders:[],Payments:[],RateCards:[]}, tab = 'Dashboard';
-const TABS = ['Dashboard','Reconciliation','Sales','Returns','Payment received','Bank Account','Rate Card','Inventory'];
+const TABS = ['Dashboard','Reconciliation','Sales','Returns','Payment received','Bank vs Payment Advice','Rate Card','Inventory'];
 let lastRawExcelData = [];
 
 // ---------- Top Menu Dropdown Toggle ----------
@@ -2359,8 +2359,8 @@ const V = {
     ]}));
     return filterTable('Returns', head, S.Returns, getters, rows) + pager('Returns', info);
   },
-  'Bank Account'() {
-    return `<div class="${card} flex flex-col items-center justify-center py-16 text-center flex-1"><div class="text-5xl mb-3">🏦</div><h2 class="text-xl font-extrabold uppercase tracking-wide mb-1">Coming Soon</h2><p class="text-xs opacity-60">Bank Account module is under construction.</p></div>`;
+  'Bank vs Payment Advice'() {
+    return `<div class="${card} flex flex-col items-center justify-center py-16 text-center flex-1"><div class="text-5xl mb-3">🏦</div><h2 class="text-xl font-extrabold uppercase tracking-wide mb-1">Coming Soon</h2><p class="text-xs opacity-60">Bank vs Payment Advice module is under construction.</p></div>`;
   },
   'Rate Card'() {
     const head = ['Channel','Category / Tier','Min Price','Max Price','Commission %','Fixed Fee','Shipping Fee','Reverse Shipping','GST %','Effective From'];
@@ -2582,7 +2582,7 @@ const TAB_ICONS = {
   Sales: '🛍️',
   Returns: '↩️',
   'Payment received': '💳',
-  'Bank Account': '🏦',
+  'Bank vs Payment Advice': '🏦',
   'Rate Card': '🏷️',
   Inventory: '📦'
 };
