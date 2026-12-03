@@ -213,11 +213,63 @@ function saveUserAccessSettings(settingsObj) {
   };
 }
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.fn) {
+    return handleApiCall_(e.parameter.fn, []);
+  }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Luaak | Control Center')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function doPost(e) {
+  try {
+    const raw = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+    const body = JSON.parse(raw);
+    return handleApiCall_(body.fn, body.args || []);
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: err && err.message ? err.message : String(err) });
+  }
+}
+
+function jsonResponse_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function handleApiCall_(fn, args) {
+  try {
+    const a = Array.isArray(args) ? args : [];
+    const handlers = {
+      loadMeta: function () { return loadMeta(); },
+      loadInitialBundle: function () { return loadInitialBundle(); },
+      loadCollectionChunk: function () { return loadCollectionChunk(a[0], a[1], a[2]); },
+      saveCollectionChunk: function () { return saveCollectionChunk(a[0], a[1], a[2], a[3]); },
+      syncDeletionsFromSheets: function () { return syncDeletionsFromSheets(); },
+      clearCollectionDataCompletely: function () { return clearCollectionDataCompletely(a[0]); },
+      clearAllDataCompletely: function () { return clearAllDataCompletely(); },
+      connectChannelSheet: function () { return connectChannelSheet(a[0], a[1]); },
+      connectTabSheet: function () { return connectTabSheet(a[0], a[1], a[2]); },
+      syncTabSheetNow: function () { return syncTabSheetNow(a[0]); },
+      saveHeaderMappings: function () { return saveHeaderMappings(a[0]); },
+      saveChannelSettings: function () { return saveChannelSettings(a[0]); },
+      saveUserAccessSettings: function () { return saveUserAccessSettings(a[0]); },
+      syncRawRowsToSheet: function () { return syncRawRowsToSheet(a[0], a[1], a[2], a[3]); },
+      syncPaymentSheetChunk: function () { return syncPaymentSheetChunk(a[0], a[1], a[2], a[3]); },
+      syncRawPaymentsStage1: function () { return syncRawPaymentsStage1(a[0], a[1], a[2], a[3]); },
+      syncPaymentsFromSheetWithMapping: function () { return syncPaymentsFromSheetWithMapping(a[0], a[1]); },
+      getPaymentAdviceSummary: function () { return getPaymentAdviceSummary(); },
+      ping: function () { return { ok: true, time: new Date().toISOString() }; }
+    };
+    if (!handlers[fn]) {
+      throw new Error('Unknown API function: ' + fn);
+    }
+    return jsonResponse_({ ok: true, result: handlers[fn]() });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: err && err.message ? err.message : String(err) });
+  }
 }
 
 function getSpreadsheet_() {

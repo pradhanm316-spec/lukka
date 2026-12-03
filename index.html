@@ -643,16 +643,16 @@ function saveUserAccessSettingsToServer() {
   }
   userAccessSaveStatus = 'Saving…';
   render();
-  if (hasGAS) {
-    google.script.run.withSuccessHandler(res => {
+  if (isBackendConnected()) {
+    callServer('saveUserAccessSettings', [{ users: list }], res => {
       if (res && res.userAccessSettings) userAccessSettings = res.userAccessSettings;
       if (res && res.userPermissions) userPermissions = res.userPermissions;
       userAccessSaveStatus = 'Saved permanently ✓';
       render();
-    }).withFailureHandler(err => {
+    }, err => {
       userAccessSaveStatus = 'Save failed: ' + (err && err.message ? err.message : err);
       render();
-    }).saveUserAccessSettings({ users: list });
+    });
   } else {
     userAccessSaveStatus = 'Saved locally ✓';
     render();
@@ -717,18 +717,18 @@ function saveChannelSettingsToServer() {
   saveLocalChannelSettings();
   channelSaveStatus = 'Saving…';
   render();
-  if (hasGAS) {
-    google.script.run.withSuccessHandler(res => {
+  if (isBackendConnected()) {
+    callServer('saveChannelSettings', [channelSettings], res => {
       if (res && res.channelSettings) {
         channelSettings = Object.assign({}, channelSettings, res.channelSettings);
         saveLocalChannelSettings();
       }
       channelSaveStatus = 'Saved permanently ✓';
       if (tab === 'Setting') render();
-    }).withFailureHandler(err => {
+    }, err => {
       channelSaveStatus = 'Save failed: ' + (err && err.message ? err.message : err);
       if (tab === 'Setting') render();
-    }).saveChannelSettings(channelSettings);
+    });
   } else {
     channelSaveStatus = 'Saved locally ✓';
     render();
@@ -768,8 +768,8 @@ function emptyMsgFor(name) {
   const colls = TAB_COLLECTIONS[name] || [tabCollection(name) || name];
   for (let i = 0; i < colls.length; i++) {
     const c = colls[i];
-    if (hasGAS && loadErrors[c]) return '⚠ Data load nahi hua: ' + esc(loadErrors[c]) + ' — Menu → Refresh Data dabayein.';
-    if (hasGAS && !dataLoaded[c]) return 'Loading ' + esc(c) + '…';
+    if (isBackendConnected() && loadErrors[c]) return '⚠ Data load nahi hua: ' + esc(loadErrors[c]) + ' — Menu → Refresh Data dabayein.';
+    if (isBackendConnected() && !dataLoaded[c]) return 'Loading ' + esc(c) + '…';
   }
   return 'Nothing here yet.';
 }
@@ -1084,15 +1084,15 @@ function saveAllHeaderMappings() {
   filterState['Payment received'] = {};
   pageState['Payment received'] = 1;
   render();
-  if (hasGAS) {
-    google.script.run.withSuccessHandler(() => {
+  if (isBackendConnected()) {
+    callServer('saveHeaderMappings', [customHeaderMappings], () => {
       mappingSaveStatus = 'Saved permanently ✓';
       invalidatePaymentMapCache();
       render();
-    }).withFailureHandler(err => {
+    }, err => {
       mappingSaveStatus = 'Save failed: ' + (err && err.message ? err.message : err);
       if (tab === 'Setting') render();
-    }).saveHeaderMappings(customHeaderMappings);
+    });
   } else {
     mappingSaveStatus = 'Saved locally ✓';
     render();
@@ -1185,8 +1185,8 @@ function saveTabSheetConfig(coll, afterSaveCb) {
   tabSyncStatus[coll] = { state: 'connecting', msg: 'Saving…' };
   if (tab === 'Setting') render();
 
-  if (hasGAS) {
-    google.script.run.withSuccessHandler(res => {
+  if (isBackendConnected()) {
+    callServer('connectTabSheet', [coll, normalizedUrl, destTab], res => {
       if (res && res.connected) {
         tabSheets[coll] = {
           url: res.url || normalizedUrl,
@@ -1202,10 +1202,10 @@ function saveTabSheetConfig(coll, afterSaveCb) {
       }
       if (tab === 'Setting') render();
       if (afterSaveCb) afterSaveCb();
-    }).withFailureHandler(err => {
+    }, err => {
       tabSyncStatus[coll] = { state: 'error', msg: err && err.message ? err.message : 'Save failed' };
       if (tab === 'Setting') render();
-    }).connectTabSheet(coll, normalizedUrl, destTab);
+    });
   } else {
     tabSheets[coll] = { url: normalizedUrl, sheetId, title: coll + ' Google Sheet', tabName: destTab, connectedAt: new Date().toISOString() };
     tabDraftUrls[coll] = normalizedUrl;
@@ -1225,24 +1225,24 @@ function syncTabSheetNow(coll) {
   const needsSave = !existing || !existing.sheetId || (curUrl && curUrl !== existing.url) || (curTab && curTab !== existing.tabName);
 
   const runSync = () => {
-    if (!hasGAS) {
+    if (!isBackendConnected()) {
       tabSyncStatus[coll] = { state: 'connected', msg: 'Synced locally (' + (S[coll] ? S[coll].length : 0) + ' rows)' };
       if (tab === 'Setting') render();
       return;
     }
     tabSyncStatus[coll] = { state: 'connecting', msg: 'Syncing rows…' };
     if (tab === 'Setting') render();
-    google.script.run.withSuccessHandler(res => {
+    callServer('syncTabSheetNow', [coll], res => {
       if (res && res.synced) {
         tabSyncStatus[coll] = { state: 'connected', msg: 'Synced ' + res.rowCount + ' rows ✓' };
       } else {
         tabSyncStatus[coll] = { state: 'error', msg: (res && res.reason) || 'Sync skipped' };
       }
       if (tab === 'Setting') render();
-    }).withFailureHandler(err => {
+    }, err => {
       tabSyncStatus[coll] = { state: 'error', msg: err && err.message ? err.message : 'Sync failed' };
       if (tab === 'Setting') render();
-    }).syncTabSheetNow(coll);
+    });
   };
 
   if (needsSave) saveTabSheetConfig(coll, runSync);
@@ -1254,7 +1254,7 @@ function clearTabSheetConfig(coll) {
   delete tabDraftNames[coll];
   tabSyncStatus[coll] = { state: 'idle', msg: '' };
   saveLocalTabSheets();
-  if (hasGAS) google.script.run.connectTabSheet(coll, '', '');
+  if (isBackendConnected()) callServer('connectTabSheet', [coll, '', '']);
   render();
 }
 
@@ -1286,8 +1286,8 @@ function syncChannelSheet(ch) {
   const normalizedUrl = trimmed.startsWith('http') ? trimmed : ('https://docs.google.com/spreadsheets/d/' + sheetId + '/edit');
   channelSyncStatus[ch] = { state: 'connecting', msg: 'Syncing permanently…' };
   if (tab === 'Setting') render();
-  if (hasGAS) {
-    google.script.run.withSuccessHandler(res => {
+  if (isBackendConnected()) {
+    callServer('connectChannelSheet', [ch, normalizedUrl], res => {
       if (res && res.connected) {
         channelSheets[ch] = { url: res.url || normalizedUrl, sheetId: res.sheetId || sheetId, title: res.title || 'Google Sheet', connectedAt: new Date().toISOString() };
         channelDraftUrls[ch] = channelSheets[ch].url;
@@ -1295,10 +1295,10 @@ function syncChannelSheet(ch) {
         saveLocalChannelSheets();
       }
       if (tab === 'Setting') render();
-    }).withFailureHandler(err => {
+    }, err => {
       channelSyncStatus[ch] = { state: 'error', msg: err && err.message ? err.message : 'Sync failed' };
       if (tab === 'Setting') render();
-    }).connectChannelSheet(ch, normalizedUrl);
+    });
   } else {
     channelSheets[ch] = { url: normalizedUrl, sheetId, title: ch + ' Google Sheet', connectedAt: new Date().toISOString() };
     channelDraftUrls[ch] = normalizedUrl;
@@ -1310,7 +1310,7 @@ function syncChannelSheet(ch) {
 function clearChannelSheet(ch) {
   delete channelSheets[ch]; channelDraftUrls[ch] = ''; channelSyncStatus[ch] = { state: 'idle', msg: '' };
   saveLocalChannelSheets();
-  if (hasGAS) google.script.run.connectChannelSheet(ch, '');
+  if (isBackendConnected()) callServer('connectChannelSheet', [ch, '']);
   render();
 }
 
@@ -1325,7 +1325,7 @@ function pushRawDataToSheet(channel, targetTab, rawData2D, onDone) {
     done(false);
     return;
   }
-  if (!hasGAS) { $('sync').textContent = 'Synced raw (' + channel + ')'; done(true); return; }
+  if (!isBackendConnected()) { $('sync').textContent = 'Synced raw (' + channel + ')'; done(true); return; }
   sheetMsgLock = true;
   syncBusy = true;
   const CHUNK = 2000, total = rawData2D.length;
@@ -1334,15 +1334,15 @@ function pushRawDataToSheet(channel, targetTab, rawData2D, onDone) {
     const part = rawData2D.slice(sent, sent + CHUNK);
     const first = sent === 0;
     $('sync').textContent = 'Sheet sync ' + Math.min(sent + part.length, total) + ' / ' + total + ' rows…';
-    google.script.run.withSuccessHandler(res => {
+    callServer('syncRawRowsToSheet', [channel, targetTab, part, first], res => {
       if (res && res.synced === false) { $('sync').textContent = res.reason || 'Sheet sync skipped'; done(false); return; }
       sent += part.length;
       if (sent < total) sendNext();
       else { $('sync').textContent = 'Synced ' + total + ' rows to ' + (res && res.sheetTitle ? res.sheetTitle : 'Google Sheet'); done(true); }
-    }).withFailureHandler(() => {
+    }, () => {
       $('sync').textContent = 'Sheet sync failed';
       done(false);
-    }).syncRawRowsToSheet(channel, targetTab, part, first);
+    });
   };
   sendNext();
 }
@@ -1356,7 +1356,7 @@ function pushPaymentSheetsToGoogleSheet(channel, sheetsList, onDone) {
     done(false, []);
     return;
   }
-  if (!hasGAS) {
+  if (!isBackendConnected()) {
     $('sync').textContent = 'Synced ' + sheetsList.length + ' sheet(s) locally';
     done(true, sheetsList.map(s => s.sheetName));
     return;
@@ -1385,7 +1385,7 @@ function pushPaymentSheetsToGoogleSheet(channel, sheetsList, onDone) {
       const msg = 'Syncing "' + sObj.sheetName + '" (' + Math.min(sent + part.length, rows2D.length) + '/' + rows2D.length + ')…';
       $('sync').textContent = msg;
       setLoadingText(msg);
-      google.script.run.withSuccessHandler(res => {
+      callServer('syncPaymentSheetChunk', [channel, sObj.sheetName, part, isFirst], res => {
         if (res && res.synced === false) {
           done(false, syncedTabs);
           return;
@@ -1398,10 +1398,10 @@ function pushPaymentSheetsToGoogleSheet(channel, sheetsList, onDone) {
           sheetIdx++;
           nextSheet();
         }
-      }).withFailureHandler(() => {
+      }, () => {
         $('sync').textContent = 'Sheet sync failed (' + sObj.sheetName + ')';
         done(false, syncedTabs);
-      }).syncPaymentSheetChunk(channel, sObj.sheetName, part, isFirst);
+      });
     };
     sendChunk();
   };
@@ -1413,8 +1413,8 @@ function persistWithSheet(name, channel, sheetTab, raw) {
   syncBusy = true;
   const finish = () => { syncBusy = false; };
   const cfg = channelSheets[channel];
-  if (!hasGAS || !raw || !raw.length || !cfg || !cfg.sheetId) {
-    if (raw && raw.length && hasGAS && !(tabSheets[name] && tabSheets[name].sheetId)) {
+  if (!isBackendConnected() || !raw || !raw.length || !cfg || !cfg.sheetId) {
+    if (raw && raw.length && isBackendConnected() && !(tabSheets[name] && tabSheets[name].sheetId)) {
       $('sync').textContent = 'Google Sheet not synced for ' + channel;
     }
     save(name, true, finish);
@@ -1430,10 +1430,10 @@ function clearCurrentTabData() {
     if (!confirm('Kya aap "Bank VS Payment Advice" tab ka saara data (Bank Details, Payment Advice, aur Bank Reco) permanently delete karna chahte hain?')) return;
     const bankColls = ['BankDetails', 'PaymentAdvice', 'BankReco'];
     showLoading('Clearing Bank VS Payment Advice data…');
-    if (hasGAS) {
+    if (isBackendConnected()) {
       let done = 0;
       bankColls.forEach(c => {
-        google.script.run.withSuccessHandler(() => {
+        callServer('clearCollectionDataCompletely', [c], () => {
           localVersion++;
           S[c] = [];
           dataLoaded[c] = true;
@@ -1444,10 +1444,10 @@ function clearCurrentTabData() {
             render();
             alert('"Bank VS Payment Advice" tab ka data successfully clear ho gaya hai!');
           }
-        }).withFailureHandler(err => {
+        }, err => {
           hideLoading();
           alert('Failed to clear ' + c + ': ' + (err && err.message ? err.message : err));
-        }).clearCollectionDataCompletely(c);
+        });
       });
     } else {
       bankColls.forEach(c => { S[c] = []; });
@@ -1464,8 +1464,8 @@ function clearCurrentTabData() {
   }
   if (!confirm(`Kya aap "${tab}" tab ka saara data permanently delete karna chahte hain?`)) return;
   showLoading(`Clearing ${tab} data…`);
-  if (hasGAS) {
-    google.script.run.withSuccessHandler(() => {
+  if (isBackendConnected()) {
+    callServer('clearCollectionDataCompletely', [collectionKey], () => {
       localVersion++;
       S[collectionKey] = [];
       dataLoaded[collectionKey] = true;
@@ -1473,10 +1473,10 @@ function clearCurrentTabData() {
       hideLoading();
       render();
       alert(`"${tab}" tab ka data successfully clear ho gaya hai!`);
-    }).withFailureHandler(err => {
+    }, err => {
       hideLoading();
       alert('Failed to clear: ' + (err && err.message ? err.message : err));
-    }).clearCollectionDataCompletely(collectionKey);
+    });
   } else {
     S[collectionKey] = [];
     hideLoading();
@@ -1750,12 +1750,108 @@ window.addEventListener('resize', () => scheduleFit(true));
 
 function changePage(name, delta) { pageState[name] = (pageState[name] || 1) + delta; openFilter = null; render(); }
 
-// ---------- Persistence ----------
+// ---------- Persistence & Render / GAS Bridge ----------
 const hasGAS = typeof google !== 'undefined' && google.script && google.script.run;
+const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxlbmnFtyLLJmyB72BYHWY723hHiVGb3EWoEqHnncv_BNzy_T3dDXFQ_wGB4PtyCr9NOg/exec';
+let gasApiUrl = DEFAULT_GAS_API_URL;
+let gasApiStatus = '';
+let hasServerEnvGasUrl = false;
 let sheetMsgLock = false;
 
+function loadGasApiUrl() {
+  try {
+    const saved = localStorage.getItem('luaak_gas_api_url');
+    gasApiUrl = saved === null ? DEFAULT_GAS_API_URL : saved.trim();
+  } catch (e) {
+    gasApiUrl = DEFAULT_GAS_API_URL;
+  }
+}
+
+function isBackendConnected() {
+  return !!(hasGAS || hasServerEnvGasUrl || gasApiUrl);
+}
+
+function callServer(fn, args, onSuccess, onError) {
+  if (hasGAS) {
+    let runner = google.script.run;
+    if (onSuccess) runner = runner.withSuccessHandler(onSuccess);
+    if (onError) runner = runner.withFailureHandler(onError);
+    runner[fn].apply(runner, args || []);
+    return;
+  }
+  const hasHttpOrigin = location.protocol.startsWith('http');
+  if (!hasServerEnvGasUrl && !gasApiUrl) {
+    if (onError) onError(new Error('Apps Script Web App URL not connected'));
+    return;
+  }
+  const postTo = (url, bodyObj) => fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(bodyObj),
+    redirect: 'follow'
+  }).then(async r => {
+    const text = await r.text();
+    if (!r.ok && r.status === 404 && url === '/api/gas' && gasApiUrl) {
+      return postTo(gasApiUrl, { fn: fn, args: args || [] });
+    }
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      throw new Error('Server returned non-JSON (' + r.status + ')');
+    }
+  });
+
+  const endpoint = hasHttpOrigin ? '/api/gas' : gasApiUrl;
+  const payload = hasHttpOrigin
+    ? { targetUrl: gasApiUrl, fn: fn, args: args || [] }
+    : { fn: fn, args: args || [] };
+
+  postTo(endpoint, payload)
+    .then(data => {
+      if (data && data.ok === false) {
+        if (onError) onError(new Error(data.error || 'Server error'));
+        return;
+      }
+      if (onSuccess) onSuccess(data ? data.result : null);
+    })
+    .catch(err => {
+      if (onError) onError(err);
+    });
+}
+
+function saveGasApiUrl() {
+  const inp = document.getElementById('gasApiUrlInput');
+  const val = String(inp ? inp.value : gasApiUrl).trim();
+  if (!val) {
+    gasApiStatus = 'Please paste your Apps Script Web App URL (ending in /exec)';
+    render();
+    return;
+  }
+  if (!/^https:\/\/script\.google\.com\//.test(val)) {
+    gasApiStatus = 'URL must start with https://script.google.com/';
+    render();
+    return;
+  }
+  gasApiUrl = val;
+  try { localStorage.setItem('luaak_gas_api_url', val); } catch (e) {}
+  gasApiStatus = 'Connecting to Apps Script…';
+  render();
+  loadEverything(false, () => {
+    if (!Object.keys(loadErrors).length) gasApiStatus = 'Connected to Apps Script ✓';
+    else gasApiStatus = 'Connection failed: ' + Object.values(loadErrors)[0];
+    if (tab === 'Setting') render();
+  });
+}
+
+function clearGasApiUrl() {
+  gasApiUrl = '';
+  gasApiStatus = hasServerEnvGasUrl ? 'Using Render GAS_WEBAPP_URL env' : 'Disconnected';
+  try { localStorage.setItem('luaak_gas_api_url', ''); } catch (e) {}
+  render();
+}
+
 function save(name, skipReconcile, cb) {
-  if (!hasGAS) { if (cb) cb(); return; }
+  if (!isBackendConnected()) { if (cb) cb(); return; }
   if (!dataLoaded[name]) {
     $('sync').textContent = 'Save blocked: ' + name + ' data load nahi hua';
     alert('"' + name + '" ka data server se load nahi hua, isliye save rok diya (warna purana data overwrite ho jata). Menu → Refresh Data dabayein.');
@@ -1770,7 +1866,7 @@ function save(name, skipReconcile, cb) {
     const isFirst = sent === 0;
     const isLast = sent + part.length >= total;
     $('sync').textContent = 'Saving ' + name + ' ' + Math.min(sent + part.length, total) + ' / ' + total + '…';
-    google.script.run.withSuccessHandler(() => {
+    callServer('saveCollectionChunk', [name, part, isFirst, isLast], () => {
       sent += part.length;
       if (isLast) {
         const mappedTab = tabSheets[name] && tabSheets[name].sheetId;
@@ -1781,12 +1877,12 @@ function save(name, skipReconcile, cb) {
       } else {
         step();
       }
-    }).withFailureHandler(e => {
+    }, e => {
       const msg = e && e.message ? e.message : e;
       $('sync').textContent = 'Save failed: ' + msg;
       alert('Save failed (' + name + '): ' + msg + '\nPichla saved data server par safe hai. Dobara try karein.');
       if (cb) cb(null);
-    }).saveCollectionChunk(name, part, isFirst, isLast);
+    });
   };
   step();
 }
@@ -1825,7 +1921,7 @@ function applyMeta(d) {
 
 // Lazy-load a single collection when needed (or when switching tabs)
 function loadSingleCollection(name, silent, done) {
-  if (!hasGAS || dataLoaded[name] || loadingCollections[name]) {
+  if (!isBackendConnected() || dataLoaded[name] || loadingCollections[name]) {
     if (done) done();
     return;
   }
@@ -1836,7 +1932,7 @@ function loadSingleCollection(name, silent, done) {
   const fetchChunk = (offset) => {
     const msg = 'Loading ' + name + (offset ? ' (' + offset + ')' : '') + '…';
     if (!silent) $('sync').textContent = msg;
-    google.script.run.withSuccessHandler(res => {
+    callServer('loadCollectionChunk', [name, offset, LOAD_CHUNK], res => {
       const items = (res && Array.isArray(res.items)) ? res.items : [];
       for (let i = 0; i < items.length; i++) {
         if (items[i] && typeof items[i] === 'object') acc.push(items[i]);
@@ -1854,12 +1950,12 @@ function loadSingleCollection(name, silent, done) {
         if (!(silent && (openFilter || tab === 'Setting'))) render();
       }
       if (done) done();
-    }).withFailureHandler(e => {
+    }, e => {
       delete loadingCollections[name];
       loadErrors[name] = e && e.message ? e.message : String(e);
       if (!silent) render();
       if (done) done();
-    }).loadCollectionChunk(name, offset, LOAD_CHUNK);
+    });
   };
 
   fetchChunk(0);
@@ -1867,7 +1963,7 @@ function loadSingleCollection(name, silent, done) {
 
 // Ensure all collections needed by a tab are loaded
 function ensureTabLoaded(t, silent) {
-  if (!hasGAS) return;
+  if (!isBackendConnected()) return;
   const needed = TAB_COLLECTIONS[t] || [];
   needed.forEach(c => {
     if (!dataLoaded[c] && !loadingCollections[c]) {
@@ -1878,7 +1974,7 @@ function ensureTabLoaded(t, silent) {
 
 function loadEverything(silent, done) {
   const finishAll = () => { loadInFlight = false; if (done) done(); };
-  if (!hasGAS) {
+  if (!isBackendConnected()) {
     LOAD_ORDER.forEach(k => { dataLoaded[k] = true; });
     render();
     finishAll();
@@ -1891,7 +1987,7 @@ function loadEverything(silent, done) {
   if (!silent) setLoadingText('Loading workspace data…');
   $('sync').textContent = 'Loading…';
 
-  google.script.run.withSuccessHandler(bundle => {
+  callServer('loadInitialBundle', [], bundle => {
     if (bundle && bundle.meta) applyMeta(bundle.meta);
     const data = (bundle && bundle.data) || {};
     const complete = (bundle && bundle.complete) || {};
@@ -1913,13 +2009,13 @@ function loadEverything(silent, done) {
     $('sync').textContent = pending.length ? ('Ready (' + pending.length + ' lazy)') : 'Refreshed';
     if (!(silent && (openFilter || tab === 'Setting'))) render();
     finishAll();
-  }).withFailureHandler(e => {
+  }, e => {
     const m = e && e.message ? e.message : String(e);
     LOAD_ORDER.forEach(k => { loadErrors[k] = m; });
     $('sync').textContent = 'Load failed: ' + m;
     render();
     finishAll();
-  }).loadInitialBundle();
+  });
 }
 
 // ---------- Animated Login Page Logic ----------
@@ -2078,6 +2174,7 @@ function lockToLogin() {
 }
 
 function init() {
+  loadGasApiUrl();
   loadLocalChannelSettings();
   loadLocalChannelSheets();
   loadLocalTabSheets();
@@ -2094,18 +2191,35 @@ function init() {
   }
   render();
 
-  if (hasGAS) {
-    showLoading('Data load ho raha hai…');
-    loadEverything(false, () => { hideLoading(); render(); });
+  const startLoad = () => {
+    if (isBackendConnected()) {
+      showLoading('Data load ho raha hai…');
+      loadEverything(false, () => { hideLoading(); render(); });
+    } else {
+      LOAD_ORDER.forEach(k => { dataLoaded[k] = true; });
+      render();
+    }
+  };
+
+  if (!hasGAS && location.protocol.startsWith('http')) {
+    fetch('/api/config')
+      .then(r => r.ok ? r.json() : null)
+      .then(cfg => {
+        if (cfg && cfg.hasEnvGasUrl) {
+          hasServerEnvGasUrl = true;
+          gasApiStatus = 'Connected via Render GAS_WEBAPP_URL ✓';
+        }
+      })
+      .catch(() => {})
+      .finally(startLoad);
   } else {
-    LOAD_ORDER.forEach(k => { dataLoaded[k] = true; });
-    render();
+    startLoad();
   }
 }
 
 let lastReload = 0;
 function reloadFromSheet(silent) {
-  if (!hasGAS) { if (!silent) alert('Refresh sirf Google Apps Script web app me kaam karta hai.'); return; }
+  if (!isBackendConnected()) { if (!silent) alert('Pehle Setting -> Apps Script Web App URL connect karein ya Google Apps Script web app open karein.'); return; }
   if (syncBusy || loadInFlight) return;
   lastReload = Date.now();
   if (!silent) showLoading('Google Sheet se data refresh ho raha hai…');
@@ -2117,20 +2231,20 @@ function reloadFromSheet(silent) {
 
 function syncDeletionsNow() {
   if (!canPerformAction('syncSheets')) { alert('Permission denied: You do not have access to sync sheets.'); return; }
-  if (!hasGAS) { alert('Ye option sirf Google Apps Script web app me kaam karta hai.'); return; }
+  if (!isBackendConnected()) { alert('Pehle Setting -> Apps Script Web App URL connect karein ya Google Apps Script web app open karein.'); return; }
   if (syncBusy || loadInFlight) return;
   if (!confirm('Google Sheets me jo rows delete ki gayi hain wo app se bhi hata di jayengi. Continue?')) return;
   showLoading('Sheet deletions sync ho rahe hain…');
-  google.script.run.withSuccessHandler(res => {
+  callServer('syncDeletionsFromSheets', [], res => {
     hideLoading();
     const r = (res && res.removed) || {};
     const parts = Object.keys(r).filter(k => r[k] > 0).map(k => k + ': ' + r[k]);
     alert(parts.length ? 'Removed rows → ' + parts.join(', ') : 'Koi row remove nahi hui.');
     reloadFromSheet(false);
-  }).withFailureHandler(e => {
+  }, e => {
     hideLoading();
     alert('Sync failed: ' + (e && e.message ? e.message : e));
-  }).syncDeletionsFromSheets();
+  });
 }
 
 function autoRefreshOnFocus() {
@@ -2182,7 +2296,7 @@ function switchBankRecoSubTab(sub) {
 function setStatus(orderId, nextStatus) {
   if (!canPerformAction('updateStatus')) { alert('Permission denied: You do not have access to update order status.'); return; }
   const coll = 'Sales';
-  if (hasGAS && !dataLoaded[coll]) { alert('Sales data abhi load nahi hua. Refresh Data dabayein.'); return; }
+  if (isBackendConnected() && !dataLoaded[coll]) { alert('Sales data abhi load nahi hua. Refresh Data dabayein.'); return; }
   let changed = false;
   S.Sales.forEach(o => { if (o && String(o.id) === String(orderId)) { o.status = nextStatus; changed = true; } });
   if (!changed) return;
@@ -2437,7 +2551,7 @@ function runBankReco() {
     alert('Please upload Payment Advice Details in the "Portal Payment" sub-tab first.');
     return;
   }
-  if (hasGAS && !dataLoaded.BankReco) {
+  if (isBackendConnected() && !dataLoaded.BankReco) {
     alert('Bank Reco data abhi server se load nahi hua. Refresh Data dabayein.');
     return;
   }
@@ -2576,7 +2690,7 @@ function openUploadModal(secondaryMode) {
   const coll = (tab === 'Bank VS Payment Advice')
     ? (secondaryMode ? 'PaymentAdvice' : 'BankDetails')
     : tabCollection(tab);
-  if (hasGAS && coll && !dataLoaded[coll]) {
+  if (isBackendConnected() && coll && !dataLoaded[coll]) {
     alert('"' + tab + '" ka data abhi server se load nahi hua. Menu → Refresh Data dabayein, phir upload karein.');
     return;
   }
@@ -3286,7 +3400,7 @@ function confirmUpload() {
   const guardColl = (tab === 'Bank VS Payment Advice')
     ? (isSecondaryUploadMode ? 'PaymentAdvice' : 'BankDetails')
     : tabCollection(tab);
-  if (hasGAS && guardColl && !dataLoaded[guardColl]) {
+  if (isBackendConnected() && guardColl && !dataLoaded[guardColl]) {
     alert('"' + tab + '" ka data server se load nahi hua. Refresh Data dabayein, phir dobara upload karein.');
     return;
   }
@@ -4381,8 +4495,28 @@ const V = {
       </div>`;
     }).join('');
 
+    const bridgeCardHtml = !hasGAS ? `
+      <div class="${card} border border-emerald-200/80 dark:border-emerald-800/60 space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Google Apps Script Bridge (Render / Web Connection)</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Code.gs ko Google Apps Script par deploy karke Web App URL (/exec) yahan paste karein ya Render me <b>GAS_WEBAPP_URL</b> environment variable set karein.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold self-start sm:self-auto ${isBackendConnected() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${hasServerEnvGasUrl ? '● Render Env Connected' : (gasApiUrl ? '● Bridge Connected' : 'Not Connected')}</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="gasApiUrlInput" type="text" value="${escAttr(gasApiUrl)}" placeholder="https://script.google.com/macros/s/.../exec"
+            class="flex-1 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-[11.5px] bg-slate-50/70 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500" />
+          <button type="button" onclick="saveGasApiUrl()" class="${btn}">Connect</button>
+          ${gasApiUrl ? `<button type="button" onclick="clearGasApiUrl()" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-600 text-[11.5px] font-semibold hover:bg-rose-100">Disconnect</button>` : ''}
+        </div>
+        ${gasApiStatus ? `<div class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">${esc(gasApiStatus)}</div>` : ''}
+      </div>
+    ` : '';
+
     return `<div class="space-y-4 flex-1 overflow-y-auto pr-1">
       ${subNavHtml}
+      ${bridgeCardHtml}
       <div class="${card} flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-sm font-bold text-slate-900 dark:text-white">Channel-Wise Google Sheet Sync</h2>

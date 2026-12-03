@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: luaak-control-center
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GAS_WEBAPP_URL
+        sync: false
