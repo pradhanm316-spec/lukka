@@ -901,12 +901,13 @@ function saveChannelSettingsToServer() {
 const TAB_COLLECTION = {
   Sales: 'Sales', Returns: 'Returns', 'Payment received': 'Payments',
   Inventory: 'Products', 'Rate Card': 'RateCards', Reconciliation: 'Sales',
+  Purchase: 'PurchaseOrders',
   'Bank VS Payment Advice': 'BankDetails'
 };
 // tab -> all collections required by that tab (for lazy loading)
 const TAB_COLLECTIONS = {
   Dashboard: ['Sales', 'Returns', 'Products'],
-  Reconciliation: ['Sales', 'Products'],
+  Reconciliation: ['Sales', 'Returns', 'Payments', 'PurchaseOrders', 'Products'],
   Sales: ['Sales'],
   Returns: ['Returns'],
   'Payment received': ['Payments'],
@@ -997,13 +998,19 @@ const TAB_SCHEMAS = {
     { key: 'creditNoteStatus', label: 'Credit Note Status',   type: 'str', def: ['credit note status','cn status'] }
   ],
   'Payment received': [
-    { key: 'neftRef',                    label: 'NEFT_Ref',                         type: 'str', def: ['neft ref','neft id','utr','utr number','settlement ref','payout id','payment ref'] },
-    { key: 'paymentDate',                label: 'Payment_Date',                     type: 'str', def: ['payment date','settlement date','payout date','neft date','date'] },
-    { key: 'orderLineId',                label: 'order_line_id',                    type: 'str', def: ['order line id','order release id','line id','order item id'] },
-    { key: 'sellerOrderId',              label: 'seller_order_id',                  type: 'str', def: ['seller order id','order id','order number'] },
-    { key: 'orderType',                  label: 'Order_Type',                       type: 'str', def: ['order type','transaction type','payment type'] },
-    { key: 'invoiceAmount',              label: 'invoice Amount',                   type: 'num', def: ['invoice amount','order amount','sale amount','gross amount','total amount'] },
-    { key: 'commission',                 label: 'Commission',                       type: 'num', def: ['commission','marketplace fee','platform commission'] },
+    { key: 'neftRef',                    label: 'NEFT_Ref',                         type: 'str', def: ['neft ref','neft id','utr','utr number','settlement ref','payout id','payment ref','clearingdoc'] },
+    { key: 'cPaymentNo',                 label: 'C Payment No',                     type: 'str', def: ['c payment number','c payment no','cpaymentno','c payment','payout number'] },
+    { key: 'paymentDate',                label: 'Payment_Date',                     type: 'str', def: ['payment date','settlement date','payout date','neft date','c payment date','clearingdocumentdate','date'] },
+    { key: 'orderLineId',                label: 'order_line_id',                    type: 'str', def: ['order line id','order release id','line id','order item id','orderitemid','item id'] },
+    { key: 'sellerOrderId',              label: 'seller_order_id',                  type: 'str', def: ['seller order id','order id','orderid','order number'] },
+    { key: 'orderType',                  label: 'Order_Type',                       type: 'str', def: ['order type','transaction type','payment type','neft type'] },
+    { key: 'returnType',                 label: 'Return Type',                      type: 'str', def: ['return type'] },
+    { key: 'invoiceAmount',              label: 'invoice Amount',                   type: 'num', def: ['invoice amount','order amount','sale amount','customer paid amt','gross amount','total amount'] },
+    { key: 'refund',                     label: 'Refund',                           type: 'num', def: ['refund','refund amount'] },
+    { key: 'totalOfferAmount',           label: 'Total Offer Amount',               type: 'num', def: ['total offer amount','offer amount'] },
+    { key: 'myShare',                    label: 'My Share',                         type: 'num', def: ['my share'] },
+    { key: 'customerAddOns',             label: 'Customer Add-ons',                 type: 'num', def: ['customer add ons amount','customer add ons'] },
+    { key: 'commission',                 label: 'Commission',                       type: 'num', def: ['commission','commission rs','marketplace commission','platform commission'] },
     { key: 'shippingFee',                label: 'Shipping_Fee',                     type: 'num', def: ['shipping fee','forward shipping fee','delivery fee'] },
     { key: 'pickAndPackFee',             label: 'pick_and_pack_fee',                type: 'num', def: ['pick and pack fee','pick pack fee','packaging fee'] },
     { key: 'fixedFee',                   label: 'fixed_fee',                        type: 'num', def: ['fixed fee','closing fee'] },
@@ -1018,9 +1025,23 @@ const TAB_SCHEMAS = {
     { key: 'uninstallationPackagingFee', label: 'Uninstallation & Packaging Fee',   type: 'num', def: ['uninstallation packaging fee','uninstallation fee'] },
     { key: 'customerAddonsRecovery',     label: 'Customer Add-ons Amount Recovery', type: 'num', def: ['customer add ons amount recovery','addons recovery'] },
     { key: 'franchiseFee',               label: 'Franchise Fee',                    type: 'num', def: ['franchise fee'] },
-    { key: 'shopsyMarketingFee',         label: 'Shopsy Marketing Fee',             type: 'num', def: ['shopsy marketing fee','marketing fee','ads fee'] },
-    { key: 'productCancellation',        label: 'Product Cancellation',             type: 'num', def: ['product cancellation','cancellation fee'] },
-    { key: 'settledAmount',              label: 'Settled_Amount',                   type: 'num', def: ['settled amount','net settlement','payout amount','bank settlement','total settled'] }
+    { key: 'shopsyMarketingFee',         label: 'Shopsy Marketing Fee',             type: 'num', def: ['shopsy marketing fee','marketing fee'] },
+    { key: 'productCancellation',        label: 'Product Cancellation',             type: 'num', def: ['product cancellation','product cancellation fee','cancellation fee'] },
+    { key: 'tcs',                        label: 'TCS',                              type: 'num', def: ['tcs','igst tcs','cgst tcs','sgst tcs'] },
+    { key: 'tds',                        label: 'TDS',                              type: 'num', def: ['tds','tds 194 o'] },
+    { key: 'gstOnMpFees',                label: 'GST on MP Fees',                   type: 'num', def: ['gst on mp fees','gst on mp fee','taxes'] },
+    { key: 'ads',                        label: 'Ads',                              type: 'num', def: ['ads','ads amount','ads fee'] },
+    { key: 'fines',                      label: 'Fines',                            type: 'num', def: ['fines','fine','penalty'] },
+    { key: 'reviewAccelerator',          label: 'Review Accelerator',               type: 'num', def: ['review accelerator','review accelerator services'] },
+    { key: 'settledAmount',              label: 'Settled_Amount',                   type: 'num', def: ['settled amount','settlement value','settlement value rs','net settlement','payout amount','bank settlement','total settled'] }
+  ],
+  Purchase: [
+    { key: 'orderId',   label: 'Order / Item ID',      type: 'str', def: ['order id','order item id','order line id','sorder no'] },
+    { key: 'billNo',    label: 'Bill / Debit Note No', type: 'str', def: ['invoice no','bill no','debit note no','purchase bill no','voucher no'] },
+    { key: 'sku',       label: 'Item SKU',             type: 'str', def: ['item sku','sku','sku id','seller sku'] },
+    { key: 'amount',    label: 'Total Amount',         type: 'num', def: ['total amount','purchase amount','invoice amount','amount','invoice value','purchase value'] },
+    { key: 'entryType', label: 'Type (Bill / Return)', type: 'str', def: ['entry type','bill type','type'] },
+    { key: 'date',      label: 'Bill Date',            type: 'str', def: ['bill date','invoice date','date'] }
   ],
   'Bank Details': [
     { key: 'date',        label: 'Txn Date',        type: 'str', def: ['txn date','transaction date','value date','posting date','date'] },
@@ -1085,7 +1106,10 @@ function overlayMappingData_(baseMap, saved, channels) {
       const savedTab = saved[ch][t];
       if (!savedTab || typeof savedTab !== 'object') return;
       Object.keys(savedTab).forEach(key => {
-        if (Array.isArray(savedTab[key])) {
+        if (key === '__sheets' && savedTab.__sheets && typeof savedTab.__sheets === 'object') {
+          if (!baseMap[ch][t].__sheets) baseMap[ch][t].__sheets = {};
+          Object.assign(baseMap[ch][t].__sheets, savedTab.__sheets);
+        } else if (Array.isArray(savedTab[key])) {
           baseMap[ch][t][key] = savedTab[key].slice();
         }
       });
@@ -1137,7 +1161,7 @@ function syncTabSchemasWithCustomMappings() {
   if (!sourceMap) return;
   if (!TAB_SCHEMAS[mappingEditTab]) TAB_SCHEMAS[mappingEditTab] = [];
 
-  const currentKeys = Object.keys(sourceMap);
+  const currentKeys = Object.keys(sourceMap).filter(k => k !== '__sheets');
   const existingKeysMap = {};
   TAB_SCHEMAS[mappingEditTab].forEach(f => { existingKeysMap[f.key] = f; });
 
@@ -1172,6 +1196,24 @@ function getFieldKeywords(channel, tabName, key) {
   }
   const f = (TAB_SCHEMAS[tabName] || []).find(x => x.key === key);
   return f ? f.def.slice() : [];
+}
+
+function getFieldSourceSheet(channel, tabName, key) {
+  const chMap = customHeaderMappings[channel] && customHeaderMappings[channel][tabName];
+  if (chMap && chMap.__sheets && chMap.__sheets[key]) return String(chMap.__sheets[key]).trim();
+  const allMap = customHeaderMappings.ALL && customHeaderMappings.ALL[tabName];
+  if (allMap && allMap.__sheets && allMap.__sheets[key]) return String(allMap.__sheets[key]).trim();
+  return '';
+}
+
+function updateMappingSheetSource(channel, tabName, key, rawSheet) {
+  if (!customHeaderMappings[channel]) customHeaderMappings[channel] = {};
+  if (!customHeaderMappings[channel][tabName]) customHeaderMappings[channel][tabName] = {};
+  if (!customHeaderMappings[channel][tabName].__sheets) customHeaderMappings[channel][tabName].__sheets = {};
+  const val = String(rawSheet || '').trim();
+  if (val) customHeaderMappings[channel][tabName].__sheets[key] = val;
+  else delete customHeaderMappings[channel][tabName].__sheets[key];
+  mappingSaveStatus = 'Unsaved changes';
 }
 
 function updateMappingInput(channel, tabName, key, rawCsv) {
@@ -1236,6 +1278,15 @@ function saveAllHeaderMappings() {
     if (inp) {
       customHeaderMappings[mappingEditChannel][mappingEditTab][f.key] =
         inp.value.split(',').map(s => s.trim()).filter(Boolean);
+    }
+    const shInp = document.getElementById('map-sheet-' + mappingEditChannel + '-' + mappingEditTab + '-' + f.key);
+    if (shInp) {
+      if (!customHeaderMappings[mappingEditChannel][mappingEditTab].__sheets) {
+        customHeaderMappings[mappingEditChannel][mappingEditTab].__sheets = {};
+      }
+      const shVal = shInp.value.trim();
+      if (shVal) customHeaderMappings[mappingEditChannel][mappingEditTab].__sheets[f.key] = shVal;
+      else delete customHeaderMappings[mappingEditChannel][mappingEditTab].__sheets[f.key];
     }
   });
 
@@ -2486,6 +2537,11 @@ function handleLogin(e) {
     return;
   }
 
+  if (authStatus.legacyFallback) {
+    completeUnlock(operator, '', null);
+    return;
+  }
+
   const pwd = String($('loginPass') ? $('loginPass').value : '');
   if (authStatus.authRequired && authStatus.hasUsers && !operator) {
     showLoginFeedback('Please enter your registered Email Address.', true);
@@ -2500,7 +2556,13 @@ function handleLogin(e) {
   }, err => {
     if (submitBtn) submitBtn.disabled = false;
     if (btnLbl) btnLbl.textContent = 'Enter Control Center';
-    showLoginFeedback(err && err.message ? err.message : String(err), true);
+    const msg = err && err.message ? err.message : String(err);
+    if (msg.indexOf('Unknown API function') !== -1) {
+      authStatus.legacyFallback = true;
+      completeUnlock(operator, '', null);
+      return;
+    }
+    showLoginFeedback(msg, true);
   });
 }
 
@@ -2633,7 +2695,14 @@ function init() {
       render();
     }, err => {
       const m = err && err.message ? err.message : String(err);
-      showLoginFeedback('Backend check error: ' + m, true);
+      if (m.indexOf('Unknown API function') !== -1) {
+        authStatus.legacyFallback = true;
+        authStatus.authRequired = false;
+        updateLoginUIForAuthStatus({ authRequired: false, hasUsers: false });
+        showLoginFeedback('Apps Script /exec URL needs New Version deploy (or update URL in Settings). Click "Enter Control Center" to continue.', false);
+      } else {
+        showLoginFeedback('Backend check error: ' + m, true);
+      }
       initLoginFX();
       render();
     });
@@ -3116,6 +3185,12 @@ let isSecondaryUploadMode = false;
 let currentWorkbook = null;
 let selectedWorkbookSheets = [];
 
+function uploadTargetCollection(t, secondary) {
+  if (t === 'Bank VS Payment Advice') return secondary ? 'PaymentAdvice' : 'BankDetails';
+  if (t === 'Reconciliation') return 'PurchaseOrders';
+  return tabCollection(t);
+}
+
 function updateUploadSyncBadge() {
   const el = $('uploadSyncBadge');
   if (!selectedChannel) { el.classList.add('hidden'); return; }
@@ -3130,9 +3205,7 @@ function updateUploadSyncBadge() {
 
 function openUploadModal(secondaryMode) {
   if (!canPerformAction('upload')) { alert('Permission denied: You do not have access to upload files.'); return; }
-  const coll = (tab === 'Bank VS Payment Advice')
-    ? (secondaryMode ? 'PaymentAdvice' : 'BankDetails')
-    : tabCollection(tab);
+  const coll = uploadTargetCollection(tab, secondaryMode);
   if (isBackendConnected() && coll && !dataLoaded[coll]) {
     alert('"' + tab + '" ka data abhi server se load nahi hua. Menu → Refresh Data dabayein, phir upload karein.');
     return;
@@ -3225,9 +3298,15 @@ function openUploadModal(secondaryMode) {
     if (tmplBtn) { tmplBtn.textContent = '📥 Download Rate Card Template'; tmplBtn.setAttribute('onclick', 'downloadRateCardTemplate()'); }
   } else if (tab === 'Payment received') {
     $('uploadModalTitle').textContent = 'Upload Payment Excel File';
-    $('previewTitle').textContent = 'Payment Raw Data Preview (Exact Same-to-Same Format)';
+    $('previewTitle').textContent = 'Payment Raw Data Preview (Multi-Sheet & Merged Header Ready)';
     $('confirmUploadBtn').textContent = 'Confirm & Upload Payment';
-    $('uploadNoteText').textContent = '** Raw sheet data is stored as-is and synced sheet-wise to Google Sheets. The Payment received tab shows only the columns mapped in Settings → Header Mapping.';
+    $('uploadNoteText').textContent = '** Multi-row merged headers (1-3 rows) & multi-sheet files (e.g. Flipkart Advice + Ads/Fines/Review Accelerator) auto-detected.';
+    if (tmplBtnContainer) tmplBtnContainer.classList.add('hidden');
+  } else if (tab === 'Reconciliation') {
+    $('uploadModalTitle').textContent = 'Upload Purchase / Debit Note Sheet';
+    $('previewTitle').textContent = 'Purchase Data Preview (Mapped Headers)';
+    $('confirmUploadBtn').textContent = 'Confirm & Save Purchase Data';
+    $('uploadNoteText').textContent = '** Upload Purchase Bills / Purchase Returns (Order ID + Total Amount) for Reconciliation Profit & Loss.';
     if (tmplBtnContainer) tmplBtnContainer.classList.add('hidden');
   } else {
     if (tmplBtnContainer) tmplBtnContainer.classList.add('hidden');
@@ -3447,58 +3526,81 @@ function getSchemaForUpload(targetTab, isSecondary) {
   if (targetTab === 'Sales') return isSecondary ? TAB_SCHEMAS['Sales Invoice'] : TAB_SCHEMAS['Sales'];
   if (targetTab === 'Returns') return isSecondary ? TAB_SCHEMAS['Credit Notes'] : TAB_SCHEMAS['Returns'];
   if (targetTab === 'Bank VS Payment Advice') return isSecondary ? TAB_SCHEMAS['Payment Advice'] : TAB_SCHEMAS['Bank Details'];
+  if (targetTab === 'Reconciliation') return TAB_SCHEMAS['Purchase'];
   return TAB_SCHEMAS[targetTab] || TAB_SCHEMAS.Sales;
 }
 
-function buildIndexMapForTab(channel, targetTab, rows, headerRows, isSecondary) {
+function isRateOrPctCol(normLabel, normKw) {
+  if (!normLabel) return false;
+  if (normKw && (normKw.indexOf('rate') !== -1 || normKw.indexOf('pct') !== -1)) return false;
+  return /\brate\b/.test(normLabel) || normLabel.indexOf('percentage') !== -1;
+}
+
+function combineStackedHeaderCell(rawRows, startRow, headerRows, colIdx) {
+  const parts = [];
+  for (let r = 0; r < headerRows; r++) {
+    const row = rawRows[startRow + r];
+    const v = (row && row[colIdx] !== undefined && row[colIdx] !== null) ? String(row[colIdx]).trim() : '';
+    if (v && (!parts.length || parts[parts.length - 1].toLowerCase() !== v.toLowerCase())) {
+      parts.push(v);
+    }
+  }
+  if (!parts.length) return '';
+  if (parts.length === 1) return parts[0];
+  const last = parts[parts.length - 1];
+  const lastNorm = normalizeHeader(last);
+  if (/^(rs|inr|amount|value|rate|fee|total|date|id|no|number)$/.test(lastNorm) || last.length <= 4) {
+    return parts.join(' ').trim();
+  }
+  return last;
+}
+
+function buildIndexMapForTab(channel, targetTab, rows, headerRows, isSecondary, sheetName) {
   const schema = getSchemaForUpload(targetTab, isSecondary);
-  const r0 = rows[0] || [];
-  const r1 = headerRows === 2 ? (rows[1] || []) : [];
-  const maxCols = Math.max(r0.length, r1.length);
+  const maxCols = rows.slice(0, headerRows).reduce((mx, r) => Math.max(mx, (r && r.length) || 0), 0);
   const labels = [];
+  const rawLabels = [];
   for (let i = 0; i < maxCols; i++) {
-    const a = normalizeHeader(r0[i]);
-    const b = headerRows === 2 ? normalizeHeader(r1[i]) : '';
-    labels.push((a + ' ' + b).trim());
+    const combined = [];
+    for (let hr = 0; hr < headerRows; hr++) {
+      const cellVal = rows[hr] && rows[hr][i];
+      const n = normalizeHeader(cellVal);
+      if (n && (!combined.length || combined[combined.length - 1] !== n)) combined.push(n);
+    }
+    const bottomCell = combineStackedHeaderCell(rows, 0, headerRows, i);
+    labels.push(combined.join(' ').trim());
+    rawLabels.push(normalizeHeader(bottomCell));
   }
   const used = new Set();
   const map = {};
 
-  schema.forEach(dst => {
-    let mappingTab = targetTab;
-    if (targetTab === 'Sales' && isSecondary) mappingTab = 'Sales Invoice';
-    if (targetTab === 'Returns' && isSecondary) mappingTab = 'Credit Notes';
-    if (targetTab === 'Bank VS Payment Advice') mappingTab = isSecondary ? 'Payment Advice' : 'Bank Details';
+  let mappingTab = targetTab;
+  if (targetTab === 'Sales' && isSecondary) mappingTab = 'Sales Invoice';
+  if (targetTab === 'Returns' && isSecondary) mappingTab = 'Credit Notes';
+  if (targetTab === 'Bank VS Payment Advice') mappingTab = isSecondary ? 'Payment Advice' : 'Bank Details';
+  if (targetTab === 'Reconciliation') mappingTab = 'Purchase';
 
-    const kws = getFieldKeywords(channel, mappingTab, dst.key);
-    if (!kws.length) return;
-    for (let i = 0; i < labels.length; i++) {
-      if (used.has(i) || !labels[i]) continue;
-      for (const kw of kws) {
-        const nk = normalizeHeader(kw);
-        if (nk && labels[i] === nk) {
-          map[dst.key] = i;
-          used.add(i);
-          return;
-        }
-      }
-    }
-  });
-
-  schema.forEach(dst => {
+  const pass = exact => schema.forEach(dst => {
     if (map[dst.key] !== undefined) return;
-    let mappingTab = targetTab;
-    if (targetTab === 'Sales' && isSecondary) mappingTab = 'Sales Invoice';
-    if (targetTab === 'Returns' && isSecondary) mappingTab = 'Credit Notes';
-    if (targetTab === 'Bank VS Payment Advice') mappingTab = isSecondary ? 'Payment Advice' : 'Bank Details';
-
+    if (mappingTab === 'Payment received' && sheetName) {
+      const reqSheet = getFieldSourceSheet(channel, mappingTab, dst.key);
+      if (reqSheet && reqSheet.toLowerCase() !== 'all' &&
+          String(sheetName).toLowerCase().indexOf(reqSheet.toLowerCase()) === -1) {
+        return;
+      }
+    }
     const kws = getFieldKeywords(channel, mappingTab, dst.key);
     if (!kws.length) return;
     for (let i = 0; i < labels.length; i++) {
-      if (used.has(i) || !labels[i]) continue;
+      if (used.has(i) || (!labels[i] && !rawLabels[i])) continue;
       for (const kw of kws) {
         const nk = normalizeHeader(kw);
-        if (nk && labels[i].indexOf(nk) !== -1) {
+        if (!nk) continue;
+        if (dst.key === 'commission' && isRateOrPctCol(labels[i], nk)) continue;
+        const hit = exact
+          ? (rawLabels[i] === nk || labels[i] === nk)
+          : (rawLabels[i].indexOf(nk) !== -1 || labels[i].indexOf(nk) !== -1);
+        if (hit) {
           map[dst.key] = i;
           used.add(i);
           return;
@@ -3506,29 +3608,84 @@ function buildIndexMapForTab(channel, targetTab, rows, headerRows, isSecondary) 
       }
     }
   });
-
+  pass(true);
+  pass(false);
   return map;
 }
 
 let lastMapInfo = null;
 
-function detectHeaderForTab(channel, targetTab, rows, isSecondary) {
-  let best = { count: -1, headerRows: 1, start: 0, dataStart: 1, map: {} };
-  const limit = Math.min(12, rows.length);
-  for (const hr of [1, 2]) {
+function isDataLikeRow_(row) {
+  if (!row || !row.length) return true;
+  let nonEmpty = 0, numLike = 0;
+  for (let i = 0; i < row.length; i++) {
+    const s = String(row[i] ?? '').trim();
+    if (!s) continue;
+    nonEmpty++;
+    if (/^[-+]?[₹$€£]?\s*\d[\d,]*(\.\d+)?\s*%?$/.test(s)) numLike++;
+  }
+  return nonEmpty === 0 || numLike >= 2 || (nonEmpty > 0 && numLike / nonEmpty >= 0.4);
+}
+
+function detectHeaderForTab(channel, targetTab, rows, isSecondary, sheetName) {
+  let best = { count: -1, headerRows: 1, start: 0, dataStart: 1, map: {}, nonEmptyCols: 0, uniqueLeafCols: 0 };
+  const limit = Math.min(15, rows.length);
+  for (const hr of [1, 2, 3]) {
     for (let s = 0; s < limit; s++) {
-      if (hr === 2 && s + 1 >= rows.length) continue;
-      const map = buildIndexMapForTab(channel, targetTab, rows.slice(s), hr, isSecondary);
+      if (s + hr > rows.length) continue;
+      const slice = rows.slice(s, s + hr);
+      if (!slice[0] || !slice[0].some(c => c !== '' && c != null && String(c).trim() !== '')) continue;
+      const leafRow = slice[hr - 1] || [];
+      if (isDataLikeRow_(leafRow)) continue;
+      const nonEmptyLeaf = leafRow.filter(c => c !== '' && c != null && String(c).trim() !== '');
+      const uniqueLeafCols = new Set(nonEmptyLeaf.map(c => normalizeHeader(c)).filter(Boolean)).size;
+      const map = buildIndexMapForTab(channel, targetTab, slice, hr, isSecondary, sheetName);
       const count = Object.keys(map).length;
-      if (count > best.count) best = { count, headerRows: hr, start: s, dataStart: s + hr, map };
+      const maxCols = slice.reduce((mx, r) => Math.max(mx, (r && r.length) || 0), 0);
+      let nonEmptyCols = 0;
+      for (let c = 0; c < maxCols; c++) {
+        if (combineStackedHeaderCell(rows, s, hr, c)) nonEmptyCols++;
+      }
+      const betterTie = count === best.count && count > 0 && (
+        uniqueLeafCols > best.uniqueLeafCols ||
+        (uniqueLeafCols === best.uniqueLeafCols && nonEmptyCols > best.nonEmptyCols)
+      );
+      if (count > best.count || betterTie) {
+        best = { count, headerRows: hr, start: s, dataStart: s + hr, map, nonEmptyCols, uniqueLeafCols };
+      }
     }
   }
   return best;
 }
 
+function fillTopMergedCells_(ws, rawData, maxScanRows) {
+  if (!ws || !Array.isArray(ws['!merges']) || !rawData || !rawData.length) return rawData;
+  const limitR = Math.min(maxScanRows || 15, rawData.length);
+  ws['!merges'].forEach(m => {
+    if (!m || !m.s || !m.e || m.s.r >= limitR) return;
+    const baseRow = rawData[m.s.r];
+    if (!baseRow) return;
+    const val = baseRow[m.s.c];
+    if (val === '' || val === null || val === undefined) return;
+    const endR = Math.min(m.e.r, limitR - 1);
+    for (let r = m.s.r; r <= endR; r++) {
+      if (!rawData[r]) rawData[r] = [];
+      for (let c = m.s.c; c <= m.e.c; c++) {
+        const cur = rawData[r][c];
+        if (cur === '' || cur === null || cur === undefined) {
+          rawData[r][c] = val;
+        }
+      }
+    }
+  });
+  return rawData;
+}
+
 function sheetToRaw2D_(ws, preserveExact) {
+  let rows;
   if (preserveExact) {
-    return XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+    rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+    return fillTopMergedCells_(ws, rows, 15);
   }
   const pad2 = n => String(n).padStart(2, '0');
   const dateToText = d => {
@@ -3536,8 +3693,9 @@ function sheetToRaw2D_(ws, preserveExact) {
     const t = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
     return t === '00:00:00' ? day : day + ' ' + t;
   };
-  return XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' })
+  rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' })
     .map(row => row.map(c => (c instanceof Date ? dateToText(c) : c)));
+  return fillTopMergedCells_(ws, rows, 15);
 }
 
 function processWorkbookData_(workbook) {
@@ -3570,17 +3728,37 @@ function processWorkbookData_(workbook) {
       const rawData = sheetToRaw2D_(ws, isPaymentExactRaw);
       if (!rawData.length) return;
 
-      let headerIdx = -1;
-      for (let r = 0; r < rawData.length; r++) {
-        if (rawData[r] && rawData[r].some(c => c !== '' && c != null && String(c).trim() !== '')) {
-          headerIdx = r;
-          break;
+      let headerStart = 0, headerRows = 1, dataStart = 1;
+      const det = isPaymentExactRaw
+        ? detectHeaderForTab(selectedChannel, tab, rawData, isSecondaryUploadMode, sheetName)
+        : { count: -1 };
+      if (det && det.count > 0) {
+        headerStart = det.start;
+        headerRows = det.headerRows;
+        dataStart = det.dataStart;
+      } else {
+        let foundIdx = -1;
+        const scanMax = Math.min(15, rawData.length);
+        for (let r = 0; r < scanMax; r++) {
+          const nonEmpty = rawData[r] ? rawData[r].filter(c => c !== '' && c != null && String(c).trim() !== '').length : 0;
+          if (nonEmpty >= 2) { foundIdx = r; break; }
         }
+        if (foundIdx < 0) {
+          for (let r = 0; r < rawData.length; r++) {
+            if (rawData[r] && rawData[r].some(c => c !== '' && c != null && String(c).trim() !== '')) { foundIdx = r; break; }
+          }
+        }
+        if (foundIdx < 0) return;
+        headerStart = foundIdx;
+        headerRows = 1;
+        dataStart = foundIdx + 1;
       }
-      if (headerIdx < 0) return;
 
-      let maxCols = rawData[headerIdx].length;
-      for (let r = headerIdx + 1; r < rawData.length; r++) {
+      let maxCols = 0;
+      for (let r = headerStart; r < Math.min(rawData.length, dataStart); r++) {
+        if (rawData[r] && rawData[r].length > maxCols) maxCols = rawData[r].length;
+      }
+      for (let r = dataStart; r < rawData.length; r++) {
         const row = rawData[r];
         if (!row) continue;
         for (let c = row.length - 1; c >= maxCols; c--) {
@@ -3591,11 +3769,13 @@ function processWorkbookData_(workbook) {
         }
       }
 
-      const hdrRow = rawData[headerIdx];
       const colNames = [];
       const seenInSheet = {};
       for (let c = 0; c < maxCols; c++) {
-        let h = hdrRow[c] !== undefined && hdrRow[c] !== null ? String(hdrRow[c]).trim() : '';
+        let h = headerRows > 1
+          ? combineStackedHeaderCell(rawData, headerStart, headerRows, c)
+          : (rawData[headerStart] && rawData[headerStart][c] !== undefined && rawData[headerStart][c] !== null
+            ? String(rawData[headerStart][c]).trim() : '');
         if (!h) h = 'Column ' + (c + 1);
         if (seenInSheet[h]) {
           seenInSheet[h]++;
@@ -3611,7 +3791,7 @@ function processWorkbookData_(workbook) {
       }
 
       const sheetRaw2D = [colNames];
-      for (let r = headerIdx + 1; r < rawData.length; r++) {
+      for (let r = dataStart; r < rawData.length; r++) {
         const row = rawData[r];
         if (!row || !row.some(c => c !== '' && c != null && String(c).trim() !== '')) continue;
 
@@ -3842,7 +4022,7 @@ function confirmUpload() {
   if (!mappedObjectsList.length) { alert('No valid data found.'); return; }
   const guardColl = (tab === 'Bank VS Payment Advice')
     ? (isSecondaryUploadMode ? 'PaymentAdvice' : 'BankDetails')
-    : tabCollection(tab);
+    : (tab === 'Reconciliation' ? 'PurchaseOrders' : tabCollection(tab));
   if (isBackendConnected() && guardColl && !dataLoaded[guardColl]) {
     alert('"' + tab + '" ka data server se load nahi hua. Refresh Data dabayein, phir dobara upload karein.');
     return;
@@ -3861,6 +4041,7 @@ function confirmUpload() {
       else if (tab === 'Payment received') sheetTab = chosenChannel + ' - Payments';
       else if (tab === 'Inventory') sheetTab = chosenChannel + ' - Inventory';
       else if (tab === 'Rate Card') sheetTab = chosenChannel + ' - Rate Card';
+      else if (tab === 'Reconciliation') sheetTab = chosenChannel + ' - Purchase';
       else if (tab === 'Bank VS Payment Advice') sheetTab = chosenChannel + (isSecondaryUploadMode ? ' - Payment Advice' : ' - Bank Details');
       const rawForPush = lastRawExcelData;
 
@@ -4038,6 +4219,29 @@ function confirmUpload() {
         return;
       }
 
+      if (tab === 'Reconciliation') {
+        const newItems = mappedObjectsList.map(m => {
+          const po = {
+            channel: chosenChannel,
+            orderId: String(m.orderId || '').trim(),
+            billNo: String(m.billNo || '').trim(),
+            sku: String(m.sku || '').trim(),
+            amount: parseCleanNumber(m.amount),
+            entryType: String(m.entryType || 'Bill').trim() || 'Bill',
+            date: String(m.date || '').trim()
+          };
+          Object.keys(m).forEach(k => { if (k.startsWith('custom_')) po[k] = m[k]; });
+          return po;
+        }).filter(po => po.orderId || po.billNo || po.sku || po.amount);
+        S.PurchaseOrders = newItems.concat(S.PurchaseOrders);
+        recoPage = 1;
+        recoCache = null;
+        persistWithSheet('PurchaseOrders', chosenChannel, sheetTab, rawForPush);
+        render(); closeUploadModal(); hideLoading();
+        alert(`${newItems.length} Purchase Bills / Debit Notes imported under "${chosenChannel}".`);
+        return;
+      }
+
       if (tab === 'Rate Card') {
         const newItems = mappedObjectsList.map(m => {
           const rc = {
@@ -4194,18 +4398,29 @@ function confirmUpload() {
 // ---------- Payment received: mapped-only unified view ----------
 let payMapCache = null;
 let payMapVersion = 0;
-function invalidatePaymentMapCache() { payMapVersion++; payMapCache = null; }
+let recoCache = null;
+function invalidatePaymentMapCache() { payMapVersion++; payMapCache = null; recoCache = null; }
 
-function matchPaymentKeys_(channel, rawKeys, schema) {
+function matchPaymentKeys_(channel, rawKeys, schema, sheetName) {
   const labels = rawKeys.map(normalizeHeader);
   const used = new Set(), map = {};
   const runPass = exact => schema.forEach(f => {
     if (map[f.key] !== undefined) return;
+    if (sheetName) {
+      const reqSheet = getFieldSourceSheet(channel, 'Payment received', f.key);
+      if (reqSheet && reqSheet.toLowerCase() !== 'all' &&
+          String(sheetName).toLowerCase().indexOf(reqSheet.toLowerCase()) === -1) {
+        return;
+      }
+    }
     const kws = getFieldKeywords(channel, 'Payment received', f.key).map(normalizeHeader).filter(Boolean);
     for (let i = 0; i < labels.length; i++) {
       if (used.has(i) || !labels[i]) continue;
-      if (kws.some(k => exact ? labels[i] === k : labels[i].indexOf(k) !== -1)) {
-        map[f.key] = rawKeys[i]; used.add(i); return;
+      for (const k of kws) {
+        if (f.key === 'commission' && isRateOrPctCol(labels[i], k)) continue;
+        if (exact ? labels[i] === k : labels[i].indexOf(k) !== -1) {
+          map[f.key] = rawKeys[i]; used.add(i); return;
+        }
       }
     }
   });
@@ -4224,20 +4439,21 @@ function getMappedPayments() {
   src.forEach(p => {
     if (!p) return;
     const gk = groupKey(p);
-    if (!groups[gk]) groups[gk] = { channel: String(p.channel || 'Manual'), keys: [], seen: new Set(), map: {} };
+    if (!groups[gk]) groups[gk] = { channel: String(p.channel || 'Manual'), sheetName: String(p._sheetName || ''), keys: [], seen: new Set(), map: {} };
     const g = groups[gk];
     Object.keys(p).forEach(k => {
       if (k === 'channel' || k.charAt(0) === '_' || g.seen.has(k)) return;
       g.seen.add(k); g.keys.push(k);
     });
   });
-  Object.keys(groups).forEach(gk => { groups[gk].map = matchPaymentKeys_(groups[gk].channel, groups[gk].keys, schema); });
+  Object.keys(groups).forEach(gk => { groups[gk].map = matchPaymentKeys_(groups[gk].channel, groups[gk].keys, schema, groups[gk].sheetName); });
 
   const usedFields = new Set(), rows = [];
   src.forEach(p => {
     if (!p) return;
-    const gm = groups[groupKey(p)].map;
-    const o = { channel: String(p.channel || 'Manual') };
+    const g = groups[groupKey(p)];
+    const gm = g.map;
+    const o = { channel: String(p.channel || 'Manual'), _sheetName: String(p._sheetName || ''), _rawKeys: g.keys };
     let has = false;
     schema.forEach(f => {
       let v = gm[f.key] !== undefined ? p[gm[f.key]] : p[f.key];
@@ -4247,12 +4463,667 @@ function getMappedPayments() {
       if (v !== '' && v !== 0) { has = true; usedFields.add(f.key); }
       o[f.key] = v;
     });
+    // Fallback for Flipkart 4-col charge sheets (Ads / Fines / Review Accelerator) without standard Order Line ID headers
+    const snLower = o._sheetName.toLowerCase();
+    if (g.keys.length >= 2 && !o.orderLineId && !o.sellerOrderId) {
+      const col0 = String(p[g.keys[0]] ?? '').trim();
+      const colLast = parseCleanNumber(p[g.keys[g.keys.length - 1]]);
+      if (!o.cPaymentNo && !o.neftRef && col0) o.cPaymentNo = col0;
+      if (snLower.includes('ads') && !o.ads) { o.ads = colLast; if (colLast) usedFields.add('ads'); has = true; }
+      else if (snLower.includes('fine') && !o.fines) { o.fines = colLast; if (colLast) usedFields.add('fines'); has = true; }
+      else if ((snLower.includes('review') || snLower.includes('accelerator')) && !o.reviewAccelerator) {
+        o.reviewAccelerator = colLast; if (colLast) usedFields.add('reviewAccelerator'); has = true;
+      }
+    }
     if (has) rows.push(o);
   });
 
   payMapCache = { src, len: src.length, ver: payMapVersion, lv: localVersion,
                   rows, cols: schema.filter(f => usedFields.has(f.key)) };
   return payMapCache;
+}
+
+// ---------- Unified Multi-Channel Reconciliation Engine ----------
+let recoSubTab = 'orders';
+let recoChannelFilter = 'ALL';
+let recoMonthFilter = 'ALL';
+let recoStatusFilter = 'ALL';
+let recoAuditFilter = 'ALL';
+let recoPlFilter = 'ALL';
+let recoSearch = '';
+let recoPage = 1;
+let recoPageSize = 25;
+let recoUseGst18 = false;
+let recoExpandedChannels = {};
+
+function cleanRecoId(v) {
+  return String(v ?? '').trim().replace(/^oi[:\s-]*/i, '').trim();
+}
+function normRecoKey(v) {
+  return cleanRecoId(v).toUpperCase();
+}
+function parseRecoMonthInfo(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return { key: 'Unknown', label: 'Unknown', dateStr: '' };
+  let y = 0, m = 0, d = 0;
+  let mt = s.match(/^(\d{4})[-\/](\d{1,2})(?:[-\/](\d{1,2}))?/);
+  if (mt) {
+    y = +mt[1]; m = +mt[2]; d = +(mt[3] || 1);
+  } else {
+    mt = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+    if (mt) {
+      d = +mt[1]; m = +mt[2]; y = +mt[3];
+      if (y < 100) y += 2000;
+    } else {
+      const dt = new Date(s.replace(' ', 'T'));
+      if (!isNaN(dt.getTime())) { y = dt.getFullYear(); m = dt.getMonth() + 1; d = dt.getDate(); }
+    }
+  }
+  if (y < 2000 || m < 1 || m > 12) return { key: 'Unknown', label: 'Unknown', dateStr: s };
+  const pad = n => String(n).padStart(2, '0');
+  const mNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return {
+    key: `${y}-${pad(m)}`,
+    label: `${mNames[m - 1]} ${y}`,
+    dateStr: `${y}-${pad(m)}-${pad(d || 1)}`
+  };
+}
+function classifyRecoReturnType(rawRetType, orderType, retReason, retStatus) {
+  const joined = [rawRetType, orderType, retReason, retStatus].map(x => String(x || '')).join(' ').toLowerCase();
+  if (/rto|logistic|courier|undeliver|attempt|non.?delivery/.test(joined)) return 'RTO';
+  return 'C-Return';
+}
+function computeUnifiedFinalStatus_(r) {
+  const rs = String(r.rawStatus || '').trim();
+  const rsLow = rs.toLowerCase();
+  const retKind = classifyRecoReturnType(r.returnType, r.payOrderTypes.join(' '), r.retReason, r.retStatus);
+  if (r.revCount > 0 || r.hasClearing13) return retKind;
+  if (r.retRowCount > 0 && (r.cnAmount > 0 || r.cnNo || /ret|rto|refund|complet|receiv|approv|deliver/.test(String(r.retStatus || '').toLowerCase()))) {
+    return retKind;
+  }
+  if (r.fwdCount > 0) return 'Sales';
+  if (/cancel/.test(rsLow) || rsLow === 'f') {
+    return /rto|logistic/.test((r.retReason + ' ' + r.retStatus).toLowerCase()) ? 'RTO' : 'Cancelled';
+  }
+  if (rsLow === 'l' || rsLow === 'c' || /deliv|ship|dispatch|complet/.test(rsLow)) return 'Sales';
+  return 'In-Transit / Open';
+}
+
+function buildUnifiedRecoData() {
+  const sLen = S.Sales.length, rLen = S.Returns.length, pLen = S.Payments.length;
+  const poLen = S.PurchaseOrders.length, prLen = S.Products.length, bLen = S.BankDetails.length;
+  const sig = `${sLen}|${rLen}|${pLen}|${poLen}|${prLen}|${bLen}|${localVersion}|${payMapVersion}|${recoUseGst18 ? 1 : 0}`;
+  if (recoCache && recoCache.sig === sig) return recoCache;
+
+  const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+
+  // 1. Bank UTR credits lookup
+  const bankUtrCredits = {};
+  S.BankDetails.forEach(b => {
+    if (!b) return;
+    const u = String(b.utr || '').trim().toUpperCase();
+    const cr = Number(b.credit) || 0;
+    if (u && cr > 0) bankUtrCredits[u] = (bankUtrCredits[u] || 0) + cr;
+  });
+
+  // 2. Inventory SKU fallback costs
+  const skuCostMap = {};
+  S.Products.forEach(pr => {
+    if (!pr || !pr.sku) return;
+    const k = String(pr.sku).trim().toUpperCase();
+    const c = Number(pr.cost) || 0;
+    if (k && c > 0 && skuCostMap[k] === undefined) skuCostMap[k] = c;
+  });
+
+  // 3. Index Returns & CN by channel + lineId / orderId
+  const retByLine = {};
+  const retByOrder = {};
+  S.Returns.forEach(rt => {
+    if (!rt) return;
+    const ch = String(rt.channel || 'Manual');
+    const lk = normRecoKey(rt.lineId);
+    const ok = normRecoKey(rt.orderId);
+    if (lk) {
+      const k = `${ch}||${lk}`;
+      if (!retByLine[k]) retByLine[k] = [];
+      retByLine[k].push(rt);
+    }
+    if (ok) {
+      const k = `${ch}||${ok}`;
+      if (!retByOrder[k]) retByOrder[k] = [];
+      retByOrder[k].push(rt);
+    }
+  });
+
+  // 4. Index Purchase Bills & Debit Notes by channel + orderId
+  const poByOrder = {};
+  S.PurchaseOrders.forEach(po => {
+    if (!po) return;
+    const ch = String(po.channel || 'Manual');
+    const ok = normRecoKey(po.orderId);
+    if (!ok) return;
+    const k = `${ch}||${ok}`;
+    if (!poByOrder[k]) poByOrder[k] = { billAmt: 0, retAmt: 0, billNos: [], retNos: [] };
+    const b = poByOrder[k];
+    const amt = Math.abs(Number(po.amount) || 0);
+    const isRet = /ret|debit|\bdn\b|credit/i.test(String(po.entryType || '')) || (Number(po.amount) || 0) < 0;
+    if (isRet) {
+      b.retAmt += amt;
+      if (po.billNo && b.retNos.indexOf(po.billNo) === -1) b.retNos.push(po.billNo);
+    } else {
+      b.billAmt += amt;
+      if (po.billNo && b.billNos.indexOf(po.billNo) === -1) b.billNos.push(po.billNo);
+    }
+  });
+
+  // 5. Build initial ledger map from S.Sales
+  const rowsMap = {};
+  const orderIndex = {};
+  const makeEmptyRow = (ch, lineId, orderId) => ({
+    key: '',
+    channel: ch || 'Manual',
+    lineId: cleanRecoId(lineId),
+    orderId: cleanRecoId(orderId),
+    sku: '', skuName: '', state: '', qty: 1,
+    orderDate: '', monthKey: 'Unknown', monthLabel: 'Unknown',
+    rawStatus: '', invoiceNo: '', invoiceDate: '',
+    withoutTax: 0, taxTotal: 0, invoiceValue: 0, saleAmount: 0, invoiceStatus: '',
+    retRowCount: 0, retReason: '', retStatus: '', retAmount: 0,
+    cnNo: '', cnDate: '', cnAmount: 0, cnStatus: '',
+    payCount: 0, fwdCount: 0, revCount: 0, hasClearing13: false,
+    payOrderTypes: [], returnTypes: [], neftRefs: [], cPaymentNos: [], payDates: [], nodComments: [],
+    fwdInvoiceAmt: 0, refundAmt: 0, totalOfferAmount: 0, myShare: 0, customerAddOns: 0,
+    commission: 0, shippingFee: 0, pickAndPackFee: 0, fixedFee: 0, paymentGatewayFee: 0,
+    logisticsCommission: 0, collectionFee: 0, reverseShippingFee: 0, noCostEmiFeeReimbursement: 0,
+    installationFee: 0, techVisitFee: 0, uninstallationPackagingFee: 0,
+    customerAddonsRecovery: 0, franchiseFee: 0, shopsyMarketingFee: 0, productCancellation: 0,
+    tcs: 0, tds: 0, gstOnMpFees: 0,
+    directAds: 0, directFines: 0, directRa: 0,
+    allocAds: 0, allocFines: 0, allocRa: 0,
+    fwdSettled: 0, revSettled: 0,
+    purBillNo: '', purRetNo: '', purAmt: 0, purRetAmt: 0, purSource: 'None',
+    bankMatched: false, missingInSales: false
+  });
+
+  S.Sales.forEach((s, idx) => {
+    if (!s || (s.channel && !isChannelEnabled(s.channel))) return;
+    const ch = String(s.channel || 'Manual');
+    const lid = normRecoKey(s.lineId);
+    const oid = normRecoKey(s.id);
+    const inv = normRecoKey(s.invoiceNumber);
+    const k = `${ch}||${lid || oid || inv || ('S_' + idx)}`;
+    let row = rowsMap[k];
+    if (!row) {
+      row = makeEmptyRow(ch, s.lineId || s.id || '', s.id || '');
+      row.key = k;
+      rowsMap[k] = row;
+    }
+    if (!row.sku && s.sku) row.sku = String(s.sku);
+    if (!row.skuName && s.skuName) row.skuName = String(s.skuName);
+    if (!row.state && s.state) row.state = String(s.state);
+    row.qty = Math.max(1, Number(s.qty) || 1);
+    if (!row.orderDate && (s.date || s.invoiceDate)) row.orderDate = String(s.date || s.invoiceDate);
+    if (!row.rawStatus && s.status) row.rawStatus = String(s.status);
+    if (!row.invoiceNo && s.invoiceNumber) row.invoiceNo = String(s.invoiceNumber);
+    if (!row.invoiceDate && s.invoiceDate) row.invoiceDate = String(s.invoiceDate);
+    if (!row.invoiceStatus && s.invoiceStatus) row.invoiceStatus = String(s.invoiceStatus);
+    row.withoutTax += Number(s.withoutTax) || 0;
+    row.taxTotal += (Number(s.igst) || 0) + (Number(s.cgst) || 0) + (Number(s.sgst) || 0);
+    row.invoiceValue += Number(s.invoiceValue) || 0;
+    row.saleAmount += Number(s.amount) || 0;
+
+    if (oid) {
+      const ok = `${ch}||${oid}`;
+      if (!orderIndex[ok]) orderIndex[ok] = [];
+      if (orderIndex[ok].indexOf(row) === -1) orderIndex[ok].push(row);
+    }
+  });
+
+  // 6. Attach Returns & CN to Sales rows (and create Return-only rows if missing in Sales)
+  Object.keys(rowsMap).forEach(k => {
+    const row = rowsMap[k];
+    const lk = normRecoKey(row.lineId);
+    const ok = normRecoKey(row.orderId);
+    let rts = (lk && retByLine[`${row.channel}||${lk}`]) || [];
+    if (!rts.length && ok) {
+      const ordRts = retByOrder[`${row.channel}||${ok}`] || [];
+      if ((orderIndex[`${row.channel}||${ok}`] || []).length <= 1) rts = ordRts;
+    }
+    rts.forEach(rt => {
+      row.retRowCount++;
+      if (!row.retReason && rt.reason) row.retReason = String(rt.reason);
+      if (!row.retStatus && rt.status) row.retStatus = String(rt.status);
+      row.retAmount += Number(rt.amount) || 0;
+      if (!row.cnNo && rt.creditNoteNumber) row.cnNo = String(rt.creditNoteNumber);
+      if (!row.cnDate && rt.creditNoteDate) row.cnDate = String(rt.creditNoteDate);
+      if (!row.cnStatus && rt.creditNoteStatus) row.cnStatus = String(rt.creditNoteStatus);
+      row.cnAmount += Number(rt.creditNoteValue) || 0;
+    });
+  });
+
+  // 7. Merge Mapped Payments + Collect Sheet-level Pools (Ads / Fines / Review Accelerator)
+  const mappedPays = getMappedPayments().rows;
+  const chargePools = {}; // ch||payoutRef -> { ch, ref, ads, fines, ra }
+
+  const applyPayToRow = (row, p, div) => {
+    const d = div || 1;
+    const ot = String(p.orderType || '').trim();
+    const rt = String(p.returnType || '').trim();
+    const neft = String(p.neftRef || '').trim();
+    const cpay = String(p.cPaymentNo || '').trim();
+    const pdate = String(p.paymentDate || '').trim();
+    const nod = String(p.nodComment || '').trim();
+    const invA = Number(p.invoiceAmount) || 0;
+    const refA = Number(p.refund) || 0;
+    const settled = (Number(p.settledAmount) || 0) / d;
+    const isRev = /rev|ret|rto|ref|cancel/i.test(ot) || (refA !== 0 && invA === 0) || /^13/.test(neft);
+    if (/^13/.test(neft)) row.hasClearing13 = true;
+
+    row.payCount++;
+    if (ot && row.payOrderTypes.indexOf(ot) === -1) row.payOrderTypes.push(ot);
+    if (rt && row.returnTypes.indexOf(rt) === -1) row.returnTypes.push(rt);
+    if (neft && row.neftRefs.indexOf(neft) === -1) row.neftRefs.push(neft);
+    if (cpay && row.cPaymentNos.indexOf(cpay) === -1) row.cPaymentNos.push(cpay);
+    if (pdate && row.payDates.indexOf(pdate) === -1) row.payDates.push(pdate);
+    if (nod && row.nodComments.indexOf(nod) === -1) row.nodComments.push(nod);
+
+    if (isRev) {
+      row.revCount++;
+      row.revSettled += settled;
+    } else {
+      row.fwdCount++;
+      row.fwdSettled += settled;
+      row.fwdInvoiceAmt += invA / d;
+    }
+
+    row.refundAmt += refA / d;
+    row.totalOfferAmount += (Number(p.totalOfferAmount) || 0) / d;
+    row.myShare += (Number(p.myShare) || 0) / d;
+    row.customerAddOns += (Number(p.customerAddOns) || 0) / d;
+    row.commission += (Number(p.commission) || 0) / d;
+    row.shippingFee += (Number(p.shippingFee) || 0) / d;
+    row.pickAndPackFee += (Number(p.pickAndPackFee) || 0) / d;
+    row.fixedFee += (Number(p.fixedFee) || 0) / d;
+    row.paymentGatewayFee += (Number(p.paymentGatewayFee) || 0) / d;
+    row.logisticsCommission += (Number(p.logisticsCommission) || 0) / d;
+    row.collectionFee += (Number(p.collectionFee) || 0) / d;
+    row.reverseShippingFee += (Number(p.reverseShippingFee) || 0) / d;
+    row.noCostEmiFeeReimbursement += (Number(p.noCostEmiFeeReimbursement) || 0) / d;
+    row.installationFee += (Number(p.installationFee) || 0) / d;
+    row.techVisitFee += (Number(p.techVisitFee) || 0) / d;
+    row.uninstallationPackagingFee += (Number(p.uninstallationPackagingFee) || 0) / d;
+    row.customerAddonsRecovery += (Number(p.customerAddonsRecovery) || 0) / d;
+    row.franchiseFee += (Number(p.franchiseFee) || 0) / d;
+    row.shopsyMarketingFee += (Number(p.shopsyMarketingFee) || 0) / d;
+    row.productCancellation += (Number(p.productCancellation) || 0) / d;
+    row.tcs += (Number(p.tcs) || 0) / d;
+    row.tds += (Number(p.tds) || 0) / d;
+    row.gstOnMpFees += (Number(p.gstOnMpFees) || 0) / d;
+    row.directAds += (Number(p.ads) || 0) / d;
+    row.directFines += (Number(p.fines) || 0) / d;
+    row.directRa += (Number(p.reviewAccelerator) || 0) / d;
+  };
+
+  mappedPays.forEach((p, pidx) => {
+    if (!p || (p.channel && !isChannelEnabled(p.channel))) return;
+    const ch = String(p.channel || 'Manual');
+    const lk = normRecoKey(p.orderLineId);
+    const ok = normRecoKey(p.sellerOrderId);
+    const snLow = String(p._sheetName || '').toLowerCase();
+    const isPoolSheet = !lk && !ok && (snLow.includes('ads') || snLow.includes('fine') || snLow.includes('review') || snLow.includes('accelerator') || Number(p.ads) || Number(p.fines) || Number(p.reviewAccelerator));
+
+    if (isPoolSheet) {
+      const ref = String(p.cPaymentNo || p.neftRef || 'UNSPECIFIED').trim().toUpperCase();
+      const pk = `${ch}||${ref}`;
+      if (!chargePools[pk]) chargePools[pk] = { ch, ref, ads: 0, fines: 0, ra: 0 };
+      chargePools[pk].ads += Math.abs(Number(p.ads) || 0);
+      chargePools[pk].fines += Math.abs(Number(p.fines) || 0);
+      chargePools[pk].ra += Math.abs(Number(p.reviewAccelerator) || 0);
+      return;
+    }
+
+    if (lk && rowsMap[`${ch}||${lk}`]) {
+      applyPayToRow(rowsMap[`${ch}||${lk}`], p, 1);
+      return;
+    }
+    if (ok && orderIndex[`${ch}||${ok}`] && orderIndex[`${ch}||${ok}`].length) {
+      const list = orderIndex[`${ch}||${ok}`];
+      list.forEach(r => applyPayToRow(r, p, list.length));
+      return;
+    }
+    const synthKey = `${ch}||${lk || ok || ('PAY_' + pidx)}`;
+    let sRow = rowsMap[synthKey];
+    if (!sRow) {
+      sRow = makeEmptyRow(ch, p.orderLineId || p.sellerOrderId || ('PAY-' + (pidx + 1)), p.sellerOrderId || '');
+      sRow.key = synthKey;
+      sRow.orderDate = String(p.paymentDate || '');
+      sRow.missingInSales = true;
+      rowsMap[synthKey] = sRow;
+      if (ok) {
+        if (!orderIndex[`${ch}||${ok}`]) orderIndex[`${ch}||${ok}`] = [];
+        orderIndex[`${ch}||${ok}`].push(sRow);
+      }
+    }
+    applyPayToRow(sRow, p, 1);
+  });
+
+  // 8. Allocate Payout Pools (Ads / Fines / Review Accelerator) by C Payment No / NEFT Ref
+  const payoutRowIndex = {};
+  const allRows = Object.values(rowsMap);
+  allRows.forEach(row => {
+    const refs = new Set([...row.cPaymentNos, ...row.neftRefs].map(x => String(x || '').trim().toUpperCase()).filter(Boolean));
+    refs.forEach(ref => {
+      const pk = `${row.channel}||${ref}`;
+      if (!payoutRowIndex[pk]) payoutRowIndex[pk] = [];
+      payoutRowIndex[pk].push(row);
+    });
+  });
+
+  const poolSummary = { allocated: { ads: 0, fines: 0, ra: 0 }, unallocated: { ads: 0, fines: 0, ra: 0 }, byChannel: {} };
+  Object.keys(chargePools).forEach(pk => {
+    const pool = chargePools[pk];
+    if (!poolSummary.byChannel[pool.ch]) {
+      poolSummary.byChannel[pool.ch] = { allocAds: 0, allocFines: 0, allocRa: 0, unallocAds: 0, unallocFines: 0, unallocRa: 0 };
+    }
+    const cs = poolSummary.byChannel[pool.ch];
+    const linked = payoutRowIndex[pk] || [];
+    if (linked.length) {
+      const n = linked.length;
+      linked.forEach(r => {
+        r.allocAds += pool.ads / n;
+        r.allocFines += pool.fines / n;
+        r.allocRa += pool.ra / n;
+      });
+      poolSummary.allocated.ads += pool.ads;
+      poolSummary.allocated.fines += pool.fines;
+      poolSummary.allocated.ra += pool.ra;
+      cs.allocAds += pool.ads; cs.allocFines += pool.fines; cs.allocRa += pool.ra;
+    } else {
+      poolSummary.unallocated.ads += pool.ads;
+      poolSummary.unallocated.fines += pool.fines;
+      poolSummary.unallocated.ra += pool.ra;
+      cs.unallocAds += pool.ads; cs.unallocFines += pool.fines; cs.unallocRa += pool.ra;
+    }
+  });
+
+  // 9. Attach Purchase Costs & Finalize Status / Audit / P&L
+  const monthsMap = {};
+  const channelsMap = {};
+  const gstMult = recoUseGst18 ? 1.18 : 1;
+
+  allRows.forEach(row => {
+    const mi = parseRecoMonthInfo(row.invoiceDate || row.orderDate || row.payDates[0] || '');
+    row.monthKey = mi.key;
+    row.monthLabel = mi.label;
+
+    row.finalStatus = computeUnifiedFinalStatus_(row);
+
+    // Purchase lookup: PurchaseOrders (divided across multi-item Order IDs) -> SKU Cost fallback
+    const ok = normRecoKey(row.orderId);
+    const poHit = ok ? poByOrder[`${row.channel}||${ok}`] : null;
+    const siblingCount = ok && orderIndex[`${row.channel}||${ok}`] ? Math.max(1, orderIndex[`${row.channel}||${ok}`].length) : 1;
+
+    if (row.finalStatus === 'Cancelled') {
+      row.purAmt = 0; row.purRetAmt = 0; row.purSource = 'Cancelled (0)';
+    } else if (poHit && (poHit.billAmt > 0 || poHit.retAmt > 0)) {
+      row.purAmt = poHit.billAmt / siblingCount;
+      row.purRetAmt = poHit.retAmt / siblingCount;
+      row.purBillNo = poHit.billNos.join(', ');
+      row.purRetNo = poHit.retNos.join(', ');
+      row.purSource = 'Purchase Bill';
+    } else {
+      const skuKey = String(row.sku || '').trim().toUpperCase();
+      if (skuKey && skuCostMap[skuKey] !== undefined) {
+        row.purAmt = skuCostMap[skuKey] * (row.qty || 1);
+        row.purSource = 'SKU Cost';
+      }
+    }
+
+    // Bank statement UTR check
+    const allRefs = [...row.neftRefs, ...row.cPaymentNos].map(x => String(x || '').trim().toUpperCase()).filter(Boolean);
+    row.bankMatched = allRefs.some(u => (bankUtrCredits[u] || 0) > 0);
+
+    // Financials
+    row.grossSales = row.invoiceValue || row.saleAmount || row.fwdInvoiceAmt || 0;
+    const inferredRevVal = (row.finalStatus === 'C-Return' || row.finalStatus === 'RTO')
+      ? (row.cnAmount || row.retAmount || Math.abs(row.refundAmt) || row.grossSales)
+      : 0;
+    row.effectiveCn = row.cnAmount || inferredRevVal;
+    row.netSales = row.finalStatus === 'Cancelled' ? 0 : Math.max(0, row.grossSales - (row.finalStatus === 'Sales' ? 0 : row.effectiveCn));
+
+    const effShipping = Math.abs(row.shippingFee) * gstMult;
+    const effPickPack = Math.abs(row.pickAndPackFee) * gstMult;
+    const effFixed = Math.abs(row.fixedFee) * gstMult;
+    const effPg = Math.abs(row.paymentGatewayFee) * gstMult;
+    const effRevShip = Math.abs(row.reverseShippingFee) * gstMult;
+
+    row.totalOrderFees = Math.abs(row.commission) + effShipping + effPickPack + effFixed + effPg +
+      Math.abs(row.logisticsCommission) + Math.abs(row.collectionFee) + effRevShip +
+      Math.abs(row.installationFee) + Math.abs(row.techVisitFee) + Math.abs(row.uninstallationPackagingFee) +
+      Math.abs(row.customerAddonsRecovery) + Math.abs(row.franchiseFee) +
+      Math.abs(row.shopsyMarketingFee) + Math.abs(row.productCancellation);
+    row.totalTaxes = Math.abs(row.tcs) + Math.abs(row.tds) + Math.abs(row.gstOnMpFees);
+    row.totalDirectCharge = Math.abs(row.directAds) + Math.abs(row.directFines) + Math.abs(row.directRa);
+    row.totalAllocCharge = Math.abs(row.allocAds) + Math.abs(row.allocFines) + Math.abs(row.allocRa);
+    row.totalDeductions = row.totalOrderFees + row.totalTaxes + row.totalDirectCharge + row.totalAllocCharge;
+
+    row.grossOrderSettled = row.fwdSettled + row.revSettled;
+    row.netSettled = row.grossOrderSettled - row.totalAllocCharge;
+
+    if (row.payCount === 0 && row.finalStatus !== 'Cancelled') {
+      row.expectedOrderNet = row.netSales;
+      row.outstanding = row.netSales;
+    } else {
+      row.expectedOrderNet = (row.fwdInvoiceAmt || row.grossSales) - Math.abs(row.refundAmt || 0) +
+        (row.customerAddOns || 0) - Math.abs(row.myShare || 0) +
+        (row.noCostEmiFeeReimbursement || 0) - row.totalOrderFees - row.totalTaxes - row.totalDirectCharge;
+      const diff = row.expectedOrderNet - row.grossOrderSettled;
+      row.outstanding = Math.abs(diff) < 1 ? 0 : round2(diff);
+    }
+
+    if (row.finalStatus === 'Sales') {
+      row.netPurchase = Math.max(0, row.purAmt - row.purRetAmt);
+      row.pl = round2(row.netSettled - row.netPurchase);
+    } else if (row.finalStatus === 'C-Return' || row.finalStatus === 'RTO') {
+      row.netPurchase = 0;
+      row.pl = round2(-Math.abs(row.totalDeductions));
+    } else if (row.finalStatus === 'Cancelled') {
+      row.netPurchase = 0;
+      row.pl = round2(row.netSettled);
+    } else {
+      row.netPurchase = Math.max(0, row.purAmt - row.purRetAmt);
+      row.pl = 0;
+    }
+    row.plClass = row.pl > 0.5 ? 'Profit' : (row.pl < -0.5 ? 'Loss' : 'Neutral');
+    row.marginPct = row.netPurchase > 0
+      ? (row.pl / row.netPurchase) * 100
+      : (row.netSales > 0 ? (row.pl / row.netSales) * 100 : 0);
+
+    // Audit / Remark
+    if (row.missingInSales) row.auditRemark = 'Missing in Sales';
+    else if ((row.finalStatus === 'C-Return' || row.finalStatus === 'RTO') && (row.invoiceValue > 0 || row.invoiceNo) && !row.cnNo && row.cnAmount === 0) {
+      row.auditRemark = 'CN Missing';
+    } else if ((row.finalStatus === 'Sales' || row.finalStatus === 'In-Transit / Open') && row.payCount === 0) {
+      row.auditRemark = 'Payment Pending';
+    } else if (row.finalStatus === 'Sales' && row.purAmt <= 0) {
+      row.auditRemark = 'Purchase Missing';
+    } else if ((row.finalStatus === 'C-Return' || row.finalStatus === 'RTO') && row.purAmt > 0 && row.purRetAmt === 0 && String(row.channel).toUpperCase() === 'AJIO') {
+      row.auditRemark = 'Purchase Return Pending';
+    } else if (Math.abs(row.outstanding) > 2) {
+      row.auditRemark = 'Settlement Gap';
+    } else {
+      row.auditRemark = 'Matched';
+    }
+
+    monthsMap[row.monthKey] = row.monthLabel;
+    channelsMap[row.channel] = true;
+  });
+
+  // Sort newest month / invoice first
+  allRows.sort((a, b) => (b.monthKey || '').localeCompare(a.monthKey || '') || (b.orderId || '').localeCompare(a.orderId || ''));
+
+  const months = Object.keys(monthsMap).sort((a, b) => b.localeCompare(a)).map(k => ({ key: k, label: monthsMap[k] }));
+  const channels = Object.keys(channelsMap);
+
+  recoCache = { sig, rows: allRows, months, channels, poolSummary };
+  return recoCache;
+}
+
+function setRecoState(patch) {
+  if (patch.subTab !== undefined) recoSubTab = patch.subTab;
+  if (patch.channel !== undefined) { recoChannelFilter = patch.channel; recoPage = 1; }
+  if (patch.month !== undefined) { recoMonthFilter = patch.month; recoPage = 1; }
+  if (patch.status !== undefined) { recoStatusFilter = patch.status; recoPage = 1; }
+  if (patch.audit !== undefined) { recoAuditFilter = patch.audit; recoPage = 1; }
+  if (patch.pl !== undefined) { recoPlFilter = patch.pl; recoPage = 1; }
+  if (patch.search !== undefined) { recoSearch = patch.search; recoPage = 1; }
+  if (patch.page !== undefined) recoPage = Math.max(1, patch.page);
+  if (patch.gst18 !== undefined) { recoUseGst18 = !!patch.gst18; recoCache = null; }
+  render();
+}
+function clearRecoFilters() {
+  recoChannelFilter = 'ALL';
+  recoMonthFilter = 'ALL';
+  recoStatusFilter = 'ALL';
+  recoAuditFilter = 'ALL';
+  recoPlFilter = 'ALL';
+  recoSearch = '';
+  recoPage = 1;
+  render();
+}
+function toggleRecoChannelExpand(ch) {
+  recoExpandedChannels[ch] = !recoExpandedChannels[ch];
+  render();
+}
+function openRecoTxByKey(key) {
+  const data = buildUnifiedRecoData();
+  const r = data.rows.find(x => x.key === key);
+  if (!r) return;
+  openTxHistory({ channel: r.channel, lineId: r.lineId, orderId: r.orderId, sku: r.sku, key: 'reco|' + r.lineId });
+}
+
+function filterRecoRows_(data) {
+  const q = String(recoSearch || '').trim().toLowerCase();
+  return data.rows.filter(r => {
+    if (recoChannelFilter !== 'ALL' && r.channel !== recoChannelFilter) return false;
+    if (recoMonthFilter !== 'ALL' && r.monthKey !== recoMonthFilter) return false;
+    if (recoStatusFilter !== 'ALL' && r.finalStatus !== recoStatusFilter) return false;
+    if (recoAuditFilter !== 'ALL' && r.auditRemark !== recoAuditFilter) return false;
+    if (recoPlFilter !== 'ALL' && r.plClass !== recoPlFilter) return false;
+    if (q) {
+      const hay = [r.channel, r.lineId, r.orderId, r.sku, r.skuName, r.invoiceNo, r.cnNo, ...r.neftRefs, ...r.cPaymentNos, r.purBillNo, r.auditRemark].join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function summarizeRecoRows_(rows, poolSummary) {
+  const s = {
+    count: rows.length, salesCount: 0, cretCount: 0, rtoCount: 0, cancelCount: 0, openCount: 0,
+    grossSales: 0, cancelAmt: 0, cretAmt: 0, rtoAmt: 0, netSales: 0,
+    fwdCustPaid: 0, custAddOns: 0, sellerOfferShare: 0, refunds: 0, netCustRealization: 0,
+    commission: 0, fwdShip: 0, revShip: 0, pickFixedPgColl: 0, miscFees: 0, taxes: 0,
+    orderChargePool: 0, totalDeductions: 0,
+    grossOrderSettled: 0, allocChargePool: 0, unallocChargePool: 0, netSettled: 0,
+    bankMatchedAmt: 0, outstanding: 0, netPurchase: 0,
+    profitCount: 0, lossCount: 0, neutralCount: 0, profitAmt: 0, lossAmt: 0, totalPl: 0,
+    cnMissingCount: 0, payPendingCount: 0, purMissingCount: 0, gapCount: 0, missingSalesCount: 0
+  };
+  const gstMult = recoUseGst18 ? 1.18 : 1;
+
+  rows.forEach(r => {
+    if (r.finalStatus === 'Sales') s.salesCount++;
+    else if (r.finalStatus === 'C-Return') s.cretCount++;
+    else if (r.finalStatus === 'RTO') s.rtoCount++;
+    else if (r.finalStatus === 'Cancelled') s.cancelCount++;
+    else s.openCount++;
+
+    s.grossSales += r.grossSales;
+    if (r.finalStatus === 'Cancelled') s.cancelAmt += r.grossSales;
+    else if (r.finalStatus === 'C-Return') s.cretAmt += r.effectiveCn;
+    else if (r.finalStatus === 'RTO') s.rtoAmt += r.effectiveCn;
+    s.netSales += r.netSales;
+
+    s.fwdCustPaid += r.fwdInvoiceAmt;
+    s.custAddOns += r.customerAddOns;
+    s.sellerOfferShare += Math.abs(r.myShare);
+    s.refunds += Math.abs(r.refundAmt);
+
+    s.commission += Math.abs(r.commission);
+    s.fwdShip += Math.abs(r.shippingFee) * gstMult;
+    s.revShip += Math.abs(r.reverseShippingFee) * gstMult;
+    s.pickFixedPgColl += (Math.abs(r.pickAndPackFee) + Math.abs(r.fixedFee) + Math.abs(r.paymentGatewayFee)) * gstMult + Math.abs(r.collectionFee) + Math.abs(rowOr(r.logisticsCommission));
+    s.miscFees += Math.abs(r.installationFee) + Math.abs(r.techVisitFee) + Math.abs(r.uninstallationPackagingFee) + Math.abs(r.customerAddonsRecovery) + Math.abs(r.franchiseFee) + Math.abs(r.shopsyMarketingFee) + Math.abs(r.productCancellation);
+    s.taxes += r.totalTaxes;
+    s.orderChargePool += r.totalDirectCharge;
+    s.allocChargePool += r.totalAllocCharge;
+    s.totalDeductions += r.totalDeductions;
+
+    s.grossOrderSettled += r.grossOrderSettled;
+    s.netSettled += r.netSettled;
+    if (r.bankMatched) s.bankMatchedAmt += r.netSettled;
+    s.outstanding += r.outstanding;
+    s.netPurchase += r.netPurchase;
+
+    if (r.plClass === 'Profit') { s.profitCount++; s.profitAmt += r.pl; }
+    else if (r.plClass === 'Loss') { s.lossCount++; s.lossAmt += r.pl; }
+    else s.neutralCount++;
+    s.totalPl += r.pl;
+
+    if (r.auditRemark === 'CN Missing') s.cnMissingCount++;
+    else if (r.auditRemark === 'Payment Pending') s.payPendingCount++;
+    else if (r.auditRemark === 'Purchase Missing' || r.auditRemark === 'Purchase Return Pending') s.purMissingCount++;
+    else if (r.auditRemark === 'Settlement Gap') s.gapCount++;
+    else if (r.auditRemark === 'Missing in Sales') s.missingSalesCount++;
+  });
+
+  if (poolSummary && recoMonthFilter === 'ALL' && recoStatusFilter === 'ALL' && recoAuditFilter === 'ALL' && recoPlFilter === 'ALL' && !recoSearch.trim()) {
+    if (recoChannelFilter === 'ALL') {
+      s.unallocChargePool = poolSummary.unallocated.ads + poolSummary.unallocated.fines + poolSummary.unallocated.ra;
+    } else if (poolSummary.byChannel[recoChannelFilter]) {
+      const c = poolSummary.byChannel[recoChannelFilter];
+      s.unallocChargePool = c.unallocAds + c.unallocFines + c.unallocRa;
+    }
+  }
+  s.netCustRealization = s.fwdCustPaid + s.custAddOns - s.sellerOfferShare - s.refunds;
+  s.marginPct = s.netPurchase > 0 ? (s.totalPl / s.netPurchase) * 100 : (s.netSales > 0 ? (s.totalPl / s.netSales) * 100 : 0);
+  return s;
+}
+function rowOr(v) { return Number(v) || 0; }
+
+function exportRecoCsv() {
+  const data = buildUnifiedRecoData();
+  const rows = filterRecoRows_(data);
+  if (!rows.length) { alert('No reconciliation rows to export.'); return; }
+  const headers = [
+    'Channel','Order Line ID','Order ID','Month','SKU','Invoice No','Invoice Date','Gross Sales',
+    'CN No','CN Value','Net Sales','Fwd Settled','Rev Settled','Commission','Shipping Fee',
+    'Reverse Shipping','Other Fees','TCS/TDS/GST','Ads/Fines/RA Alloc','Net Settled','Outstanding Gap',
+    'Purchase Bill No','Net Purchase','Net P&L','Margin %','Final Status','Audit Remark'
+  ];
+  const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = [headers.map(csvCell).join(',')];
+  rows.forEach(r => {
+    const otherFees = r.totalOrderFees - Math.abs(r.commission) - Math.abs(r.shippingFee) - Math.abs(r.reverseShippingFee);
+    lines.push([
+      r.channel, r.lineId, r.orderId, r.monthLabel, r.sku, r.invoiceNo, r.invoiceDate, r.grossSales.toFixed(2),
+      r.cnNo, r.effectiveCn.toFixed(2), r.netSales.toFixed(2), r.fwdSettled.toFixed(2), r.revSettled.toFixed(2),
+      r.commission.toFixed(2), r.shippingFee.toFixed(2), r.reverseShippingFee.toFixed(2),
+      otherFees.toFixed(2), r.totalTaxes.toFixed(2), (r.totalDirectCharge + r.totalAllocCharge).toFixed(2),
+      r.netSettled.toFixed(2), r.outstanding.toFixed(2), r.purBillNo || r.purSource,
+      r.netPurchase.toFixed(2), r.pl.toFixed(2), r.marginPct.toFixed(2), r.finalStatus, r.auditRemark
+    ].map(csvCell).join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `luaak_reco_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 // ---------- Views ----------
@@ -4335,20 +5206,383 @@ const V = {
     return filterTable('Sales', head, visibleSales, getters, rows) + pager('Sales', info);
   },
   Reconciliation() {
-    const head = ['Channel','Order','SKU','Qty','Bin','Status','Next step'];
-    const getters = [o => o.channel || '', o => o.id || '', o => o.sku || '', o => o.qty || 0, o => (product(o.sku) ? product(o.sku).location : ''), o => o.status || '', () => ''];
-    const list = S.Sales.filter(o => o && (!o.channel || isChannelEnabled(o.channel)) && FLOW.indexOf(o.status) > 0 && o.status !== 'Delivered');
-    const filtered = applyFilters('Reconciliation', list, getters);
-    const info = paginate('Reconciliation', filtered);
-    const canUpdate = canPerformAction('updateStatus');
-    const rows = info.slice.map(o => {
-      const nx = FLOW[FLOW.indexOf(o.status) + 1], p = product(o.sku);
-      const nextBtn = canUpdate
-        ? `<button class="${btn}" onclick="setStatus('${escAttr(o.id)}','${escAttr(nx)}')">Mark ${esc(nx)}</button>`
-        : `<span class="opacity-50 text-[10px]">Restricted</span>`;
-      return { cells: [chBadge(o.channel), esc(o.id), esc(o.sku), esc(o.qty), esc(p ? p.location : '-'), badge(o.status), nextBtn] };
-    });
-    return filterTable('Reconciliation', head, list, getters, rows) + pager('Reconciliation', info);
+    if (recoChannelFilter !== 'ALL' && !isChannelEnabled(recoChannelFilter)) recoChannelFilter = 'ALL';
+    const data = buildUnifiedRecoData();
+    const activeCh = getActiveChannels();
+    const filtered = filterRecoRows_(data);
+    const sum = summarizeRecoRows_(filtered, data.poolSummary);
+
+    const recoPill = (active, label, onclickJs) =>
+      `<button type="button" onclick="${onclickJs}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${active ? 'bg-slate-900 dark:bg-emerald-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'}">${label}</button>`;
+
+    const statusBadgeHtml = st => {
+      const cls = st === 'Sales' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-700/50'
+        : st === 'C-Return' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-700/50'
+        : st === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-700/50'
+        : st === 'Cancelled' ? 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+        : 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-700/50';
+      return `<span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${cls}">${esc(st)}</span>`;
+    };
+
+    const auditBadgeHtml = a => {
+      const cls = a === 'Matched' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+        : (a === 'CN Missing' || a === 'Settlement Gap' || a === 'Missing in Sales')
+          ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+          : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300';
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${cls}">${esc(a)}</span>`;
+    };
+
+    const lineRow = (label, valHtml, toneClass) =>
+      `<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800/80 last:border-b-0 text-[11px]">
+        <span class="text-slate-500 dark:text-slate-400">${label}</span>
+        <span class="font-semibold tabular-nums text-right ${toneClass || 'text-slate-800 dark:text-slate-100'}">${valHtml}</span>
+      </div>`;
+
+    const secCard = (title, accentCls, rowsHtml) =>
+      `<div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 overflow-hidden">
+        <div class="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider border-b border-slate-200/80 dark:border-slate-800 ${accentCls}">${title}</div>
+        <div class="px-3 py-1.5">${rowsHtml}</div>
+      </div>`;
+
+    // Toolbar: Sub-tabs + Channel filter pills + GST toggle + CSV export
+    const subTabsHtml = [
+      ['orders', `📦 Orders Reco (${filtered.length})`],
+      ['summary', '📊 Financial Summary'],
+      ['mom', '🗓️ Month-on-Month'],
+      ['channelPl', '💹 Channel P&L']
+    ].map(([id, lbl]) => recoPill(recoSubTab === id, lbl, `setRecoState({subTab:'${id}'})`)).join('');
+
+    const channelPillsHtml = recoPill(recoChannelFilter === 'ALL', 'All Channels', `setRecoState({channel:'ALL'})`) +
+      activeCh.map(c => recoPill(recoChannelFilter === c, esc(c), `setRecoState({channel:'${escAttr(c)}'})`)).join('');
+
+    const monthOpts = `<option value="ALL">All Months</option>` +
+      data.months.map(m => `<option value="${escAttr(m.key)}" ${recoMonthFilter === m.key ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
+    const statusOpts = ['ALL','Sales','C-Return','RTO','Cancelled','In-Transit / Open']
+      .map(s => `<option value="${escAttr(s)}" ${recoStatusFilter === s ? 'selected' : ''}>${s === 'ALL' ? 'All Final Status' : esc(s)}</option>`).join('');
+    const auditOpts = ['ALL','Matched','CN Missing','Payment Pending','Purchase Missing','Purchase Return Pending','Settlement Gap','Missing in Sales']
+      .map(a => `<option value="${escAttr(a)}" ${recoAuditFilter === a ? 'selected' : ''}>${a === 'ALL' ? 'All Audit Remarks' : esc(a)}</option>`).join('');
+    const plOpts = ['ALL','Profit','Loss','Neutral']
+      .map(p => `<option value="${escAttr(p)}" ${recoPlFilter === p ? 'selected' : ''}>${p === 'ALL' ? 'All P&L' : esc(p)}</option>`).join('');
+
+    const headerBar = `
+      <div class="${card} p-3 space-y-2.5 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">${subTabsHtml}</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer" title="Apply 1.18x GST multiplier on raw Myntra Shipping, Pick&Pack, Fixed, PG, Reverse Shipping fees">
+              <input type="checkbox" ${recoUseGst18 ? 'checked' : ''} onchange="setRecoState({gst18:this.checked})" class="accent-emerald-600">
+              <span>+18% GST on MP Fees</span>
+            </label>
+            <button type="button" onclick="exportRecoCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shadow-sm transition-colors">⬇️ Export Reco CSV</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Channel:</span>
+          ${channelPillsHtml}
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-6 gap-2 pt-1">
+          <select onchange="setRecoState({month:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${monthOpts}</select>
+          <select onchange="setRecoState({status:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${statusOpts}</select>
+          <select onchange="setRecoState({audit:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${auditOpts}</select>
+          <select onchange="setRecoState({pl:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${plOpts}</select>
+          <input type="text" value="${escAttr(recoSearch)}" placeholder="Search Line ID / Order / SKU / NEFT..." oninput="setRecoState({search:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px]">
+          <button type="button" onclick="clearRecoFilters()" class="border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Reset Filters</button>
+        </div>
+      </div>`;
+
+    const kpiStrip = `
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-2.5 shrink-0">
+        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Net Sales (${sum.salesCount} Sales)</div><div class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">${inr(sum.netSales)}</div></div>
+        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Returns (C:${sum.cretCount} · RTO:${sum.rtoCount})</div><div class="text-base font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">${inr(sum.cretAmt + sum.rtoAmt)}</div></div>
+        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Total Deductions</div><div class="text-base font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums">${inr(sum.totalDeductions)}</div></div>
+        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Net Bank Settled</div><div class="text-base font-extrabold text-teal-600 dark:text-teal-400 mt-0.5 tabular-nums">${inr(sum.netSettled)}</div></div>
+        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Outstanding / Gap</div><div class="text-base font-extrabold ${Math.abs(sum.outstanding) > 2 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'} mt-0.5 tabular-nums">${inr(sum.outstanding)}</div></div>
+        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Net P&amp;L (${sum.marginPct.toFixed(1)}%)</div><div class="text-base font-extrabold ${sum.totalPl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} mt-0.5 tabular-nums">${inr(sum.totalPl)}</div></div>
+      </div>`;
+
+    let bodyHtml = '';
+
+    if (recoSubTab === 'orders') {
+      const canUpdate = canPerformAction('updateStatus');
+      const totalPages = Math.max(1, Math.ceil(filtered.length / recoPageSize));
+      const curPage = Math.min(recoPage, totalPages);
+      const slice = filtered.slice((curPage - 1) * recoPageSize, curPage * recoPageSize);
+
+      if (!filtered.length) {
+        bodyHtml = `<div class="${card} p-8 text-center text-xs text-slate-400">${data.rows.length ? 'No orders match the current filters.' : emptyMsgFor('Reconciliation')}</div>`;
+      } else {
+        const cardsHtml = slice.map(r => {
+          const saleObj = S.Sales.find(o => o && String(o.channel || 'Manual') === r.channel && (normRecoKey(o.lineId) === normRecoKey(r.lineId) || (r.orderId && normRecoKey(o.id) === normRecoKey(r.orderId))));
+          const flowIdx = saleObj ? FLOW.indexOf(saleObj.status) : -1;
+          const nextStepBtn = (canUpdate && saleObj && flowIdx > 0 && saleObj.status !== 'Delivered')
+            ? `<button type="button" onclick="setStatus('${escAttr(saleObj.id)}','${escAttr(FLOW[flowIdx + 1])}')" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-[10px] font-semibold hover:opacity-90">Mark ${esc(FLOW[flowIdx + 1])}</button>`
+            : '';
+          const gstMult = recoUseGst18 ? 1.18 : 1;
+          const miscFwdFees = (Math.abs(r.pickAndPackFee) + Math.abs(r.fixedFee) + Math.abs(r.paymentGatewayFee)) * gstMult + Math.abs(r.collectionFee) + Math.abs(r.logisticsCommission);
+          const miscRevFees = Math.abs(r.installationFee) + Math.abs(r.techVisitFee) + Math.abs(r.uninstallationPackagingFee) + Math.abs(r.franchiseFee) + Math.abs(r.shopsyMarketingFee) + Math.abs(r.productCancellation) + Math.abs(r.customerAddonsRecovery);
+          const totAlloc = r.totalDirectCharge + r.totalAllocCharge;
+
+          const sec1 = secCard('1. ORDER DETAIL', 'bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200',
+            lineRow('Order Line ID', esc(r.lineId || '-')) +
+            lineRow('Order ID', esc(r.orderId || '-')) +
+            lineRow('SKU / Product', esc((r.sku || '-') + (r.skuName ? ' · ' + r.skuName : ''))) +
+            lineRow('Month / Order Date', esc(r.monthLabel + (r.orderDate ? ' (' + r.orderDate.slice(0, 10) + ')' : ''))) +
+            lineRow('Ship State / Qty', esc((r.state || '-') + ' · Qty ' + r.qty)) +
+            lineRow('Raw Portal Status', esc(r.rawStatus || '-'))
+          );
+
+          const sec2 = secCard('2. BOOK & CN DETAILS', 'bg-sky-50/90 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200',
+            lineRow('Invoice No / Date', esc((r.invoiceNo || '-') + (r.invoiceDate ? ' · ' + r.invoiceDate.slice(0, 10) : ''))) +
+            lineRow('Taxable + GST', `${inr(r.withoutTax)} + ${inr(r.taxTotal)}`) +
+            lineRow('Gross / Invoice Val', inr(r.grossSales)) +
+            lineRow('Credit Note No', r.cnNo ? esc(r.cnNo + (r.cnDate ? ' · ' + r.cnDate.slice(0, 10) : '')) : '<span class="text-slate-400">-</span>') +
+            lineRow('Credit Note / Return', inr(r.effectiveCn), r.effectiveCn > 0 ? 'text-rose-600 dark:text-rose-400' : '') +
+            lineRow('Net Book Sales', `<b>${inr(r.netSales)}</b>`, 'text-emerald-700 dark:text-emerald-400')
+          );
+
+          const sec3 = secCard('3. FORWARD DETAIL', 'bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200',
+            lineRow('Fwd Rows / Cust Paid', `${r.fwdCount} · ${inr(r.fwdInvoiceAmt)}`) +
+            lineRow('Add-ons / Seller Offer', `+${inr(r.customerAddOns)} / -${inr(Math.abs(r.myShare))}`) +
+            lineRow('Commission', inr(Math.abs(r.commission)), 'text-rose-600 dark:text-rose-400') +
+            lineRow('Forward Shipping', inr(Math.abs(r.shippingFee) * gstMult), 'text-rose-600 dark:text-rose-400') +
+            lineRow('Pick/Fixed/PG/Coll', inr(miscFwdFees), 'text-rose-600 dark:text-rose-400') +
+            lineRow('Forward Settled', `<b>${inr(r.fwdSettled)}</b>`, 'text-emerald-700 dark:text-emerald-400')
+          );
+
+          const sec4 = secCard('4. REVERSE / FEES & TAXES', 'bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200',
+            lineRow('Rev Rows / Return Type', `${r.revCount} · ${esc(r.returnTypes.join(', ') || '-')}`) +
+            lineRow('Refund / Rev Settled', `${inr(Math.abs(r.refundAmt))} / ${inr(r.revSettled)}`) +
+            lineRow('Reverse Shipping', inr(Math.abs(r.reverseShippingFee) * gstMult), 'text-rose-600 dark:text-rose-400') +
+            lineRow('Canc / Inst / Other Fees', inr(miscRevFees), 'text-rose-600 dark:text-rose-400') +
+            lineRow('TCS / TDS / GST on MP', `${inr(Math.abs(r.tcs))} / ${inr(Math.abs(r.tds))} / ${inr(Math.abs(r.gstOnMpFees))}`) +
+            lineRow('Ads / Fines / RA (Alloc)', inr(totAlloc), totAlloc > 0 ? 'text-rose-600 dark:text-rose-400' : '')
+          );
+
+          const sec5 = secCard('5. PAYMENT & PURCHASE P/L', 'bg-teal-50/90 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200',
+            lineRow('NEFT / C Payment Ref', esc([...r.cPaymentNos, ...r.neftRefs].slice(0, 2).join(', ') || '-')) +
+            lineRow('Bank Verified / Net Settled', `${r.bankMatched ? '<span class="text-emerald-600">Bank ✓</span>' : '<span class="text-slate-400">Unmatched</span>'} · <b>${inr(r.netSettled)}</b>`) +
+            lineRow('Purchase Source / Bill', esc(r.purBillNo || r.purSource)) +
+            lineRow('Purchase - Debit Note', `${inr(r.purAmt)} - ${inr(r.purRetAmt)}`) +
+            lineRow('Net Purchase Cost', inr(r.netPurchase)) +
+            lineRow('Net P&amp;L (Margin %)', `<b>${inr(r.pl)}</b> (${r.marginPct.toFixed(1)}%)`, r.pl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')
+          );
+
+          const sec6 = secCard('6. FINAL STATUS & AUDIT', 'bg-indigo-50/90 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200',
+            lineRow('Final Status', statusBadgeHtml(r.finalStatus)) +
+            lineRow('Audit Remark', auditBadgeHtml(r.auditRemark)) +
+            lineRow('Total Deductions', inr(r.totalDeductions), 'text-rose-600 dark:text-rose-400') +
+            lineRow('Expected Net (Order)', inr(r.expectedOrderNet)) +
+            lineRow('Outstanding / Gap', inr(r.outstanding), Math.abs(r.outstanding) > 2 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400') +
+            lineRow('NOD / Notes', esc(r.nodComments.join('; ') || '-'))
+          );
+
+          return `<div class="${card} p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                ${chBadge(r.channel)}
+                <span class="font-extrabold text-slate-900 dark:text-white">${esc(r.lineId || r.orderId || '-')}</span>
+                ${r.orderId && r.orderId !== r.lineId ? `<span class="text-[11px] text-slate-500">Ord: ${esc(r.orderId)}</span>` : ''}
+                ${r.sku ? `<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-700 dark:text-slate-300">${esc(r.sku)}</span>` : ''}
+                ${statusBadgeHtml(r.finalStatus)}
+                ${auditBadgeHtml(r.auditRemark)}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold tabular-nums ${r.pl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${r.pl >= 0 ? '+' : ''}${inr(r.pl)}</span>
+                ${nextStepBtn}
+                <button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-semibold text-slate-700 dark:text-slate-200">Timeline</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">${sec1}${sec2}${sec3}${sec4}${sec5}${sec6}</div>
+          </div>`;
+        }).join('');
+
+        const pagerBar = `<div class="${card} px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          <span class="text-slate-500 dark:text-slate-400">Showing ${(curPage - 1) * recoPageSize + 1}–${Math.min(filtered.length, curPage * recoPageSize)} of <b>${filtered.length}</b> orders</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" ${curPage <= 1 ? 'disabled' : ''} onclick="setRecoState({page:${curPage - 1}})" class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 font-semibold">Prev</button>
+            <span class="px-2 font-semibold">Page ${curPage} / ${totalPages}</span>
+            <button type="button" ${curPage >= totalPages ? 'disabled' : ''} onclick="setRecoState({page:${curPage + 1}})" class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 font-semibold">Next</button>
+          </div>
+        </div>`;
+
+        bodyHtml = `<div class="space-y-3">${cardsHtml}${pagerBar}</div>`;
+      }
+    } else if (recoSubTab === 'summary') {
+      const box1 = secCard('1. NET SALES FLOW (LINE-BY-LINE)', 'bg-sky-50/90 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200',
+        lineRow(`Total Ordered / Invoiced Sales (${sum.count} rows)`, inr(sum.grossSales)) +
+        lineRow(`Less: Cancelled (${sum.cancelCount})`, `-${inr(sum.cancelAmt)}`, 'text-slate-500') +
+        lineRow(`Less: Customer Returns / C-Return (${sum.cretCount})`, `-${inr(sum.cretAmt)}`, 'text-amber-600 dark:text-amber-400') +
+        lineRow(`Less: Logistics Return / RTO (${sum.rtoCount})`, `-${inr(sum.rtoAmt)}`, 'text-rose-600 dark:text-rose-400') +
+        lineRow(`Open / In-Transit Orders`, `${sum.openCount} orders`) +
+        lineRow(`= Net Delivered Sales (${sum.salesCount} Sales)`, `<b>${inr(sum.netSales)}</b>`, 'text-emerald-600 dark:text-emerald-400')
+      );
+
+      const box2 = secCard('2. CUSTOMER PAID & OFFER FLOW', 'bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200',
+        lineRow('Forward Customer / Invoice Amount', inr(sum.fwdCustPaid)) +
+        lineRow('Plus: Customer Add-ons', `+${inr(sum.custAddOns)}`) +
+        lineRow('Less: Seller Offer Share (My Share)', `-${inr(sum.sellerOfferShare)}`, 'text-rose-600 dark:text-rose-400') +
+        lineRow('Less: Customer Refunds / Reversals', `-${inr(sum.refunds)}`, 'text-rose-600 dark:text-rose-400') +
+        lineRow('= Net Customer Realization', `<b>${inr(sum.netCustRealization)}</b>`, 'text-emerald-600 dark:text-emerald-400')
+      );
+
+      const box3 = secCard('3. MARKETPLACE EXPENSES, TAXES & POOLS', 'bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200',
+        lineRow('Commission Fee', inr(sum.commission), 'text-rose-600 dark:text-rose-400') +
+        lineRow('Forward Shipping Fee', inr(sum.fwdShip), 'text-rose-600 dark:text-rose-400') +
+        lineRow('Reverse Shipping / Return Fee', inr(sum.revShip), 'text-rose-600 dark:text-rose-400') +
+        lineRow('Pick&Pack + Fixed + PG + Collection', inr(sum.pickFixedPgColl), 'text-rose-600 dark:text-rose-400') +
+        lineRow('Cancellation / Install / Misc Fees', inr(sum.miscFees), 'text-rose-600 dark:text-rose-400') +
+        lineRow('Taxes (TCS + TDS + GST on MP Fees)', inr(sum.taxes), 'text-rose-600 dark:text-rose-400') +
+        lineRow('Ads + Fines + Review Accel (Allocated)', inr(sum.orderChargePool + sum.allocChargePool), 'text-rose-600 dark:text-rose-400') +
+        lineRow('Unallocated Payout Pool (Ads/Fines/RA)', inr(sum.unallocChargePool), sum.unallocChargePool > 0 ? 'text-amber-600 dark:text-amber-400' : '') +
+        lineRow('= Total Order Deductions', `<b>${inr(sum.totalDeductions)}</b>`, 'text-rose-600 dark:text-rose-400')
+      );
+
+      const jumpAudit = (a, cnt, tone) =>
+        `<button type="button" onclick="setRecoState({subTab:'orders',audit:'${escAttr(a)}'})" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold ${tone} hover:opacity-85">${esc(a)}: <b>${cnt}</b></button>`;
+
+      const box4 = secCard('4. BANK SETTLEMENT, AUDIT & NET P&L', 'bg-teal-50/90 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200',
+        lineRow('Gross Order Payout (Before Pool Alloc)', inr(sum.grossOrderSettled)) +
+        lineRow('Less: Allocated Ads / Fines / RA Pool', `-${inr(sum.allocChargePool)}`, 'text-rose-600 dark:text-rose-400') +
+        lineRow('= Net Bank Settled (Orders)', `<b>${inr(sum.netSettled)}</b>`, 'text-teal-600 dark:text-teal-400') +
+        lineRow('Less: Unallocated Pool Charges', `-${inr(sum.unallocChargePool)}`, sum.unallocChargePool > 0 ? 'text-amber-600' : '') +
+        lineRow('Verified in Uploaded Bank Statement', inr(sum.bankMatchedAmt), 'text-emerald-600 dark:text-emerald-400') +
+        lineRow('Total Unsettled / Settlement Gap', `<b>${inr(sum.outstanding)}</b>`, Math.abs(sum.outstanding) > 2 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400') +
+        lineRow('Less: Net Purchase Cost (Sales)', `-${inr(sum.netPurchase)}`) +
+        lineRow(`= Net Business Profit / Loss (${sum.marginPct.toFixed(1)}%)`, `<b>${inr(sum.totalPl)}</b>`, sum.totalPl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')
+      );
+
+      bodyHtml = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${box1}${box2}${box3}${box4}</div>
+        <div class="${card} p-3.5 mt-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Audit &amp; Discrepancy Drilldown (Click to Inspect Orders):</div>
+          <div class="flex flex-wrap gap-2">
+            ${jumpAudit('CN Missing', sum.cnMissingCount, 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-700/50')}
+            ${jumpAudit('Settlement Gap', sum.gapCount, 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-700/50')}
+            ${jumpAudit('Payment Pending', sum.payPendingCount, 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-700/50')}
+            ${jumpAudit('Purchase Missing', sum.purMissingCount, 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-700/50')}
+            ${jumpAudit('Missing in Sales', sum.missingSalesCount, 'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-700/50')}
+            ${jumpAudit('Matched', filtered.filter(x => x.auditRemark === 'Matched').length, 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-700/50')}
+          </div>
+        </div>`;
+    } else if (recoSubTab === 'mom') {
+      const mBuckets = {};
+      filtered.forEach(r => {
+        if (!mBuckets[r.monthKey]) mBuckets[r.monthKey] = { key: r.monthKey, label: r.monthLabel, rows: [] };
+        mBuckets[r.monthKey].rows.push(r);
+      });
+      const mList = Object.values(mBuckets).sort((a, b) => b.key.localeCompare(a.key)).map(b => ({
+        key: b.key, label: b.label, sum: summarizeRecoRows_(b.rows, null)
+      }));
+
+      bodyHtml = `<div class="${card} p-0 overflow-auto">
+        <table class="w-full text-left table-text border-collapse">
+          <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase text-slate-500">
+            <tr>
+              <th class="p-2.5">Month</th><th class="p-2.5 text-right">Orders</th><th class="p-2.5 text-right">Sales</th>
+              <th class="p-2.5 text-right">C-Ret</th><th class="p-2.5 text-right">RTO</th><th class="p-2.5 text-right">Canc</th>
+              <th class="p-2.5 text-right">Gross Sales</th><th class="p-2.5 text-right">Return/CN</th><th class="p-2.5 text-right">Net Sales</th>
+              <th class="p-2.5 text-right">Deductions</th><th class="p-2.5 text-right">Bank Settled</th><th class="p-2.5 text-right">Outstanding</th>
+              <th class="p-2.5 text-right">Purchase</th><th class="p-2.5 text-right">Net P&amp;L</th><th class="p-2.5 text-right">Margin %</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            ${mList.map(m => {
+              const ms = m.sum;
+              return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer" onclick="setRecoState({subTab:'orders',month:'${escAttr(m.key)}'})">
+                <td class="p-2.5 font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">${esc(m.label)}</td>
+                <td class="p-2.5 text-right tabular-nums">${ms.count}</td>
+                <td class="p-2.5 text-right tabular-nums text-emerald-600 font-semibold">${ms.salesCount}</td>
+                <td class="p-2.5 text-right tabular-nums text-amber-600">${ms.cretCount}</td>
+                <td class="p-2.5 text-right tabular-nums text-rose-600">${ms.rtoCount}</td>
+                <td class="p-2.5 text-right tabular-nums text-slate-500">${ms.cancelCount}</td>
+                <td class="p-2.5 text-right tabular-nums">${inr(ms.grossSales)}</td>
+                <td class="p-2.5 text-right tabular-nums text-rose-600">${inr(ms.cretAmt + ms.rtoAmt)}</td>
+                <td class="p-2.5 text-right tabular-nums font-semibold">${inr(ms.netSales)}</td>
+                <td class="p-2.5 text-right tabular-nums text-rose-600">${inr(ms.totalDeductions)}</td>
+                <td class="p-2.5 text-right tabular-nums font-semibold text-teal-600">${inr(ms.netSettled)}</td>
+                <td class="p-2.5 text-right tabular-nums ${Math.abs(ms.outstanding) > 2 ? 'text-rose-600' : 'text-emerald-600'}">${inr(ms.outstanding)}</td>
+                <td class="p-2.5 text-right tabular-nums">${inr(ms.netPurchase)}</td>
+                <td class="p-2.5 text-right tabular-nums font-bold ${ms.totalPl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${inr(ms.totalPl)}</td>
+                <td class="p-2.5 text-right tabular-nums font-bold ${ms.marginPct >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${ms.marginPct.toFixed(1)}%</td>
+              </tr>`;
+            }).join('') || `<tr><td colspan="15" class="p-6 text-center text-slate-400">No monthly data yet.</td></tr>`}
+          </tbody>
+          ${mList.length ? `<tfoot class="bg-slate-100 dark:bg-slate-800/80 font-bold border-t-2 border-slate-200 dark:border-slate-700">
+            <tr>
+              <td class="p-2.5">Σ Total</td><td class="p-2.5 text-right tabular-nums">${sum.count}</td>
+              <td class="p-2.5 text-right tabular-nums">${sum.salesCount}</td><td class="p-2.5 text-right tabular-nums">${sum.cretCount}</td>
+              <td class="p-2.5 text-right tabular-nums">${sum.rtoCount}</td><td class="p-2.5 text-right tabular-nums">${sum.cancelCount}</td>
+              <td class="p-2.5 text-right tabular-nums">${inr(sum.grossSales)}</td><td class="p-2.5 text-right tabular-nums">${inr(sum.cretAmt + sum.rtoAmt)}</td>
+              <td class="p-2.5 text-right tabular-nums">${inr(sum.netSales)}</td><td class="p-2.5 text-right tabular-nums">${inr(sum.totalDeductions)}</td>
+              <td class="p-2.5 text-right tabular-nums">${inr(sum.netSettled)}</td><td class="p-2.5 text-right tabular-nums">${inr(sum.outstanding)}</td>
+              <td class="p-2.5 text-right tabular-nums">${inr(sum.netPurchase)}</td>
+              <td class="p-2.5 text-right tabular-nums ${sum.totalPl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${inr(sum.totalPl)}</td>
+              <td class="p-2.5 text-right tabular-nums">${sum.marginPct.toFixed(1)}%</td>
+            </tr>
+          </tfoot>` : ''}
+        </table>
+      </div>`;
+    } else {
+      const chBuckets = {};
+      filtered.forEach(r => {
+        if (!chBuckets[r.channel]) chBuckets[r.channel] = { channel: r.channel, rows: [], months: {} };
+        chBuckets[r.channel].rows.push(r);
+        if (!chBuckets[r.channel].months[r.monthKey]) chBuckets[r.channel].months[r.monthKey] = { key: r.monthKey, label: r.monthLabel, rows: [] };
+        chBuckets[r.channel].months[r.monthKey].rows.push(r);
+      });
+      const chList = Object.values(chBuckets).sort((a, b) => a.channel.localeCompare(b.channel));
+
+      bodyHtml = `<div class="${card} p-0 overflow-auto">
+        <table class="w-full text-left table-text border-collapse">
+          <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase text-slate-500">
+            <tr>
+              <th class="p-2.5">Channel / Month</th><th class="p-2.5 text-right">Orders</th><th class="p-2.5 text-right">Profit Orders</th>
+              <th class="p-2.5 text-right">Loss Orders</th><th class="p-2.5 text-right">Net Sales</th><th class="p-2.5 text-right">Bank Settled</th>
+              <th class="p-2.5 text-right">Purchase Cost</th><th class="p-2.5 text-right">Gross Profit</th><th class="p-2.5 text-right">Loss / Fees</th>
+              <th class="p-2.5 text-right">Net P&amp;L</th><th class="p-2.5 text-right">Margin %</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            ${chList.map(cb => {
+              const cs = summarizeRecoRows_(cb.rows, data.poolSummary);
+              const exp = !!recoExpandedChannels[cb.channel];
+              const mRows = exp ? Object.values(cb.months).sort((a, b) => b.key.localeCompare(a.key)).map(mb => {
+                const ms = summarizeRecoRows_(mb.rows, null);
+                return `<tr class="bg-slate-50/70 dark:bg-slate-900/60 hover:bg-slate-100/70 dark:hover:bg-slate-800/50 cursor-pointer" onclick="setRecoState({subTab:'orders',channel:'${escAttr(cb.channel)}',month:'${escAttr(mb.key)}'})">
+                  <td class="p-2 pl-8 text-[11px] font-medium text-slate-600 dark:text-slate-300">↳ ${esc(mb.label)}</td>
+                  <td class="p-2 text-right tabular-nums">${ms.count}</td>
+                  <td class="p-2 text-right tabular-nums text-emerald-600">${ms.profitCount}</td>
+                  <td class="p-2 text-right tabular-nums text-rose-600">${ms.lossCount}</td>
+                  <td class="p-2 text-right tabular-nums">${inr(ms.netSales)}</td>
+                  <td class="p-2 text-right tabular-nums">${inr(ms.netSettled)}</td>
+                  <td class="p-2 text-right tabular-nums">${inr(ms.netPurchase)}</td>
+                  <td class="p-2 text-right tabular-nums text-emerald-600">${inr(ms.profitAmt)}</td>
+                  <td class="p-2 text-right tabular-nums text-rose-600">${inr(ms.lossAmt)}</td>
+                  <td class="p-2 text-right tabular-nums font-bold ${ms.totalPl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${inr(ms.totalPl)}</td>
+                  <td class="p-2 text-right tabular-nums font-bold ${ms.marginPct >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${ms.marginPct.toFixed(1)}%</td>
+                </tr>`;
+              }).join('') : '';
+
+              return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer font-semibold" onclick="toggleRecoChannelExpand('${escAttr(cb.channel)}')">
+                <td class="p-2.5 flex items-center gap-2"><span>${exp ? '▾' : '▸'}</span>${chBadge(cb.channel)}</td>
+                <td class="p-2.5 text-right tabular-nums">${cs.count}</td>
+                <td class="p-2.5 text-right tabular-nums text-emerald-600">${cs.profitCount}</td>
+                <td class="p-2.5 text-right tabular-nums text-rose-600">${cs.lossCount}</td>
+                <td class="p-2.5 text-right tabular-nums">${inr(cs.netSales)}</td>
+                <td class="p-2.5 text-right tabular-nums text-teal-600">${inr(cs.netSettled)}</td>
+                <td class="p-2.5 text-right tabular-nums">${inr(cs.netPurchase)}</td>
+                <td class="p-2.5 text-right tabular-nums text-emerald-600">${inr(cs.profitAmt)}</td>
+                <td class="p-2.5 text-right tabular-nums text-rose-600">${inr(cs.lossAmt)}</td>
+                <td class="p-2.5 text-right tabular-nums font-extrabold ${cs.totalPl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${inr(cs.totalPl)}</td>
+                <td class="p-2.5 text-right tabular-nums font-extrabold ${cs.marginPct >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${cs.marginPct.toFixed(1)}%</td>
+              </tr>${mRows}`;
+            }).join('') || `<tr><td colspan="11" class="p-6 text-center text-slate-400">No channel P&amp;L data yet.</td></tr>`}
+          </tbody>
+        </table>
+      </div>`;
+    }
+
+    return `<div class="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto">${headerBar}${kpiStrip}${bodyHtml}</div>`;
   },
   'Payment received'() {
     const activeCh = getActiveChannels();
@@ -4851,8 +6085,10 @@ const V = {
         </button>
       `).join('');
 
+      const showSheetCol = (mappingEditTab === 'Payment received');
       const rowsHtml = schema.map((f, idx) => {
         const currentKws = getFieldKeywords(mappingEditChannel, mappingEditTab, f.key).join(', ');
+        const currentSheet = showSheetCol ? getFieldSourceSheet(mappingEditChannel, mappingEditTab, f.key) : '';
         return `
           <tr class="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
             <td class="p-2.5 text-center text-slate-400 font-semibold w-10">${idx + 1}</td>
@@ -4867,6 +6103,14 @@ const V = {
                 placeholder="Blank chhodenge toh upload par is column mein kuch nahi aayega"
                 class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-[11px] bg-slate-50/60 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500 transition-colors" />
             </td>
+            ${showSheetCol ? `
+            <td class="p-2.5 w-48">
+              <input id="map-sheet-${escAttr(mappingEditChannel)}-${escAttr(mappingEditTab)}-${escAttr(f.key)}" type="text"
+                value="${escAttr(currentSheet)}"
+                oninput="updateMappingSheetSource('${escAttr(mappingEditChannel)}', '${escAttr(mappingEditTab)}', '${escAttr(f.key)}', this.value)"
+                placeholder="All Sheets (or e.g. Ads, Fines)"
+                class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] bg-slate-50/60 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500 transition-colors" />
+            </td>` : ''}
             <td class="p-2.5 text-center w-12">
               ${canEditSettings ? `<button type="button" onclick="deleteColumnFromMapping('${escAttr(f.key)}')" title="Delete column" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold">✕</button>` : ''}
             </td>
@@ -4880,7 +6124,7 @@ const V = {
           <div class="${card} flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0">
             <div>
               <h2 class="text-sm font-bold text-slate-900 dark:text-white">Header Mapping — ${esc(mappingEditTab)} (${esc(mappingEditChannel)})</h2>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Naya column add karne ke liye "+ Add Column" button dabayein.</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Naya column add karne ke liye "+ Add Column" button dabayein. ${showSheetCol ? 'Flipkart jaisi multi-sheet files ke liye "Source Sheet" me specific sheet ka naam (e.g. Ads, Fines, Flipkart Advice) bhi de sakte hain.' : ''}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
               ${mappingSaveStatus ? `<span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">${esc(mappingSaveStatus)}</span>` : ''}
@@ -4903,6 +6147,7 @@ const V = {
                   <th class="p-2.5 text-center text-[10px] uppercase text-slate-500 font-semibold">#</th>
                   <th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold">Website Header (${esc(mappingEditTab)})</th>
                   <th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold">Excel Column Aliases / Keywords (Comma Separated)</th>
+                  ${showSheetCol ? `<th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold w-48">Source Sheet (Optional)</th>` : ''}
                   <th class="p-2.5 text-center text-[10px] uppercase text-slate-500 font-semibold w-12">Del</th>
                 </tr>
               </thead>
@@ -5064,10 +6309,11 @@ function render(fromFit) {
     $('uploadBtnText').textContent = 'Upload Bank Details';
     $('uploadInvoiceBtn').style.display = 'flex';
     $('uploadInvoiceBtnText').textContent = 'Upload Portal Payment';
-  } else if (tab === 'Payment received' || tab === 'Inventory' || tab === 'Rate Card') {
+  } else if (tab === 'Payment received' || tab === 'Inventory' || tab === 'Rate Card' || tab === 'Reconciliation') {
     $('uploadBtn').style.display = 'flex';
     if (tab === 'Payment received') $('uploadBtnText').textContent = 'Upload Payment';
     else if (tab === 'Inventory') $('uploadBtnText').textContent = 'Upload Inventory';
+    else if (tab === 'Reconciliation') $('uploadBtnText').textContent = 'Upload Purchase';
     else $('uploadBtnText').textContent = 'Upload Rate Card';
     $('uploadInvoiceBtn').style.display = 'none';
   } else {
@@ -5077,7 +6323,7 @@ function render(fromFit) {
 
   const menuDivider = $('menuUploadDivider');
   if (menuDivider) {
-    if (canUpload && (tab === 'Sales' || tab === 'Returns' || tab === 'Payment received' || tab === 'Inventory' || tab === 'Rate Card' || tab === 'Bank VS Payment Advice')) {
+    if (canUpload && (tab === 'Sales' || tab === 'Returns' || tab === 'Payment received' || tab === 'Inventory' || tab === 'Rate Card' || tab === 'Reconciliation' || tab === 'Bank VS Payment Advice')) {
       menuDivider.classList.remove('hidden');
     } else {
       menuDivider.classList.add('hidden');

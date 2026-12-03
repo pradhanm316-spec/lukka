@@ -47,6 +47,7 @@ const CHANNEL_TAB_SUFFIX = {
   Returns: ' - Returns',
   'Credit Notes': ' - Credit Notes',
   Payments: ' - Payments',
+  PurchaseOrders: ' - Purchase',
   Products: ' - Inventory',
   RateCards: ' - Rate Card',
   BankDetails: ' - Bank Details',
