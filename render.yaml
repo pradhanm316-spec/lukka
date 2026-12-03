@@ -12,3 +12,5 @@ services:
         value: production
       - key: GAS_WEBAPP_URL
         sync: false
+      - key: GAS_API_SECRET
+        sync: false

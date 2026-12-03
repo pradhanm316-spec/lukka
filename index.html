@@ -281,10 +281,15 @@
 
     <div>
       <h2 class="text-base font-bold text-white">Welcome back</h2>
-      <p class="text-[11.5px] text-slate-400 mt-0.5">Control Center access &amp; workspace sync ready hai.</p>
+      <p id="loginSubtitle" class="text-[11.5px] text-slate-400 mt-0.5">Control Center access &amp; workspace sync ready hai.</p>
     </div>
 
-    <div class="space-y-3.5">
+    <div id="loginModeSwitch" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/60 border border-white/10 text-[11px] font-semibold">
+      <button id="loginTabPwdBtn" type="button" onclick="setLoginMode('password')" class="py-1.5 px-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all">🔑 Password</button>
+      <button id="loginTabOtpBtn" type="button" onclick="setLoginMode('otp')" class="py-1.5 px-2 rounded-lg text-slate-400 hover:text-slate-200 border border-transparent transition-all">📧 Email OTP / Reset</button>
+    </div>
+
+    <div class="space-y-3">
       <div id="userFieldWrap" class="login-field">
         <span class="login-icon">👤</span>
         <input id="loginUser" type="text" placeholder=" " autocomplete="username"
@@ -292,7 +297,7 @@
           onblur="setLoginFieldFocus('userFieldWrap', false)"
           oninput="pulseLoginTyping('userFieldWrap')"
           class="login-input" />
-        <label for="loginUser" class="login-label">Username / ID (Optional)</label>
+        <label id="loginUserLabel" for="loginUser" class="login-label">Email / Username</label>
         <div class="login-bar"></div>
       </div>
 
@@ -303,11 +308,39 @@
           onblur="setLoginFieldFocus('passFieldWrap', false)"
           oninput="pulseLoginTyping('passFieldWrap')"
           class="login-input" />
-        <label for="loginPass" class="login-label">Password (Optional — Set Later)</label>
+        <label id="loginPassLabel" for="loginPass" class="login-label">Password (Optional — Set Later)</label>
         <button type="button" onclick="toggleLoginPassVis()" title="Show/Hide" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-300 text-xs px-1">👁</button>
         <div class="login-bar"></div>
       </div>
+
+      <div id="otpSection" class="hidden space-y-2.5">
+        <div class="flex items-center gap-2">
+          <button id="sendLoginOtpBtn" type="button" onclick="sendLoginOtp()" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/35 text-emerald-300 text-[11px] font-semibold transition-colors">
+            📧 Send 6-Digit OTP to Email
+          </button>
+        </div>
+        <div id="otpFieldWrap" class="login-field">
+          <span class="login-icon">🔢</span>
+          <input id="loginOtp" type="text" inputmode="numeric" maxlength="6" placeholder=" " autocomplete="one-time-code"
+            onfocus="setLoginFieldFocus('otpFieldWrap', true)"
+            onblur="setLoginFieldFocus('otpFieldWrap', false)"
+            class="login-input tracking-[0.25em] font-bold" />
+          <label for="loginOtp" class="login-label">Enter 6-Digit Email OTP</label>
+          <div class="login-bar"></div>
+        </div>
+        <div id="newPassFieldWrap" class="login-field">
+          <span class="login-icon">🛡️</span>
+          <input id="loginNewPass" type="password" placeholder=" " autocomplete="new-password"
+            onfocus="setLoginFieldFocus('newPassFieldWrap', true)"
+            onblur="setLoginFieldFocus('newPassFieldWrap', false)"
+            class="login-input" />
+          <label for="loginNewPass" class="login-label">New Password (Optional — to Set/Reset)</label>
+          <div class="login-bar"></div>
+        </div>
+      </div>
     </div>
+
+    <div id="loginErrorBox" class="hidden rounded-xl px-3 py-2 text-[11px] font-medium border"></div>
 
     <button id="loginSubmitBtn" type="submit" class="login-btn w-full py-2.5 px-4 rounded-xl text-white font-bold text-xs tracking-wide shadow-lg flex items-center justify-center gap-2">
       <span id="loginBtnLabel">Enter Control Center</span>
@@ -316,7 +349,7 @@
 
     <div class="flex items-center justify-between text-[10.5px] text-slate-400 pt-1 border-t border-white/10">
       <span>✨ Interactive Sheet &amp; Role Control</span>
-      <span id="loginStatusHint" class="text-emerald-300/90 font-medium">No password required</span>
+      <span id="loginStatusHint" class="text-emerald-300/90 font-medium">Checking security…</span>
     </div>
   </form>
 </div>
@@ -378,8 +411,11 @@
             <button onclick="document.documentElement.classList.toggle('dark'); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">
               🌓 Toggle Theme
             </button>
+            <button id="changePassMenuBtn" onclick="openChangePassModal(); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">
+              🔑 Change Password
+            </button>
             <button onclick="lockToLogin(); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">
-              🔒 Lock Screen
+              🔒 Lock / Logout
             </button>
             <div id="clearTabMenuDivider" class="border-t border-slate-200 dark:border-slate-800 my-1"></div>
             <button id="clearTabMenuBtn" onclick="clearCurrentTabData(); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-2">
@@ -397,6 +433,43 @@
 <div id="loadingOverlay" class="loading-overlay hidden">
   <div class="spinner"></div>
   <div id="loadingText" class="loading-text">Processing…</div>
+</div>
+
+<!-- Self-Service Change Password Modal -->
+<div id="changePassModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+  <form onsubmit="submitChangePassword(event)" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-[420px] max-w-[95vw] p-6 relative space-y-4">
+    <button type="button" onclick="closeChangePassModal()" class="absolute top-4 right-4 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-bold transition-colors">✕</button>
+    <div>
+      <h2 class="text-base font-bold text-slate-900 dark:text-white">Change My Password</h2>
+      <p id="cpAccountInfo" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Verify via current password or Email OTP.</p>
+    </div>
+    <div class="space-y-3 text-xs">
+      <div>
+        <label class="block text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Current Password (or use Email OTP below)</label>
+        <input id="cpCurrentPass" type="password" autocomplete="current-password" placeholder="Current password" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">Or verify via Email OTP</span>
+          <button id="cpSendOtpBtn" type="button" onclick="sendChangePassOtp()" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10.5px] font-semibold hover:bg-emerald-100">📧 Send OTP</button>
+        </div>
+        <input id="cpOtp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit Email OTP (optional if current password entered)" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 bg-white dark:bg-slate-900 focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div>
+        <label class="block text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1">New Password (min 6 chars)</label>
+        <input id="cpNewPass" type="password" required minlength="6" autocomplete="new-password" placeholder="Enter new password" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div>
+        <label class="block text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Confirm New Password</label>
+        <input id="cpConfirmPass" type="password" required minlength="6" autocomplete="new-password" placeholder="Re-enter new password" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:border-emerald-500" />
+      </div>
+    </div>
+    <div id="cpStatusMsg" class="hidden text-[11px] font-semibold px-3 py-2 rounded-lg"></div>
+    <div class="flex justify-end gap-2 pt-1">
+      <button type="button" onclick="closeChangePassModal()" class="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+      <button id="cpSubmitBtn" type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">Update Password</button>
+    </div>
+  </form>
 </div>
 
 <!-- Upload Modal -->
@@ -534,6 +607,42 @@ let userAccessSettings = { users: [] };
 let userAccessSaveStatus = '';
 let newUserEmailDraft = '';
 let newUserRoleDraft = 'User';
+let newUserPassDraft = '';
+let userPassDrafts = {};
+
+let securitySettings = {
+  requireLogin: false,
+  hasMasterPassword: false,
+  requireApiSecret: false,
+  hasApiSecret: false
+};
+let authStatus = {
+  authRequired: false,
+  hasUsers: false,
+  hasMasterPassword: false,
+  requireLogin: false,
+  requireApiSecret: false,
+  emailOtpSupported: true,
+  activeGasUser: ''
+};
+let secRequireLoginDraft = false;
+let secMasterPassDraft = '';
+let secClearMasterPass = false;
+let secRequireApiSecretDraft = false;
+let secNewApiSecretDraft = '';
+let secClearApiSecret = false;
+let secSaveStatus = '';
+let loginMode = 'password';
+
+function getSessionToken() {
+  try { return sessionStorage.getItem('luaak_session_token') || ''; } catch (e) { return ''; }
+}
+function setSessionToken(tok) {
+  try {
+    if (tok) sessionStorage.setItem('luaak_session_token', tok);
+    else sessionStorage.removeItem('luaak_session_token');
+  } catch (e) {}
+}
 
 function canAccessTab(t) {
   if (!userPermissions || !userPermissions.authorized) return false;
@@ -551,17 +660,36 @@ function isSuperAdmin() {
   return !!(userPermissions && userPermissions.canManageUsers);
 }
 
+function generateRandomApiSecret() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  let out = 'lk_';
+  const arr = (typeof crypto !== 'undefined' && crypto.getRandomValues) ? crypto.getRandomValues(new Uint32Array(28)) : null;
+  for (let i = 0; i < 28; i++) {
+    const idx = arr ? (arr[i] % chars.length) : Math.floor(Math.random() * chars.length);
+    out += chars.charAt(idx);
+  }
+  secNewApiSecretDraft = out;
+  secClearApiSecret = false;
+  render();
+}
+
 function addUserAccessEntry() {
   if (!isSuperAdmin()) return;
   const emailInp = document.getElementById('newUserEmailInp');
   const roleSel = document.getElementById('newUserRoleSel');
+  const passInp = document.getElementById('newUserPassInp');
   const email = String(emailInp ? emailInp.value : newUserEmailDraft).trim().toLowerCase();
   const role = USER_ROLE_OPTIONS.includes(roleSel ? roleSel.value : newUserRoleDraft)
     ? (roleSel ? roleSel.value : newUserRoleDraft)
     : 'User';
+  const pwd = String(passInp ? passInp.value : newUserPassDraft || '');
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     alert('Please enter a valid email address.');
+    return;
+  }
+  if (pwd && pwd.length < 6) {
+    alert('Initial password must be at least 6 characters (or leave blank so user sets it via Email OTP).');
     return;
   }
   if (!Array.isArray(userAccessSettings.users)) userAccessSettings.users = [];
@@ -575,10 +703,13 @@ function addUserAccessEntry() {
     email: email,
     role: role,
     allowedTabs: preset.tabs.slice(),
-    allowedActions: preset.actions.slice()
+    allowedActions: preset.actions.slice(),
+    hasPassword: !!pwd
   });
+  if (pwd) userPassDrafts[email] = pwd;
   newUserEmailDraft = '';
   newUserRoleDraft = 'User';
+  newUserPassDraft = '';
   userAccessSaveStatus = 'Unsaved changes';
   render();
 }
@@ -636,17 +767,48 @@ function toggleUserAccessAction(idx, actionKey) {
 
 function saveUserAccessSettingsToServer() {
   if (!isSuperAdmin()) return;
-  const list = Array.isArray(userAccessSettings.users) ? userAccessSettings.users : [];
-  if (list.length > 0 && !list.some(u => u.role === 'Super Admin')) {
+  const rawList = Array.isArray(userAccessSettings.users) ? userAccessSettings.users : [];
+  if (rawList.length > 0 && !rawList.some(u => u.role === 'Super Admin')) {
     alert('At least one Super Admin is required when users are configured.');
     return;
   }
+  const payloadUsers = rawList.map(u => {
+    const out = {
+      email: u.email,
+      role: u.role,
+      allowedTabs: Array.isArray(u.allowedTabs) ? u.allowedTabs : [],
+      allowedActions: Array.isArray(u.allowedActions) ? u.allowedActions : []
+    };
+    const draftPwd = String(userPassDrafts[u.email] || '');
+    if (draftPwd) out.newPassword = draftPwd;
+    return out;
+  });
+
+  const secPayload = {
+    requireLogin: !!secRequireLoginDraft,
+    requireApiSecret: !!secRequireApiSecretDraft
+  };
+  if (secClearMasterPass) secPayload.clearMasterPassword = true;
+  else if (secMasterPassDraft) secPayload.masterPassword = secMasterPassDraft;
+  if (secClearApiSecret) secPayload.clearApiSecret = true;
+  else if (secNewApiSecretDraft.trim()) secPayload.newApiSecret = secNewApiSecretDraft.trim();
+
   userAccessSaveStatus = 'Saving…';
   render();
   if (isBackendConnected()) {
-    callServer('saveUserAccessSettings', [{ users: list }], res => {
+    callServer('saveUserAccessSettings', [{ users: payloadUsers, security: secPayload }], res => {
       if (res && res.userAccessSettings) userAccessSettings = res.userAccessSettings;
       if (res && res.userPermissions) userPermissions = res.userPermissions;
+      if (res && res.securitySettings) {
+        securitySettings = Object.assign({}, securitySettings, res.securitySettings);
+        secRequireLoginDraft = !!securitySettings.requireLogin;
+        secRequireApiSecretDraft = !!securitySettings.requireApiSecret;
+      }
+      userPassDrafts = {};
+      secMasterPassDraft = '';
+      secClearMasterPass = false;
+      secNewApiSecretDraft = '';
+      secClearApiSecret = false;
       userAccessSaveStatus = 'Saved permanently ✓';
       render();
     }, err => {
@@ -1771,12 +1933,28 @@ function isBackendConnected() {
   return !!(hasGAS || hasServerEnvGasUrl || gasApiUrl);
 }
 
+const PUBLIC_AUTH_FNS = new Set(['ping', 'getAuthStatus', 'authenticateUser', 'requestEmailOtp', 'verifyEmailOtpLogin', 'resetPasswordWithOtp']);
+
+function handleAuthFailureIfNeeded(fn, msg) {
+  if (PUBLIC_AUTH_FNS.has(fn)) return;
+  const low = String(msg || '').toLowerCase();
+  if (low.includes('authentication required') || low.includes('session expired') || low.includes('unauthorized access')) {
+    setSessionToken('');
+    lockToLogin(msg);
+  }
+}
+
 function callServer(fn, args, onSuccess, onError) {
+  const token = getSessionToken();
   if (hasGAS) {
     let runner = google.script.run;
     if (onSuccess) runner = runner.withSuccessHandler(onSuccess);
-    if (onError) runner = runner.withFailureHandler(onError);
-    runner[fn].apply(runner, args || []);
+    runner = runner.withFailureHandler(err => {
+      const m = err && err.message ? err.message : String(err || 'Server error');
+      handleAuthFailureIfNeeded(fn, m);
+      if (onError) onError(err);
+    });
+    runner.handleClientApi(fn, args || [], token);
     return;
   }
   const hasHttpOrigin = location.protocol.startsWith('http');
@@ -1792,7 +1970,7 @@ function callServer(fn, args, onSuccess, onError) {
   }).then(async r => {
     const text = await r.text();
     if (!r.ok && r.status === 404 && url === '/api/gas' && gasApiUrl) {
-      return postTo(gasApiUrl, { fn: fn, args: args || [] });
+      return postTo(gasApiUrl, { fn: fn, args: args || [], token: token });
     }
     try {
       return JSON.parse(text);
@@ -1803,13 +1981,15 @@ function callServer(fn, args, onSuccess, onError) {
 
   const endpoint = hasHttpOrigin ? '/api/gas' : gasApiUrl;
   const payload = hasHttpOrigin
-    ? { targetUrl: gasApiUrl, fn: fn, args: args || [] }
-    : { fn: fn, args: args || [] };
+    ? { targetUrl: gasApiUrl, fn: fn, args: args || [], token: token }
+    : { fn: fn, args: args || [], token: token };
 
   postTo(endpoint, payload)
     .then(data => {
       if (data && data.ok === false) {
-        if (onError) onError(new Error(data.error || 'Server error'));
+        const msg = data.error || 'Server error';
+        handleAuthFailureIfNeeded(fn, msg);
+        if (onError) onError(new Error(msg));
         return;
       }
       if (onSuccess) onSuccess(data ? data.result : null);
@@ -1899,6 +2079,11 @@ function applyMeta(d) {
     userAccessSettings = {
       users: Array.isArray(d.userAccessSettings.users) ? d.userAccessSettings.users : []
     };
+  }
+  if (d && d.securitySettings) {
+    securitySettings = Object.assign({}, securitySettings, d.securitySettings);
+    secRequireLoginDraft = !!securitySettings.requireLogin;
+    secRequireApiSecretDraft = !!securitySettings.requireApiSecret;
   }
   if (d && d.sheetUrl) {
     const shLink = $('sheetLinkDropdown');
@@ -2141,12 +2326,80 @@ function initLoginFX() {
   loginAnimRaf = requestAnimationFrame(tick);
 }
 
-function handleLogin(e) {
-  if (e && e.preventDefault) e.preventDefault();
+function showLoginFeedback(msg, isError) {
+  const box = $('loginErrorBox');
+  if (!box) return;
+  if (!msg) {
+    box.classList.add('hidden');
+    box.textContent = '';
+    return;
+  }
+  box.textContent = msg;
+  box.className = 'rounded-xl px-3 py-2 text-[11px] font-medium border ' + (isError
+    ? 'bg-rose-500/15 text-rose-200 border-rose-500/40'
+    : 'bg-emerald-500/15 text-emerald-200 border-emerald-500/40');
+}
+
+function setLoginMode(mode) {
+  loginMode = mode === 'otp' ? 'otp' : 'password';
+  showLoginFeedback('', false);
+  const pwdBtn = $('loginTabPwdBtn');
+  const otpBtn = $('loginTabOtpBtn');
+  const passWrap = $('passFieldWrap');
+  const otpSec = $('otpSection');
+  const btnLbl = $('loginBtnLabel');
+  if (loginMode === 'otp') {
+    if (otpSec) otpSec.classList.remove('hidden');
+    if (passWrap) passWrap.classList.add('hidden');
+    if (otpBtn) otpBtn.className = 'py-1.5 px-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all';
+    if (pwdBtn) pwdBtn.className = 'py-1.5 px-2 rounded-lg text-slate-400 hover:text-slate-200 border border-transparent transition-all';
+    if (btnLbl) btnLbl.textContent = 'Verify OTP & Enter';
+  } else {
+    if (otpSec) otpSec.classList.add('hidden');
+    if (passWrap) passWrap.classList.remove('hidden');
+    if (pwdBtn) pwdBtn.className = 'py-1.5 px-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all';
+    if (otpBtn) otpBtn.className = 'py-1.5 px-2 rounded-lg text-slate-400 hover:text-slate-200 border border-transparent transition-all';
+    if (btnLbl) btnLbl.textContent = 'Enter Control Center';
+  }
+}
+
+function updateLoginUIForAuthStatus(st) {
+  authStatus = Object.assign({}, authStatus, st || {});
+  const badgeEl = $('loginModeBadge');
+  const hintEl = $('loginStatusHint');
+  const userLbl = $('loginUserLabel');
+  const passLbl = $('loginPassLabel');
+  const subEl = $('loginSubtitle');
+  const req = !!authStatus.authRequired;
+  if (badgeEl) {
+    badgeEl.textContent = req ? '🔒 Protected Access' : '🔓 Setup Mode';
+    badgeEl.className = req
+      ? 'px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0'
+      : 'px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0';
+  }
+  if (hintEl) {
+    hintEl.textContent = req ? 'Password or Email OTP required' : 'Setup mode (set password in Settings)';
+  }
+  if (userLbl) {
+    userLbl.textContent = authStatus.hasUsers ? 'Registered Email Address' : (req ? 'Email / Username' : 'Username / ID (Optional)');
+  }
+  if (passLbl) {
+    passLbl.textContent = req ? 'Password (or use Email OTP tab)' : 'Password (Optional — Set Later)';
+  }
+  if (subEl) {
+    subEl.textContent = req
+      ? 'Sign in with your password or verify via 6-digit Email OTP.'
+      : 'Control Center ready hai — Settings me password protection enable karein.';
+  }
+  if (authStatus.activeGasUser && $('loginUser') && !$('loginUser').value.trim()) {
+    $('loginUser').value = authStatus.activeGasUser;
+  }
+}
+
+function completeUnlock(operator, token, perms) {
   const overlay = $('loginOverlay');
-  if (!overlay) return;
-  const userInp = $('loginUser');
-  const operator = userInp ? userInp.value.trim() : '';
+  if (token) setSessionToken(token);
+  if (perms) userPermissions = perms;
   try {
     sessionStorage.setItem('luaak_unlocked', '1');
     if (operator) localStorage.setItem('luaak_operator', operator);
@@ -2154,23 +2407,193 @@ function handleLogin(e) {
 
   const btnLbl = $('loginBtnLabel');
   if (btnLbl) btnLbl.textContent = operator ? ('Welcome, ' + operator + ' ✓') : 'Opening Control Center ✓';
-  overlay.classList.add('login-exit');
+  if (overlay) overlay.classList.add('login-exit');
   setTimeout(() => {
-    overlay.classList.add('hidden');
-    overlay.classList.remove('login-exit');
-    if (btnLbl) btnLbl.textContent = 'Enter Control Center';
+    if (overlay) {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('login-exit');
+    }
+    if (btnLbl) btnLbl.textContent = loginMode === 'otp' ? 'Verify OTP & Enter' : 'Enter Control Center';
     if (loginAnimRaf) { cancelAnimationFrame(loginAnimRaf); loginAnimRaf = null; }
-    scheduleFit(true);
-  }, 380);
+    render();
+    if (isBackendConnected()) {
+      showLoading('Data load ho raha hai…');
+      loadEverything(false, () => { hideLoading(); render(); scheduleFit(true); });
+    } else {
+      LOAD_ORDER.forEach(k => { dataLoaded[k] = true; });
+      render();
+      scheduleFit(true);
+    }
+  }, 360);
 }
 
-function lockToLogin() {
-  try { sessionStorage.removeItem('luaak_unlocked'); } catch (e) {}
+function sendLoginOtp() {
+  const email = String($('loginUser') ? $('loginUser').value : '').trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showLoginFeedback('Please enter your registered email address first.', true);
+    return;
+  }
+  const btn = $('sendLoginOtpBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending OTP…'; }
+  showLoginFeedback('', false);
+  const newPwd = String($('loginNewPass') ? $('loginNewPass').value : '');
+  callServer('requestEmailOtp', [email, newPwd ? 'reset' : 'login'], res => {
+    if (btn) { btn.disabled = false; btn.textContent = '📧 Resend 6-Digit OTP'; }
+    showLoginFeedback('6-digit OTP sent to ' + ((res && res.sentTo) || email) + '. Check your inbox (valid 10 min).', false);
+    if ($('loginOtp')) $('loginOtp').focus();
+  }, err => {
+    if (btn) { btn.disabled = false; btn.textContent = '📧 Send 6-Digit OTP to Email'; }
+    showLoginFeedback(err && err.message ? err.message : String(err), true);
+  });
+}
+
+function handleLogin(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const overlay = $('loginOverlay');
+  if (!overlay) return;
+  showLoginFeedback('', false);
+  const operator = String($('loginUser') ? $('loginUser').value : '').trim();
+  const submitBtn = $('loginSubmitBtn');
+  const btnLbl = $('loginBtnLabel');
+
+  if (!isBackendConnected()) {
+    completeUnlock(operator, '', null);
+    return;
+  }
+
+  if (loginMode === 'otp') {
+    const email = operator.toLowerCase();
+    const otp = String($('loginOtp') ? $('loginOtp').value : '').trim();
+    const newPass = String($('loginNewPass') ? $('loginNewPass').value : '');
+    if (!email) { showLoginFeedback('Please enter your email address.', true); return; }
+    if (!otp) { showLoginFeedback('Please enter the 6-digit Email OTP.', true); return; }
+    if (newPass && newPass.length < 6) { showLoginFeedback('New password must be at least 6 characters.', true); return; }
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (btnLbl) btnLbl.textContent = newPass ? 'Resetting Password…' : 'Verifying OTP…';
+    const fn = newPass ? 'resetPasswordWithOtp' : 'verifyEmailOtpLogin';
+    const args = newPass ? [email, otp, newPass] : [email, otp];
+    callServer(fn, args, res => {
+      if (submitBtn) submitBtn.disabled = false;
+      if ($('loginOtp')) $('loginOtp').value = '';
+      if ($('loginNewPass')) $('loginNewPass').value = '';
+      completeUnlock(email, res && res.token, res && res.userPermissions);
+    }, err => {
+      if (submitBtn) submitBtn.disabled = false;
+      if (btnLbl) btnLbl.textContent = 'Verify OTP & Enter';
+      showLoginFeedback(err && err.message ? err.message : String(err), true);
+    });
+    return;
+  }
+
+  const pwd = String($('loginPass') ? $('loginPass').value : '');
+  if (authStatus.authRequired && authStatus.hasUsers && !operator) {
+    showLoginFeedback('Please enter your registered Email Address.', true);
+    return;
+  }
+  if (submitBtn) submitBtn.disabled = true;
+  if (btnLbl) btnLbl.textContent = 'Verifying…';
+  callServer('authenticateUser', [operator, pwd], res => {
+    if (submitBtn) submitBtn.disabled = false;
+    if ($('loginPass')) $('loginPass').value = '';
+    completeUnlock(operator || (res && res.userPermissions && res.userPermissions.email) || '', res && res.token, res && res.userPermissions);
+  }, err => {
+    if (submitBtn) submitBtn.disabled = false;
+    if (btnLbl) btnLbl.textContent = 'Enter Control Center';
+    showLoginFeedback(err && err.message ? err.message : String(err), true);
+  });
+}
+
+function lockToLogin(reasonMsg) {
+  try {
+    sessionStorage.removeItem('luaak_unlocked');
+    setSessionToken('');
+  } catch (e) {}
+  S = {Sales:[],Products:[],Returns:[],PurchaseOrders:[],Payments:[],RateCards:[],BankDetails:[],PaymentAdvice:[],BankReco:[]};
+  dataLoaded = {};
+  loadingCollections = {};
+  render();
   const overlay = $('loginOverlay');
   if (!overlay) return;
   overlay.classList.remove('hidden', 'login-exit');
+  if (reasonMsg) showLoginFeedback(reasonMsg, true);
+  else showLoginFeedback('', false);
+  if (isBackendConnected()) {
+    callServer('getAuthStatus', [], st => updateLoginUIForAuthStatus(st), () => {});
+  }
   initLoginFX();
   setTimeout(() => { if ($('loginUser')) $('loginUser').focus(); }, 120);
+}
+
+function openChangePassModal() {
+  const modal = $('changePassModal');
+  if (!modal) return;
+  if ($('cpCurrentPass')) $('cpCurrentPass').value = '';
+  if ($('cpOtp')) $('cpOtp').value = '';
+  if ($('cpNewPass')) $('cpNewPass').value = '';
+  if ($('cpConfirmPass')) $('cpConfirmPass').value = '';
+  const msg = $('cpStatusMsg');
+  if (msg) { msg.classList.add('hidden'); msg.textContent = ''; }
+  const info = $('cpAccountInfo');
+  if (info) {
+    const emailTxt = userPermissions && userPermissions.email ? userPermissions.email : 'Workspace Account';
+    info.textContent = 'Account: ' + emailTxt + ' (' + (userPermissions.role || 'User') + ')';
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeChangePassModal() {
+  const modal = $('changePassModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function setCpStatus(text, isErr) {
+  const msg = $('cpStatusMsg');
+  if (!msg) return;
+  msg.textContent = text;
+  msg.className = 'text-[11px] font-semibold px-3 py-2 rounded-lg border ' + (isErr
+    ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'
+    : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800');
+}
+
+function sendChangePassOtp() {
+  const email = (userPermissions && userPermissions.email) || String($('loginUser') ? $('loginUser').value : '').trim().toLowerCase();
+  if (!email) {
+    setCpStatus('No email associated with this session. Ask Super Admin to add your email first.', true);
+    return;
+  }
+  const btn = $('cpSendOtpBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+  callServer('requestEmailOtp', [email, 'change'], res => {
+    if (btn) { btn.disabled = false; btn.textContent = '📧 Resend OTP'; }
+    setCpStatus('6-digit OTP sent to ' + ((res && res.sentTo) || email) + '.', false);
+  }, err => {
+    if (btn) { btn.disabled = false; btn.textContent = '📧 Send OTP'; }
+    setCpStatus(err && err.message ? err.message : String(err), true);
+  });
+}
+
+function submitChangePassword(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const curPwd = String($('cpCurrentPass') ? $('cpCurrentPass').value : '');
+  const otp = String($('cpOtp') ? $('cpOtp').value : '').trim();
+  const newPwd = String($('cpNewPass') ? $('cpNewPass').value : '');
+  const confirmPwd = String($('cpConfirmPass') ? $('cpConfirmPass').value : '');
+
+  if (newPwd.length < 6) { setCpStatus('New password must be at least 6 characters.', true); return; }
+  if (newPwd !== confirmPwd) { setCpStatus('New password and Confirm password do not match.', true); return; }
+  if (!curPwd && !otp) { setCpStatus('Enter your Current Password or verify via Email OTP.', true); return; }
+
+  const btn = $('cpSubmitBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Updating…'; }
+  callServer('changeMyPassword', [curPwd, newPwd, otp], res => {
+    if (btn) { btn.disabled = false; btn.textContent = 'Update Password'; }
+    setCpStatus((res && res.message) || 'Password updated successfully!', false);
+    setTimeout(() => closeChangePassModal(), 1200);
+  }, err => {
+    if (btn) { btn.disabled = false; btn.textContent = 'Update Password'; }
+    setCpStatus(err && err.message ? err.message : String(err), true);
+  });
 }
 
 function init() {
@@ -2183,23 +2606,41 @@ function init() {
     const savedOp = localStorage.getItem('luaak_operator') || '';
     if (savedOp && $('loginUser')) $('loginUser').value = savedOp;
   } catch (e) {}
-  const unlocked = (() => { try { return sessionStorage.getItem('luaak_unlocked') === '1'; } catch (e) { return false; } })();
-  if (unlocked && $('loginOverlay')) {
-    $('loginOverlay').classList.add('hidden');
-  } else {
-    initLoginFX();
-  }
-  render();
 
-  const startLoad = () => {
-    if (isBackendConnected()) {
-      showLoading('Data load ho raha hai…');
-      loadEverything(false, () => { hideLoading(); render(); });
-    } else {
+  const bootstrapAuthAndData = () => {
+    if (!isBackendConnected()) {
       LOAD_ORDER.forEach(k => { dataLoaded[k] = true; });
+      const unlocked = (() => { try { return sessionStorage.getItem('luaak_unlocked') === '1'; } catch (e) { return false; } })();
+      if (unlocked && $('loginOverlay')) $('loginOverlay').classList.add('hidden');
+      else initLoginFX();
       render();
+      return;
     }
+
+    callServer('getAuthStatus', [], st => {
+      updateLoginUIForAuthStatus(st);
+      const unlocked = (() => { try { return sessionStorage.getItem('luaak_unlocked') === '1'; } catch (e) { return false; } })();
+      const hasTok = !!getSessionToken();
+      const canAutoEnter = unlocked && (!st.authRequired || hasTok);
+      if (canAutoEnter && $('loginOverlay')) {
+        $('loginOverlay').classList.add('hidden');
+        showLoading('Data load ho raha hai…');
+        loadEverything(false, () => { hideLoading(); render(); });
+      } else {
+        if ($('loginOverlay')) $('loginOverlay').classList.remove('hidden');
+        initLoginFX();
+      }
+      render();
+    }, err => {
+      const m = err && err.message ? err.message : String(err);
+      showLoginFeedback('Backend check error: ' + m, true);
+      initLoginFX();
+      render();
+    });
   };
+
+  initLoginFX();
+  render();
 
   if (!hasGAS && location.protocol.startsWith('http')) {
     fetch('/api/config')
@@ -2211,9 +2652,9 @@ function init() {
         }
       })
       .catch(() => {})
-      .finally(startLoad);
+      .finally(bootstrapAuthAndData);
   } else {
-    startLoad();
+    bootstrapAuthAndData();
   }
 }
 
@@ -2249,6 +2690,8 @@ function syncDeletionsNow() {
 
 function autoRefreshOnFocus() {
   if (document.hidden) return;
+  const overlay = $('loginOverlay');
+  if (overlay && !overlay.classList.contains('hidden')) return;
   if (syncBusy || loadInFlight) return;
   if (Date.now() - lastReload < 15000) return;
   const modal = $('uploadModal');
@@ -4230,6 +4673,8 @@ const V = {
     if (settingSubTab === 'users' && canManageUsers) {
       const userCardsHtml = usersList.length ? usersList.map((u, idx) => {
         const isSuper = u.role === 'Super Admin';
+        const hasPwd = !!u.hasPassword;
+        const draftPwd = userPassDrafts[u.email] || '';
         const tabsHtml = ALL_APP_TABS.map(tName => {
           const checked = isSuper || (Array.isArray(u.allowedTabs) && u.allowedTabs.includes(tName));
           return `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${checked ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400 dark:border-emerald-600 text-emerald-800 dark:text-emerald-200' : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-400'}">
@@ -4252,8 +4697,10 @@ const V = {
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-bold text-sm text-slate-900 dark:text-white">${esc(u.email)}</span>
                 ${u.email === userPermissions.email ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">You</span>' : ''}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${hasPwd ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${hasPwd ? '🔑 Password Set' : '📧 Email OTP / No Password'}</span>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <input type="password" value="${escAttr(draftPwd)}" oninput="userPassDrafts['${escAttr(u.email)}']=this.value; userAccessSaveStatus='Unsaved changes';" placeholder="${hasPwd ? 'Set new password…' : 'Set initial password…'}" class="w-40 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-[11px] bg-slate-50 dark:bg-slate-950 focus:outline-none focus:border-emerald-500" />
                 <select onchange="updateUserAccessRole(${idx}, this.value)" class="border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold bg-slate-50 dark:bg-slate-950">
                   ${USER_ROLE_OPTIONS.map(r => `<option value="${escAttr(r)}" ${u.role === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}
                 </select>
@@ -4272,7 +4719,49 @@ const V = {
         `;
       }).join('') : `
         <div class="${card} text-center py-8 text-xs text-slate-500 dark:text-slate-400">
-          No user access rules configured yet. Currently the active/deploying user defaults to <b>Super Admin</b>. Add your email as <b>Super Admin</b> and other team members below, then click <b>Save Access Settings</b>.
+          No user access rules configured yet. Currently in setup mode (<b>Super Admin</b>). Add your email as <b>Super Admin</b> and client/team <b>Admin</b> or <b>User</b> accounts below, or set a Workspace Master Password, then click <b>Save Access &amp; Security</b>.
+        </div>
+      `;
+
+      const secBoxHtml = `
+        <div class="${card} border border-emerald-200/80 dark:border-emerald-800/60 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 class="text-xs font-bold text-slate-900 dark:text-white">🛡️ Server Authentication &amp; API Protection</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Users can sign in with Password or Email OTP (via built-in Gmail/MailApp) and self-change passwords anytime from Menu → Change Password.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${(securitySettings.hasMasterPassword || usersList.length > 0 || securitySettings.requireLogin) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+              ${(securitySettings.hasMasterPassword || usersList.length > 0 || securitySettings.requireLogin) ? '🔒 Protection Active' : '🔓 Setup Mode'}
+            </span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 space-y-2">
+              <label class="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+                <input type="checkbox" ${secRequireLoginDraft ? 'checked' : ''} onchange="secRequireLoginDraft=this.checked; userAccessSaveStatus='Unsaved changes';" class="accent-emerald-600" />
+                <span>Require Login Authentication</span>
+              </label>
+              <div>
+                <div class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Workspace / Master Password ${securitySettings.hasMasterPassword ? '(Configured ✓)' : '(Not set)'}</div>
+                <div class="flex gap-2">
+                  <input type="password" value="${escAttr(secMasterPassDraft)}" oninput="secMasterPassDraft=this.value; secClearMasterPass=false; userAccessSaveStatus='Unsaved changes';" placeholder="${securitySettings.hasMasterPassword ? 'Enter new password to change…' : 'Set Master Password (6+ chars)…'}" class="flex-1 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] bg-white dark:bg-slate-900 focus:outline-none focus:border-emerald-500" />
+                  ${securitySettings.hasMasterPassword ? `<button type="button" onclick="secClearMasterPass=true; secMasterPassDraft=''; userAccessSaveStatus='Unsaved changes'; render();" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[10.5px] font-semibold hover:bg-rose-100">Clear</button>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 space-y-2">
+              <label class="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+                <input type="checkbox" ${secRequireApiSecretDraft ? 'checked' : ''} onchange="secRequireApiSecretDraft=this.checked; userAccessSaveStatus='Unsaved changes';" class="accent-emerald-600" />
+                <span>Require API Bridge Secret (Render <code>GAS_API_SECRET</code>)</span>
+              </label>
+              <div>
+                <div class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Bridge Secret ${securitySettings.hasApiSecret ? '(Configured ✓)' : '(Optional — blocks direct /exec calls)'}</div>
+                <div class="flex gap-1.5">
+                  <input type="text" value="${escAttr(secNewApiSecretDraft)}" oninput="secNewApiSecretDraft=this.value; secClearApiSecret=false; userAccessSaveStatus='Unsaved changes';" placeholder="${securitySettings.hasApiSecret ? 'Paste new secret to rotate…' : '12+ char secret (copy to Render env)…'}" class="flex-1 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] bg-white dark:bg-slate-900 focus:outline-none focus:border-emerald-500" />
+                  <button type="button" onclick="generateRandomApiSecret()" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-slate-700 dark:text-slate-200 text-[10.5px] font-semibold">Generate</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       `;
 
@@ -4282,15 +4771,17 @@ const V = {
           <div class="${card} flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 class="text-sm font-bold text-slate-900 dark:text-white">User Access &amp; Role Management</h2>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Active User: <b>${esc(userPermissions.email || 'Unknown')}</b> (${esc(userPermissions.role)}). Manage user roles and per-user tab/action permissions.</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Active User: <b>${esc(userPermissions.email || 'Workspace Admin')}</b> (${esc(userPermissions.role)}). Manage user roles, passwords, and Email OTP protection.</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap shrink-0">
               ${userAccessSaveStatus ? `<span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">${esc(userAccessSaveStatus)}</span>` : ''}
-              <button type="button" onclick="saveUserAccessSettingsToServer()" class="${btn}">Save Access Settings</button>
+              <button type="button" onclick="saveUserAccessSettingsToServer()" class="${btn}">Save Access &amp; Security</button>
             </div>
           </div>
+          ${secBoxHtml}
           <div class="${card} flex flex-wrap items-center gap-2">
-            <input id="newUserEmailInp" type="email" value="${escAttr(newUserEmailDraft)}" oninput="newUserEmailDraft=this.value" placeholder="user@example.com" class="flex-1 min-w-[220px] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs bg-slate-50/70 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500" />
+            <input id="newUserEmailInp" type="email" value="${escAttr(newUserEmailDraft)}" oninput="newUserEmailDraft=this.value" placeholder="user@example.com" class="flex-1 min-w-[200px] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs bg-slate-50/70 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500" />
+            <input id="newUserPassInp" type="password" value="${escAttr(newUserPassDraft)}" oninput="newUserPassDraft=this.value" placeholder="Initial password (optional)" class="w-44 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs bg-slate-50/70 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500" />
             <select id="newUserRoleSel" onchange="newUserRoleDraft=this.value" class="border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold bg-slate-50 dark:bg-slate-950">
               ${USER_ROLE_OPTIONS.map(r => `<option value="${escAttr(r)}" ${newUserRoleDraft === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}
             </select>
