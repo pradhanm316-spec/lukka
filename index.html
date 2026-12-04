@@ -7,11 +7,43 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { darkMode: 'class' }</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Outfit:wght@700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  html, body { height: 100%; margin: 0; overflow: hidden; }
-  body { font-family: Inter, system-ui, -apple-system, sans-serif; font-size: 12px; -webkit-font-smoothing: antialiased; }
+  html, body { height: 100%; margin: 0; overflow: hidden; scroll-behavior: smooth; }
+  body { font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif; font-size: 12.5px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
   .table-text { font-size: 11.5px; }
+  @keyframes viewEnter {
+    0% { opacity: 0; transform: translateY(7px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .view-animate { animation: viewEnter 230ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes modalPop {
+    0% { opacity: 0; transform: scale(0.97) translateY(8px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-pop { animation: modalPop 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .exec-card {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 180ms ease;
+  }
+  .exec-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -10px rgba(15, 23, 42, 0.14);
+  }
+  .dark .exec-card:hover {
+    box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.55);
+  }
+  .bar-fill { transition: width 550ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .india-state-node { transition: transform 160ms ease, filter 160ms ease, stroke-width 160ms ease; cursor: pointer; }
+  .india-state-node:hover { filter: brightness(1.08); stroke-width: 2; }
+  .dash-tooltip {
+    position: fixed; z-index: 120000; pointer-events: none;
+    background: rgba(15, 23, 42, 0.96); color: #f8fafc;
+    border: 1px solid rgba(52, 211, 153, 0.35); border-radius: 12px;
+    padding: 8px 11px; font-size: 11px; box-shadow: 0 14px 32px rgba(2, 6, 23, 0.45);
+    backdrop-filter: blur(8px); max-width: 240px;
+    transition: opacity 90ms ease;
+  }
   .custom-select { position: relative; }
   .custom-select-trigger {
     border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 12px;
@@ -97,30 +129,34 @@
   .app-shell { display: flex; height: 100vh; overflow: hidden; }
   .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
   #nav {
-    width: 64px;
-    transition: width 240ms cubic-bezier(0.4, 0, 0.2, 1);
+    width: 68px;
+    transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
     overflow-x: hidden;
+    will-change: width;
   }
-  #nav:hover { width: 224px; }
+  #nav.nav-pinned, #nav:hover { width: 232px; }
   #nav .nav-label {
     opacity: 0;
     max-width: 0;
     overflow: hidden;
     white-space: nowrap;
-    transition: opacity 160ms ease, max-width 240ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: opacity 160ms ease, max-width 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  #nav:hover .nav-label {
+  #nav.nav-pinned .nav-label, #nav:hover .nav-label {
     opacity: 1;
-    max-width: 150px;
+    max-width: 165px;
   }
-  #view { flex: 1; min-height: 0; padding: 14px 18px; display: flex; flex-direction: column; overflow: hidden; }
+  #view { flex: 1; min-height: 0; padding: 16px 20px; display: flex; flex-direction: column; overflow: hidden; }
   .data-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-  .table-container { flex: 1; min-height: 0; overflow: auto; width: 100%; }
-  .table-container table { min-width: max-content; }
-  .table-container thead th { position: sticky; top: 0; z-index: 5; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-  .dark .table-container thead th { background: #1e293b; border-bottom-color: #334155; }
-  .table-container tbody tr:hover { background: rgba(241,245,249,0.75); }
-  .dark .table-container tbody tr:hover { background: rgba(30,41,59,0.6); }
+  .table-container { flex: 1; min-height: 0; overflow: auto; width: 100%; scroll-behavior: smooth; }
+  .table-container table { min-width: max-content; border-collapse: separate; border-spacing: 0; }
+  .table-container thead th { position: sticky; top: 0; z-index: 5; background: rgba(248,250,252,0.94); backdrop-filter: blur(8px); border-bottom: 1px solid #e2e8f0; }
+  .dark .table-container thead th { background: rgba(30,41,59,0.92); border-bottom-color: #334155; }
+  .table-container tbody tr { transition: background-color 120ms ease; }
+  .table-container tbody tr:nth-child(even) { background: rgba(248,250,252,0.55); }
+  .dark .table-container tbody tr:nth-child(even) { background: rgba(15,23,42,0.35); }
+  .table-container tbody tr:hover { background: rgba(16,185,129,0.08) !important; }
+  .dark .table-container tbody tr:hover { background: rgba(16,185,129,0.12) !important; }
   .pager-bar { flex-shrink: 0; }
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -246,7 +282,7 @@
   .luaak-tagline span { color: #34d399; }
 </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+<body class="bg-gradient-to-br from-slate-50 via-slate-50 to-emerald-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-emerald-950/20 dark:text-slate-100">
 
 <!-- Animated Login Overlay -->
 <div id="loginOverlay" class="login-screen">
@@ -354,13 +390,18 @@
   </form>
 </div>
 
+<div id="dashTooltip" class="dash-tooltip hidden"></div>
+
 <div class="app-shell">
-  <nav id="nav" class="shrink-0 bg-slate-950 text-slate-300 border-r border-slate-800/80 p-2.5 flex flex-col justify-between text-xs overflow-y-auto"></nav>
+  <nav id="nav" class="shrink-0 bg-gradient-to-b from-slate-950 via-slate-950 to-slate-900 text-slate-300 border-r border-slate-800/90 p-2.5 flex flex-col justify-between text-xs overflow-y-auto shadow-xl shadow-slate-950/20"></nav>
   <main class="app-main">
-    <header class="relative z-40 flex justify-between items-center gap-3 px-5 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shrink-0">
+    <header class="relative z-40 flex justify-between items-center gap-3 px-5 py-2.5 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shrink-0 shadow-sm shadow-slate-200/20 dark:shadow-none">
       <div class="flex items-center gap-3 min-w-0 shrink-0">
-        <h1 id="title" class="text-base font-bold tracking-tight text-slate-900 dark:text-white truncate"></h1>
-        <span id="sync" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 empty:hidden"></span>
+        <div class="flex items-center gap-2">
+          <span id="headerTabIcon" class="w-7 h-7 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0"></span>
+          <h1 id="title" class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate"></h1>
+        </div>
+        <span id="sync" class="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 empty:hidden"></span>
       </div>
 
       <!-- Universal Search Bar -->
@@ -372,17 +413,23 @@
             oninput="onGlobalSearchInput(this.value)"
             onfocus="onGlobalSearchFocus()"
             onkeydown="onGlobalSearchKey(event)"
-            class="w-full pl-8 pr-16 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/80 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
+            class="w-full pl-8 pr-16 py-1.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/80 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
           <button id="globalSearchClear" type="button" onclick="clearGlobalSearch()" class="hidden absolute right-11 text-slate-400 hover:text-rose-500 text-xs font-bold px-1">✕</button>
           <span class="absolute right-2.5 text-[9.5px] font-semibold text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 pointer-events-none">Ctrl+K</span>
         </div>
         <div id="globalSearchDropdown" class="hidden absolute left-0 right-0 mt-2 rounded-2xl shadow-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 z-50 max-h-[65vh] overflow-y-auto p-1.5 space-y-1"></div>
       </div>
 
-      <div class="flex gap-2 items-center text-xs shrink-0">
+      <div class="flex gap-1.5 items-center text-xs shrink-0">
+        <button onclick="reloadFromSheet(false)" title="Refresh Data" class="w-8 h-8 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-emerald-50 hover:border-emerald-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all active:scale-95 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+        <button onclick="document.documentElement.classList.toggle('dark')" title="Toggle Dark/Light Theme" class="w-8 h-8 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-sm transition-all active:scale-95 shadow-sm">
+          🌓
+        </button>
         <!-- 3-Line Hamburger Menu (Top Right) -->
         <div class="relative inline-block text-left" id="menuDropdownContainer">
-          <button onclick="toggleTopMenu(event)" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center text-sm transition-colors shadow-sm" title="Menu">
+          <button onclick="toggleTopMenu(event)" class="w-8 h-8 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center text-sm transition-all active:scale-95 shadow-sm" title="Menu">
             ☰
           </button>
           <div id="topMenuDropdown" class="hidden absolute right-0 mt-2 w-56 rounded-xl shadow-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 z-50 p-1.5 space-y-1">
@@ -1859,11 +1906,53 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const escAttr = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const uid = p => p + '-' + Math.floor(10000 + Math.random() * 90000);
-const btn = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors shadow-sm';
-const card = 'bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-4';
-const th = 'text-center text-[9.5px] uppercase tracking-tight font-semibold text-slate-500 dark:text-slate-400 px-1.5 py-2 whitespace-normal leading-tight', td = 'text-center px-1.5 py-2 border-t border-slate-100 dark:border-slate-800/80 whitespace-nowrap text-[11px] text-slate-700 dark:text-slate-200';
-const badge = s => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-500/20">${esc(s)}</span>`;
-const chBadge = c => c ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700">${esc(c)}</span>` : '-';
+const btn = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 active:scale-[0.98] transition-all shadow-sm shadow-emerald-600/20';
+const card = 'bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-slate-200/80 dark:border-slate-800/90 shadow-sm shadow-slate-200/40 dark:shadow-none p-4';
+const th = 'text-center text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 px-2.5 py-2.5 whitespace-normal leading-tight', td = 'text-center px-2.5 py-2 border-t border-slate-100/90 dark:border-slate-800/80 whitespace-nowrap text-[11px] text-slate-700 dark:text-slate-200';
+const badge = s => {
+  const low = String(s || '').toLowerCase();
+  const cls = /cancel|rto|loss|fail|missing|error|reject/.test(low)
+    ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300 border-rose-200/70 dark:border-rose-500/30'
+    : /pend|new|request|open|hold|wait|return/.test(low)
+      ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border-amber-200/70 dark:border-amber-500/30'
+      : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-500/25';
+  return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${cls}">${esc(s)}</span>`;
+};
+const chBadge = c => {
+  if (!c) return '-';
+  const low = String(c).toLowerCase();
+  const cls = low.includes('flipkart')
+    ? 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
+    : low.includes('myntra')
+      ? 'bg-pink-50 text-pink-700 border-pink-200/80 dark:bg-pink-500/15 dark:text-pink-300 dark:border-pink-500/30'
+      : low.includes('ajio')
+        ? 'bg-teal-50 text-teal-700 border-teal-200/80 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/30'
+        : low.includes('amazon')
+          ? 'bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30'
+          : low.includes('meesho')
+            ? 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200/80 dark:bg-fuchsia-500/15 dark:text-fuchsia-300 dark:border-fuchsia-500/30'
+            : 'bg-slate-100 text-slate-700 border-slate-200/80 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700';
+  return `<span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold border ${cls}">${esc(c)}</span>`;
+};
+function showDashTip(ev, html) {
+  const tip = $('dashTooltip');
+  if (!tip) return;
+  tip.innerHTML = html;
+  tip.classList.remove('hidden');
+  const pad = 12;
+  const w = tip.offsetWidth || 200;
+  const h = tip.offsetHeight || 80;
+  let x = (ev && ev.clientX ? ev.clientX : 0) + pad;
+  let y = (ev && ev.clientY ? ev.clientY : 0) - h - 8;
+  if (x + w > window.innerWidth - 10) x = Math.max(10, (ev.clientX || 0) - w - pad);
+  if (y < 10) y = (ev && ev.clientY ? ev.clientY : 0) + 16;
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideDashTip() {
+  const tip = $('dashTooltip');
+  if (tip) tip.classList.add('hidden');
+}
 const product = sku => S.Products.find(p => p && p.sku === sku);
 function distinctValues(items, getter) {
   const set = new Set();
@@ -5126,54 +5215,933 @@ function exportRecoCsv() {
   URL.revokeObjectURL(url);
 }
 
+// ---------- Executive Dashboard Analytics, India State Map & Forecasting Engine ----------
+let dashChannelFilter = 'ALL';
+let dashMonthFilter = 'ALL';
+let dashSection = 'all'; // 'all' | 'sales' | 'returns' | 'payments' | 'products' | 'states' | 'forecast'
+let dashForecastMult = 1.0; // 0.9 | 1.0 | 1.2
+let dashSelectedState = '';
+let dashMapMetric = 'sales'; // 'sales' | 'returnPct'
+let dashProductTab = 'winners'; // 'winners' | 'down' | 'losses' | 'all'
+let dashProductSearch = '';
+
+const INDIA_STATES_GEO = [
+  { code: 'JK', name: 'Jammu & Kashmir', c: 3, r: 0 },
+  { code: 'LA', name: 'Ladakh',          c: 4, r: 0 },
+  { code: 'PB', name: 'Punjab',          c: 2, r: 1 },
+  { code: 'HP', name: 'Himachal Pradesh',c: 3, r: 1 },
+  { code: 'UK', name: 'Uttarakhand',     c: 4, r: 1 },
+  { code: 'HR', name: 'Haryana',         c: 2, r: 2 },
+  { code: 'CH', name: 'Chandigarh',      c: 3, r: 2 },
+  { code: 'DL', name: 'Delhi',           c: 4, r: 2 },
+  { code: 'SK', name: 'Sikkim',          c: 7, r: 2 },
+  { code: 'AR', name: 'Arunachal Pradesh', c: 9, r: 2 },
+  { code: 'RJ', name: 'Rajasthan',       c: 1, r: 3 },
+  { code: 'UP', name: 'Uttar Pradesh',   c: 4, r: 3 },
+  { code: 'BR', name: 'Bihar',           c: 6, r: 3 },
+  { code: 'AS', name: 'Assam',           c: 8, r: 3 },
+  { code: 'NL', name: 'Nagaland',        c: 9, r: 3 },
+  { code: 'GJ', name: 'Gujarat',         c: 0, r: 4 },
+  { code: 'MP', name: 'Madhya Pradesh',  c: 3, r: 4 },
+  { code: 'JH', name: 'Jharkhand',       c: 6, r: 4 },
+  { code: 'WB', name: 'West Bengal',     c: 7, r: 4 },
+  { code: 'ML', name: 'Meghalaya',       c: 8, r: 4 },
+  { code: 'MN', name: 'Manipur',         c: 9, r: 4 },
+  { code: 'MH', name: 'Maharashtra',     c: 2, r: 5 },
+  { code: 'CG', name: 'Chhattisgarh',    c: 4, r: 5 },
+  { code: 'OD', name: 'Odisha',          c: 6, r: 5 },
+  { code: 'TR', name: 'Tripura',         c: 8, r: 5 },
+  { code: 'MZ', name: 'Mizoram',         c: 9, r: 5 },
+  { code: 'GA', name: 'Goa',             c: 1, r: 6 },
+  { code: 'TS', name: 'Telangana',       c: 3, r: 6 },
+  { code: 'AP', name: 'Andhra Pradesh',  c: 4, r: 6 },
+  { code: 'KA', name: 'Karnataka',       c: 2, r: 7 },
+  { code: 'PY', name: 'Puducherry',      c: 4, r: 7 },
+  { code: 'KL', name: 'Kerala',          c: 2, r: 8 },
+  { code: 'TN', name: 'Tamil Nadu',      c: 3, r: 8 },
+  { code: 'AN', name: 'Andaman & Nicobar', c: 8, r: 8 }
+];
+
+const STATE_ALIAS_MAP = (() => {
+  const m = {};
+  const add = (code, aliases) => aliases.forEach(a => { m[a] = code; });
+  add('JK', ['jk', 'j&k', 'jammu and kashmir', 'jammu & kashmir', 'jammu kashmir', 'srinagar', 'jammu']);
+  add('LA', ['la', 'ladakh', 'leh']);
+  add('HP', ['hp', 'himachal pradesh', 'himachal', 'shimla']);
+  add('PB', ['pb', 'punjab', 'ludhiana', 'amritsar', 'jalandhar']);
+  add('CH', ['ch', 'chandigarh']);
+  add('UK', ['uk', 'ua', 'uttarakhand', 'uttaranchal', 'dehradun']);
+  add('HR', ['hr', 'haryana', 'gurgaon', 'gurugram', 'faridabad']);
+  add('DL', ['dl', 'delhi', 'new delhi', 'delhi ncr', 'ncr']);
+  add('RJ', ['rj', 'rajasthan', 'jaipur', 'udaipur', 'jodhpur']);
+  add('UP', ['up', 'uttar pradesh', 'noida', 'greater noida', 'ghaziabad', 'lucknow', 'kanpur', 'varanasi', 'agra']);
+  add('BR', ['br', 'bihar', 'patna']);
+  add('SK', ['sk', 'sikkim', 'gangtok']);
+  add('AR', ['ar', 'arunachal pradesh', 'arunachal']);
+  add('AS', ['as', 'assam', 'guwahati']);
+  add('NL', ['nl', 'nagaland']);
+  add('ML', ['ml', 'meghalaya', 'shillong']);
+  add('MN', ['mn', 'manipur']);
+  add('TR', ['tr', 'tripura']);
+  add('MZ', ['mz', 'mizoram']);
+  add('WB', ['wb', 'west bengal', 'bengal', 'kolkata', 'calcutta']);
+  add('JH', ['jh', 'jharkhand', 'ranchi', 'jamshedpur']);
+  add('OD', ['od', 'or', 'odisha', 'orissa', 'bhubaneswar']);
+  add('CG', ['cg', 'ct', 'chhattisgarh', 'chattisgarh', 'raipur']);
+  add('MP', ['mp', 'madhya pradesh', 'indore', 'bhopal', 'gwalior']);
+  add('GJ', ['gj', 'gujarat', 'gujrat', 'ahmedabad', 'surat', 'vadodara', 'rajkot', 'dadra', 'daman', 'dn', 'dd']);
+  add('MH', ['mh', 'mah', 'maharashtra', 'mumbai', 'pune', 'nagpur', 'thane', 'nashik', 'navi mumbai']);
+  add('GA', ['ga', 'goa', 'panaji']);
+  add('TS', ['ts', 'tg', 'telangana', 'telengana', 'hyderabad']);
+  add('AP', ['ap', 'andhra pradesh', 'andhra', 'visakhapatnam', 'vijayawada']);
+  add('KA', ['ka', 'karnataka', 'bengaluru', 'bangalore', 'mysore', 'mysuru']);
+  add('PY', ['py', 'puducherry', 'pondicherry']);
+  add('KL', ['kl', 'kerala', 'kochi', 'cochin', 'trivandrum', 'thiruvananthapuram']);
+  add('TN', ['tn', 'tamil nadu', 'tamilnadu', 'chennai', 'coimbatore', 'madurai']);
+  add('AN', ['an', 'andaman', 'andaman and nicobar', 'andaman & nicobar', 'port blair']);
+  return m;
+})();
+
+const STATE_NAME_BY_CODE = Object.fromEntries(INDIA_STATES_GEO.map(s => [s.code, s.name]));
+
+function normalizeIndianState_(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return { code: '', name: 'Unknown' };
+  const clean = s.toLowerCase().replace(/[^a-z&\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (STATE_ALIAS_MAP[clean]) {
+    const code = STATE_ALIAS_MAP[clean];
+    return { code, name: STATE_NAME_BY_CODE[code] || s };
+  }
+  const keys = Object.keys(STATE_ALIAS_MAP);
+  for (let i = 0; i < keys.length; i++) {
+    if (keys[i].length >= 4 && clean.indexOf(keys[i]) !== -1) {
+      const code = STATE_ALIAS_MAP[keys[i]];
+      return { code, name: STATE_NAME_BY_CODE[code] || s };
+    }
+  }
+  return { code: '', name: s };
+}
+
+function setDashState(patch) {
+  if (patch.channel !== undefined) dashChannelFilter = patch.channel;
+  if (patch.month !== undefined) dashMonthFilter = patch.month;
+  if (patch.section !== undefined) dashSection = patch.section;
+  if (patch.mult !== undefined) dashForecastMult = Number(patch.mult) || 1.0;
+  if (patch.selectedState !== undefined) dashSelectedState = dashSelectedState === patch.selectedState ? '' : patch.selectedState;
+  if (patch.mapMetric !== undefined) dashMapMetric = patch.mapMetric;
+  if (patch.productTab !== undefined) dashProductTab = patch.productTab;
+  if (patch.productSearch !== undefined) dashProductSearch = patch.productSearch;
+  render();
+}
+
+function jumpToRecoWith(patch) {
+  recoChannelFilter = patch.channel !== undefined ? patch.channel : 'ALL';
+  recoMonthFilter = patch.month !== undefined ? patch.month : 'ALL';
+  recoStatusFilter = patch.status !== undefined ? patch.status : 'ALL';
+  recoAuditFilter = patch.audit !== undefined ? patch.audit : 'ALL';
+  recoPlFilter = patch.pl !== undefined ? patch.pl : 'ALL';
+  recoSearch = patch.search !== undefined ? patch.search : '';
+  recoSubTab = patch.subTab || 'orders';
+  recoPage = 1;
+  go('Reconciliation');
+}
+
+function buildDashboardAnalytics_() {
+  const reco = buildUnifiedRecoData();
+  const channelRows = reco.rows.filter(r => dashChannelFilter === 'ALL' || r.channel === dashChannelFilter);
+  const rows = channelRows.filter(r => dashMonthFilter === 'ALL' || r.monthKey === dashMonthFilter);
+  const sum = summarizeRecoRows_(rows, dashMonthFilter === 'ALL' ? reco.poolSummary : null);
+
+  // Channel Breakdown
+  const chBuckets = {};
+  rows.forEach(r => {
+    if (!chBuckets[r.channel]) {
+      chBuckets[r.channel] = { channel: r.channel, orders: 0, salesCount: 0, retCount: 0, grossSales: 0, netSales: 0, netSettled: 0, totalDeductions: 0, pl: 0 };
+    }
+    const b = chBuckets[r.channel];
+    b.orders++;
+    if (r.finalStatus === 'Sales') b.salesCount++;
+    if (r.finalStatus === 'C-Return' || r.finalStatus === 'RTO') b.retCount++;
+    b.grossSales += r.grossSales;
+    b.netSales += r.netSales;
+    b.netSettled += r.netSettled;
+    b.totalDeductions += r.totalDeductions;
+    b.pl += r.pl;
+  });
+  const totalGrossAll = Math.max(1, sum.grossSales);
+  const channels = Object.values(chBuckets).map(c => Object.assign(c, {
+    sharePct: (c.grossSales / totalGrossAll) * 100,
+    returnPct: c.orders ? (c.retCount / c.orders) * 100 : 0
+  })).sort((a, b) => b.grossSales - a.grossSales);
+
+  // Time Series (Monthly preferred; Daily if <= 1 known month)
+  const monthBuckets = {};
+  const dayBuckets = {};
+  channelRows.forEach(r => {
+    if (r.monthKey && r.monthKey !== 'Unknown') {
+      if (!monthBuckets[r.monthKey]) monthBuckets[r.monthKey] = { key: r.monthKey, label: r.monthLabel, orders: 0, sales: 0, ret: 0, grossSales: 0, netSales: 0, settled: 0, deductions: 0, pl: 0 };
+      const mb = monthBuckets[r.monthKey];
+      mb.orders++;
+      if (r.finalStatus === 'Sales') mb.sales++;
+      if (r.finalStatus === 'C-Return' || r.finalStatus === 'RTO') mb.ret++;
+      mb.grossSales += r.grossSales;
+      mb.netSales += r.netSales;
+      mb.settled += r.netSettled;
+      mb.deductions += r.totalDeductions;
+      mb.pl += r.pl;
+    }
+    const di = parseRecoMonthInfo(r.invoiceDate || r.orderDate || r.payDates[0] || '');
+    if (di.dateStr && /^\d{4}-\d{2}-\d{2}$/.test(di.dateStr)) {
+      if (!dayBuckets[di.dateStr]) dayBuckets[di.dateStr] = { key: di.dateStr, label: di.dateStr.slice(5), orders: 0, sales: 0, ret: 0, grossSales: 0, netSales: 0, settled: 0, deductions: 0, pl: 0 };
+      const db = dayBuckets[di.dateStr];
+      db.orders++;
+      if (r.finalStatus === 'Sales') db.sales++;
+      if (r.finalStatus === 'C-Return' || r.finalStatus === 'RTO') db.ret++;
+      db.grossSales += r.grossSales;
+      db.netSales += r.netSales;
+      db.settled += r.netSettled;
+      db.deductions += r.totalDeductions;
+      db.pl += r.pl;
+    }
+  });
+  const monthSeries = Object.values(monthBuckets).sort((a, b) => a.key.localeCompare(b.key));
+  const daySeries = Object.values(dayBuckets).sort((a, b) => a.key.localeCompare(b.key));
+  const useMonthlyForecast = monthSeries.length >= 2;
+  const activeSeries = useMonthlyForecast ? monthSeries : (daySeries.length ? daySeries : monthSeries);
+
+  // Return Reasons Breakdown
+  const reasonMap = {};
+  rows.forEach(r => {
+    if (r.finalStatus !== 'C-Return' && r.finalStatus !== 'RTO') return;
+    const reason = String(r.retReason || r.returnTypes[0] || r.retStatus || r.finalStatus).trim() || r.finalStatus;
+    if (!reasonMap[reason]) reasonMap[reason] = { reason, count: 0, value: 0, loss: 0 };
+    reasonMap[reason].count++;
+    reasonMap[reason].value += r.effectiveCn;
+    reasonMap[reason].loss += Math.abs(r.pl);
+  });
+  const returnReasons = Object.values(reasonMap).sort((a, b) => b.count - a.count || b.value - a.value).slice(0, 6);
+
+  // SKU & State Aggregation
+  const skuBuckets = {};
+  const stateBuckets = {};
+  const stateMapByCode = {};
+  const dateKeys = rows.map(r => parseRecoMonthInfo(r.invoiceDate || r.orderDate || r.payDates[0] || '').dateStr || '0000-00-00').filter(x => x !== '0000-00-00').sort();
+  const splitDate = dateKeys.length >= 2 ? dateKeys[Math.floor(dateKeys.length / 2)] : '';
+
+  rows.forEach(r => {
+    const skuKey = String(r.sku || r.skuName || 'UNMAPPED-SKU').trim();
+    const stInfo = normalizeIndianState_(r.state);
+    const rDate = parseRecoMonthInfo(r.invoiceDate || r.orderDate || r.payDates[0] || '').dateStr || '';
+    const isRet = r.finalStatus === 'C-Return' || r.finalStatus === 'RTO';
+
+    if (!skuBuckets[skuKey]) {
+      skuBuckets[skuKey] = {
+        sku: skuKey, skuName: r.skuName || '', orders: 0, salesCount: 0, retCount: 0,
+        grossSales: 0, netSales: 0, netSettled: 0, netPurchase: 0, pl: 0,
+        earlyRev: 0, recentRev: 0, earlyCnt: 0, recentCnt: 0, states: {}
+      };
+    }
+    const sb = skuBuckets[skuKey];
+    if (!sb.skuName && r.skuName) sb.skuName = r.skuName;
+    sb.orders++;
+    if (r.finalStatus === 'Sales') sb.salesCount++;
+    if (isRet) sb.retCount++;
+    sb.grossSales += r.grossSales;
+    sb.netSales += r.netSales;
+    sb.netSettled += r.netSettled;
+    sb.netPurchase += r.netPurchase;
+    sb.pl += r.pl;
+    if (splitDate && rDate) {
+      if (rDate >= splitDate) { sb.recentRev += r.netSales; sb.recentCnt++; }
+      else { sb.earlyRev += r.netSales; sb.earlyCnt++; }
+    }
+    if (stInfo.name !== 'Unknown') {
+      const stKey = stInfo.code || stInfo.name;
+      if (!sb.states[stKey]) sb.states[stKey] = { code: stInfo.code, name: stInfo.name, orders: 0, rev: 0 };
+      sb.states[stKey].orders++;
+      sb.states[stKey].rev += r.grossSales;
+    }
+
+    const stateKey = stInfo.code || stInfo.name;
+    if (!stateBuckets[stateKey]) {
+      stateBuckets[stateKey] = {
+        code: stInfo.code, name: stInfo.name, orders: 0, salesCount: 0, retCount: 0,
+        rtoCount: 0, cretCount: 0, grossSales: 0, netSales: 0, netSettled: 0, pl: 0, skus: {}
+      };
+    }
+    const stB = stateBuckets[stateKey];
+    stB.orders++;
+    if (r.finalStatus === 'Sales') stB.salesCount++;
+    if (r.finalStatus === 'C-Return') { stB.retCount++; stB.cretCount++; }
+    if (r.finalStatus === 'RTO') { stB.retCount++; stB.rtoCount++; }
+    stB.grossSales += r.grossSales;
+    stB.netSales += r.netSales;
+    stB.netSettled += r.netSettled;
+    stB.pl += r.pl;
+    if (!stB.skus[skuKey]) stB.skus[skuKey] = { sku: skuKey, skuName: r.skuName || '', orders: 0, rev: 0, pl: 0, retCount: 0 };
+    stB.skus[skuKey].orders++;
+    stB.skus[skuKey].rev += r.grossSales;
+    stB.skus[skuKey].pl += r.pl;
+    if (isRet) stB.skus[skuKey].retCount++;
+    if (stInfo.code) stateMapByCode[stInfo.code] = stB;
+  });
+
+  const skuList = Object.values(skuBuckets).map(s => {
+    const returnPct = s.orders ? (s.retCount / s.orders) * 100 : 0;
+    const marginPct = s.netPurchase > 0 ? (s.pl / s.netPurchase) * 100 : (s.netSales > 0 ? (s.pl / s.netSales) * 100 : 0);
+    let growthPct = 0;
+    if (s.earlyRev > 0) growthPct = ((s.recentRev - s.earlyRev) / s.earlyRev) * 100;
+    else if (s.earlyCnt > 0) growthPct = ((s.recentCnt - s.earlyCnt) / s.earlyCnt) * 100;
+    const topStateArr = Object.values(s.states).sort((a, b) => b.orders - a.orders || b.rev - a.rev);
+    const isGoingDown = (s.earlyRev > 0 && growthPct <= -15) || returnPct >= 28;
+    const trendTag = isGoingDown ? 'Going Down' : (growthPct >= 15 ? 'Rising' : 'Stable');
+    return Object.assign(s, {
+      returnPct, marginPct, growthPct, trendTag, isGoingDown,
+      topState: topStateArr[0] ? topStateArr[0].name : '-',
+      topStateCode: topStateArr[0] ? topStateArr[0].code : '',
+      topStateOrders: topStateArr[0] ? topStateArr[0].orders : 0
+    });
+  });
+
+  const winningSkus = skuList.slice().sort((a, b) => b.netSales - a.netSales || b.pl - a.pl);
+  const losingSkus = skuList.filter(s => s.pl < -0.5).sort((a, b) => a.pl - b.pl);
+  const downTrendingSkus = skuList.filter(s => s.isGoingDown || s.growthPct < -5).sort((a, b) => a.growthPct - b.growthPct || b.returnPct - a.returnPct);
+
+  const stateList = Object.values(stateBuckets).map(st => {
+    const returnPct = st.orders ? (st.retCount / st.orders) * 100 : 0;
+    const topSkus = Object.values(st.skus).sort((a, b) => b.orders - a.orders || b.rev - a.rev);
+    return Object.assign(st, { returnPct, topSkus });
+  }).sort((a, b) => b.grossSales - a.grossSales || b.orders - a.orders);
+
+  // Forecasting Engine (Linear Regression on Monthly or Daily Velocity)
+  const computeForecast = () => {
+    const pts = activeSeries;
+    if (!pts.length) {
+      return {
+        mode: 'monthly', slopePct: 0, next30: { orders: 0, gross: 0, netSales: 0, settled: 0, pl: 0 },
+        next90: { orders: 0, gross: 0, netSales: 0, settled: 0, pl: 0 }, futurePoints: []
+      };
+    }
+    const linReg = arr => {
+      const n = arr.length;
+      if (n === 1) return { intercept: arr[0], slope: 0 };
+      let sx = 0, sy = 0, sxy = 0, sxx = 0;
+      for (let i = 0; i < n; i++) { sx += i; sy += arr[i]; sxy += i * arr[i]; sxx += i * i; }
+      const denom = n * sxx - sx * sx;
+      const slope = denom ? (n * sxy - sx * sy) / denom : 0;
+      const intercept = (sy - slope * sx) / n;
+      return { intercept, slope };
+    };
+    const revArr = pts.map(p => p.grossSales);
+    const ordArr = pts.map(p => p.orders);
+    const regRev = linReg(revArr);
+    const regOrd = linReg(ordArr);
+    const n = pts.length;
+    const avgRev = revArr.reduce((a, b) => a + b, 0) / n;
+    const avgOrd = ordArr.reduce((a, b) => a + b, 0) / n;
+
+    const totalChannelGross = Math.max(1, pts.reduce((a, p) => a + p.grossSales, 0));
+    const totalChannelNet = pts.reduce((a, p) => a + p.netSales, 0);
+    const totalChannelSettled = pts.reduce((a, p) => a + p.settled, 0);
+    const totalChannelPl = pts.reduce((a, p) => a + p.pl, 0);
+
+    const netRatio = Math.max(0, Math.min(1, totalChannelNet / totalChannelGross));
+    const settleRatio = Math.max(0, Math.min(1.2, totalChannelSettled / totalChannelGross));
+    const plRatio = totalChannelPl / totalChannelGross;
+
+    const scalePerMonth = useMonthlyForecast ? 1 : (30 / Math.max(1, n));
+    const baseRevRate = useMonthlyForecast ? (regRev.intercept + regRev.slope * Math.max(0, n - 1)) : avgRev * scalePerMonth;
+    const baseOrdRate = useMonthlyForecast ? (regOrd.intercept + regOrd.slope * Math.max(0, n - 1)) : avgOrd * scalePerMonth;
+    const dampedRevSlope = useMonthlyForecast ? regRev.slope * 0.65 : regRev.slope * scalePerMonth * 0.35;
+    const dampedOrdSlope = useMonthlyForecast ? regOrd.slope * 0.65 : regOrd.slope * scalePerMonth * 0.35;
+
+    const lastMonthKey = monthSeries.length ? monthSeries[monthSeries.length - 1].key : new Date().toISOString().slice(0, 7);
+    const nextMonthLabel = offset => {
+      const parts = lastMonthKey.split('-');
+      let y = +parts[0] || new Date().getFullYear();
+      let m = (+parts[1] || (new Date().getMonth() + 1)) + offset;
+      while (m > 12) { m -= 12; y++; }
+      const mNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return `${mNames[m - 1]} ${y}`;
+    };
+
+    const futurePoints = [1, 2, 3].map(step => {
+      const rawGross = Math.max(0, (Math.max(avgRev * (useMonthlyForecast ? 0.3 : scalePerMonth * 0.3), baseRevRate + dampedRevSlope * step)) * dashForecastMult);
+      const rawOrd = Math.max(0, Math.round((Math.max(1, baseOrdRate + dampedOrdSlope * step)) * dashForecastMult));
+      return {
+        label: `${nextMonthLabel(step)} (Est)`,
+        orders: rawOrd,
+        grossSales: rawGross,
+        netSales: rawGross * netRatio,
+        settled: rawGross * settleRatio,
+        pl: rawGross * plRatio
+      };
+    });
+
+    const slopePct = avgRev > 0 ? ((dampedRevSlope / Math.max(1, avgRev * (useMonthlyForecast ? 1 : scalePerMonth))) * 100) + ((dashForecastMult - 1) * 100) : ((dashForecastMult - 1) * 100);
+    const next30 = futurePoints[0];
+    const next90 = {
+      orders: futurePoints.reduce((a, p) => a + p.orders, 0),
+      grossSales: futurePoints.reduce((a, p) => a + p.grossSales, 0),
+      netSales: futurePoints.reduce((a, p) => a + p.netSales, 0),
+      settled: futurePoints.reduce((a, p) => a + p.settled, 0),
+      pl: futurePoints.reduce((a, p) => a + p.pl, 0)
+    };
+    return { mode: useMonthlyForecast ? 'monthly' : 'daily', slopePct, next30, next90, futurePoints };
+  };
+
+  const totalOrders = Math.max(1, rows.length);
+  const returnCount = sum.cretCount + sum.rtoCount;
+  const returnRatePct = rows.length ? (returnCount / totalOrders) * 100 : 0;
+  const rtoSharePct = returnCount ? (sum.rtoCount / returnCount) * 100 : 0;
+  const aov = sum.salesCount ? (sum.netSales / sum.salesCount) : (rows.length ? sum.grossSales / rows.length : 0);
+  const settlementRatePct = sum.grossSales > 0 ? (sum.netSettled / sum.grossSales) * 100 : 0;
+  const lowStock = S.Products.filter(p => p && Number(p.qty !== undefined ? p.qty : (p.stock || 0)) < 20);
+
+  return {
+    reco, rows, sum, channels, monthSeries, daySeries, activeSeries,
+    returnReasons, skuList, winningSkus, losingSkus, downTrendingSkus,
+    stateList, stateMapByCode, forecast: computeForecast(),
+    returnCount, returnRatePct, rtoSharePct, aov, settlementRatePct, lowStock
+  };
+}
+
+function renderDashTrendForecastSvg_(a) {
+  const hist = (a.monthSeries.length ? a.monthSeries : a.activeSeries).slice(-9);
+  const fPts = a.forecast.futurePoints || [];
+  const all = [
+    ...hist.map(p => ({ label: p.label, val: p.grossSales, net: p.netSales, ord: p.orders, pl: p.pl, isForecast: false })),
+    ...fPts.map(p => ({ label: p.label, val: p.grossSales, net: p.netSales, ord: p.orders, pl: p.pl, isForecast: true }))
+  ];
+  if (!all.length) {
+    return `<div class="h-56 flex items-center justify-center text-xs text-slate-400">Upload Sales or Payment files to unlock Sales &amp; Forecast Trajectory.</div>`;
+  }
+  const W = 680, H = 225, padL = 56, padR = 18, padT = 18, padB = 34;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const maxVal = Math.max(100, ...all.map(x => x.val * 1.15));
+  const stepX = all.length > 1 ? cw / (all.length - 1) : cw / 2;
+  const coords = all.map((p, i) => ({
+    x: all.length > 1 ? (padL + i * stepX) : (padL + cw / 2),
+    y: padT + ch - (p.val / maxVal) * ch,
+    p
+  }));
+
+  const histEndIdx = Math.max(0, hist.length - 1);
+  const histCoords = coords.slice(0, histEndIdx + 1);
+  const fcCoords = coords.slice(histEndIdx);
+
+  const pathLine = pts => pts.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+  const histPath = histCoords.length ? pathLine(histCoords) : '';
+  const histArea = histCoords.length > 1
+    ? `${histPath} L${histCoords[histCoords.length - 1].x.toFixed(1)},${padT + ch} L${histCoords[0].x.toFixed(1)},${padT + ch} Z`
+    : '';
+  const fcPath = fcCoords.length > 1 ? pathLine(fcCoords) : '';
+
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map(ratio => {
+    const y = padT + ch - ratio * ch;
+    const lblVal = Math.round(maxVal * ratio);
+    const shortLbl = lblVal >= 100000 ? '₹' + (lblVal / 100000).toFixed(1) + 'L' : (lblVal >= 1000 ? '₹' + (lblVal / 1000).toFixed(0) + 'k' : '₹' + lblVal);
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
+      <text x="${padL - 8}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="currentColor" opacity="0.55">${shortLbl}</text>`;
+  }).join('');
+
+  const dividerX = histCoords.length && fcCoords.length > 1 ? histCoords[histCoords.length - 1].x : -1;
+  const dotsHtml = coords.map(({ x, y, p }) => {
+    const tipHtml = `<div class="font-bold text-emerald-300 mb-1">${esc(p.label)} ${p.isForecast ? '✨ Forecast' : ''}</div>` +
+      `<div>Gross Sales: <b>${inr(Math.round(p.val))}</b></div>` +
+      `<div>Net Sales: <b>${inr(Math.round(p.net))}</b></div>` +
+      `<div>Orders: <b>${p.ord}</b> · P&amp;L: <b class="${p.pl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${inr(Math.round(p.pl))}</b></div>`;
+    const color = p.isForecast ? '#0ea5e9' : '#10b981';
+    return `<g onmousemove="showDashTip(event, ${escAttr(JSON.stringify(tipHtml))})" onmouseleave="hideDashTip()" class="cursor-pointer">
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="transparent"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+      <text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="9" font-weight="${p.isForecast ? '700' : '600'}" fill="currentColor" opacity="${p.isForecast ? '0.9' : '0.65'}">${esc(p.label.replace(' (Est)', '*'))}</text>
+    </g>`;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-56 text-slate-700 dark:text-slate-300 overflow-visible">
+    <defs>
+      <linearGradient id="dashAreaGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#10b981" stop-opacity="0.30"/>
+        <stop offset="100%" stop-color="#10b981" stop-opacity="0.01"/>
+      </linearGradient>
+    </defs>
+    ${gridLines}
+    ${dividerX > 0 ? `<line x1="${dividerX.toFixed(1)}" y1="${padT}" x2="${dividerX.toFixed(1)}" y2="${padT + ch}" stroke="#0ea5e9" stroke-opacity="0.35" stroke-dasharray="4 4"/>` : ''}
+    ${histArea ? `<path d="${histArea}" fill="url(#dashAreaGrad)"/>` : ''}
+    ${histPath ? `<path d="${histPath}" fill="none" stroke="#10b981" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${fcPath ? `<path d="${fcPath}" fill="none" stroke="#0ea5e9" stroke-width="2.6" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${dotsHtml}
+  </svg>`;
+}
+
+function renderIndiaStateMapSvg_(a) {
+  const cellW = 46, cellH = 42, padX = 24, padY = 18;
+  const maxSales = Math.max(1, ...INDIA_STATES_GEO.map(g => (a.stateMapByCode[g.code] ? a.stateMapByCode[g.code].grossSales : 0)));
+  const maxRet = Math.max(10, ...INDIA_STATES_GEO.map(g => (a.stateMapByCode[g.code] ? a.stateMapByCode[g.code].returnPct : 0)));
+
+  const colorFor = st => {
+    if (!st || !st.orders) return { fill: '#e2e8f0', text: '#64748b', darkClass: 'fill-slate-200 dark:fill-slate-800' };
+    if (dashMapMetric === 'returnPct') {
+      const r = st.returnPct / maxRet;
+      if (r >= 0.7) return { fill: '#e11d48', text: '#ffffff' };
+      if (r >= 0.45) return { fill: '#f97316', text: '#ffffff' };
+      if (r >= 0.2) return { fill: '#fbbf24', text: '#0f172a' };
+      return { fill: '#10b981', text: '#ffffff' };
+    }
+    const ratio = st.grossSales / maxSales;
+    if (ratio >= 0.72) return { fill: '#047857', text: '#ffffff' };
+    if (ratio >= 0.45) return { fill: '#059669', text: '#ffffff' };
+    if (ratio >= 0.22) return { fill: '#10b981', text: '#ffffff' };
+    if (ratio >= 0.08) return { fill: '#34d399', text: '#064e3b' };
+    return { fill: '#a7f3d0', text: '#065f46' };
+  };
+
+  const nodes = INDIA_STATES_GEO.map(g => {
+    const st = a.stateMapByCode[g.code] || null;
+    const x = padX + g.c * cellW + (g.r % 2 === 1 ? cellW * 0.22 : 0);
+    const y = padY + g.r * cellH;
+    const clr = colorFor(st);
+    const isSel = dashSelectedState === g.code;
+    const topSkuTxt = st && st.topSkus[0] ? `${esc(st.topSkus[0].sku)} (${st.topSkus[0].orders})` : 'No orders';
+    const tipHtml = st
+      ? `<div class="font-bold text-emerald-300 mb-1">${esc(g.name)} (${g.code})</div>` +
+        `<div>Orders: <b>${st.orders}</b> · Sales: <b>${inr(Math.round(st.grossSales))}</b></div>` +
+        `<div>Return/RTO: <b class="${st.returnPct > 20 ? 'text-rose-400' : 'text-amber-300'}">${st.retCount} (${st.returnPct.toFixed(1)}%)</b></div>` +
+        `<div class="mt-1 pt-1 border-t border-white/15 text-[10px] text-slate-300">Top SKU: <b class="text-white">${topSkuTxt}</b></div>`
+      : `<div class="font-bold text-slate-200">${esc(g.name)} (${g.code})</div><div class="text-slate-400">No orders in selected filter</div>`;
+
+    return `<g onclick="setDashState({selectedState:'${g.code}'})" onmousemove="showDashTip(event, ${escAttr(JSON.stringify(tipHtml))})" onmouseleave="hideDashTip()" class="india-state-node">
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cellW - 5}" height="${cellH - 5}" rx="10"
+        fill="${clr.fill}" opacity="${st ? '1' : '0.45'}"
+        stroke="${isSel ? '#0ea5e9' : (st ? '#ffffff' : '#94a3b8')}" stroke-width="${isSel ? '2.8' : (st ? '1.2' : '0.8')}" stroke-opacity="${isSel ? '1' : '0.5'}"/>
+      <text x="${(x + (cellW - 5) / 2).toFixed(1)}" y="${(y + (st ? 16 : 22)).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${st ? clr.text : '#64748b'}">${g.code}</text>
+      ${st ? `<text x="${(x + (cellW - 5) / 2).toFixed(1)}" y="${(y + 29).toFixed(1)}" text-anchor="middle" font-size="8.2" font-weight="700" fill="${clr.text}" opacity="0.92">${dashMapMetric === 'returnPct' ? st.returnPct.toFixed(0) + '%' : (st.grossSales >= 100000 ? (st.grossSales / 100000).toFixed(1) + 'L' : (st.grossSales >= 1000 ? Math.round(st.grossSales / 1000) + 'k' : st.orders))}</text>` : ''}
+    </g>`;
+  }).join('');
+
+  // Subtle silhouette guide polygon behind India's geographic layout
+  const bgIndiaContour = 'M 155,12 L 245,12 L 255,95 L 330,115 L 430,85 L 485,115 L 470,220 L 420,255 L 365,240 L 340,295 L 265,335 L 220,395 L 185,418 L 135,380 L 105,295 L 22,225 L 45,145 L 115,95 Z';
+
+  return `<svg viewBox="0 0 515 430" class="w-full h-[310px] select-none">
+    <path d="${bgIndiaContour}" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-linejoin="round" class="text-emerald-600 dark:text-emerald-400"/>
+    ${nodes}
+  </svg>`;
+}
+
+function renderChannelDonutSvg_(channels, totalSales) {
+  if (!channels.length || totalSales <= 0) {
+    return `<div class="h-44 flex items-center justify-center text-xs text-slate-400">No channel sales in filter.</div>`;
+  }
+  const palette = ['#10b981', '#0ea5e9', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6'];
+  const r = 52, c = 2 * Math.PI * r;
+  let offset = 0;
+  const segs = channels.map((ch, idx) => {
+    const pct = Math.max(0, ch.grossSales / Math.max(1, totalSales));
+    const dash = pct * c;
+    const color = palette[idx % palette.length];
+    const seg = `<circle cx="72" cy="72" r="${r}" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${dash.toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" class="transition-all duration-500"/>`;
+    offset += dash;
+    return seg;
+  }).join('');
+
+  const legend = channels.slice(0, 6).map((ch, idx) =>
+    `<div class="flex items-center justify-between gap-2 text-[11px]">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${palette[idx % palette.length]}"></span>
+        <span class="font-semibold truncate text-slate-700 dark:text-slate-200">${esc(ch.channel)}</span>
+      </div>
+      <div class="text-right tabular-nums whitespace-nowrap">
+        <b class="text-slate-900 dark:text-white">${inr(Math.round(ch.grossSales))}</b>
+        <span class="text-[10px] text-slate-400 ml-1">${ch.sharePct.toFixed(0)}%</span>
+      </div>
+    </div>`).join('');
+
+  return `<div class="flex flex-col sm:flex-row items-center gap-4">
+    <div class="relative shrink-0">
+      <svg viewBox="0 0 144 144" class="w-36 h-36 -rotate-90">${segs}</svg>
+      <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+        <span class="text-[9px] uppercase font-bold text-slate-400">Gross</span>
+        <span class="text-xs font-extrabold text-slate-900 dark:text-white tabular-nums">${totalSales >= 100000 ? '₹' + (totalSales / 100000).toFixed(1) + 'L' : inr(Math.round(totalSales))}</span>
+      </div>
+    </div>
+    <div class="flex-1 w-full space-y-1.5">${legend}</div>
+  </div>`;
+}
+
 // ---------- Views ----------
 const V = {
   Dashboard() {
     const activeCh = getActiveChannels();
-    const visibleSales = S.Sales.filter(o => o && (!o.channel || isChannelEnabled(o.channel)));
-    const visibleReturns = S.Returns.filter(r => r && (!r.channel || isChannelEnabled(r.channel)));
-    const rev = visibleSales.filter(o => o.status !== 'Cancelled').reduce((a, o) => a + (Number(o.amount) || 0), 0);
-    const kpi = (l, v, icon, tone) => `<div class="${card} flex items-start justify-between gap-3 hover:border-emerald-300 dark:hover:border-emerald-700/60 transition-colors">
-      <div>
-        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-400">${l}</div>
-        <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">${v}</div>
-      </div>
-      <div class="w-9 h-9 rounded-xl ${tone} flex items-center justify-center text-base shrink-0">${icon}</div>
-    </div>`;
-    const byCh = activeCh.map(c => [c, visibleSales.filter(o => o.channel === c).length]), max = Math.max(1, ...byCh.map(x => x[1]));
-    const low = S.Products.filter(p => p && Number(p.qty !== undefined ? p.qty : (p.stock || 0)) < 20);
-    return `<div class="flex-1 overflow-y-auto space-y-4">
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        ${kpi('Total Sales', visibleSales.length, '📦', 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400')}
-        ${kpi('Revenue', inr(rev), '₹', 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400')}
-        ${kpi('New / Pending', visibleSales.filter(o => o.status === 'New').length, '⏳', 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400')}
-        ${kpi('Open Returns', visibleReturns.filter(r => r.status === 'Requested').length, '↩', 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400')}
-      </div>
-      <div class="grid md:grid-cols-2 gap-4">
-        <div class="${card}">
-          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
-            <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">Sales by Channel</h3>
-            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">${activeCh.length} Active Channels</span>
+    if (dashChannelFilter !== 'ALL' && !isChannelEnabled(dashChannelFilter)) dashChannelFilter = 'ALL';
+    const a = buildDashboardAnalytics_();
+    const s = a.sum;
+    const fc = a.forecast;
+    const showSec = name => dashSection === 'all' || dashSection === name;
+
+    const pillBtn = (active, label, js) =>
+      `<button type="button" onclick="${js}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all active:scale-95 whitespace-nowrap ${active ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30' : 'bg-white/10 hover:bg-white/15 text-slate-200 border border-white/10'}">${label}</button>`;
+
+    const secPill = (id, label) =>
+      `<button type="button" onclick="setDashState({section:'${id}'})" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all active:scale-95 whitespace-nowrap ${dashSection === id ? 'bg-slate-900 dark:bg-emerald-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'}">${label}</button>`;
+
+    const monthOpts = `<option value="ALL">All Months</option>` +
+      a.reco.months.map(m => `<option value="${escAttr(m.key)}" ${dashMonthFilter === m.key ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
+
+    const heroBar = `
+      <div class="rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-white p-4 shadow-lg border border-slate-800/80 space-y-3 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Live Analytics</span>
+              <span class="text-[11px] text-slate-400">${a.rows.length} Orders · ${a.skuList.length} SKUs · ${a.stateList.length} States</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold tracking-tight mt-1">Sales, Returns, Payments &amp; Forecast Intelligence</h2>
           </div>
-          <div class="space-y-2.5">${byCh.length ? byCh.map(([c, n]) =>
-            `<div class="flex items-center gap-3 text-xs">
-              <span class="w-16 font-medium text-slate-600 dark:text-slate-300">${c}</span>
-              <div class="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all" style="width:${n / max * 100}%"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="setDashState({month:this.value})" class="bg-slate-800/90 border border-white/15 text-slate-100 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold focus:outline-none focus:border-emerald-400">${monthOpts}</select>
+            <div class="flex items-center gap-1 bg-slate-950/50 p-1 rounded-xl border border-white/10">
+              ${pillBtn(dashForecastMult === 0.9, 'Conservative -10%', 'setDashState({mult:0.9})')}
+              ${pillBtn(dashForecastMult === 1.0, 'Current Trend', 'setDashState({mult:1.0})')}
+              ${pillBtn(dashForecastMult === 1.2, 'Growth +20%', 'setDashState({mult:1.2})')}
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 mr-1">Channel:</span>
+            ${pillBtn(dashChannelFilter === 'ALL', 'All Channels', "setDashState({channel:'ALL'})")}
+            ${activeCh.map(c => pillBtn(dashChannelFilter === c, esc(c), `setDashState({channel:'${escAttr(c)}'})`)).join('')}
+          </div>
+          ${a.rows.length === 0 ? `<button type="button" onclick="go('Sales')" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold transition-colors">+ Upload Sales Data</button>` : ''}
+        </div>
+      </div>`;
+
+    const sectionNav = `
+      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+        ${secPill('all', '✨ All Overview')}
+        ${secPill('sales', '📈 Sales & Forecast')}
+        ${secPill('payments', '💳 Payments & Returns')}
+        ${secPill('products', '📦 Product Analysis')}
+        ${secPill('states', '🗺️ India State Map')}
+      </div>`;
+
+    const kpiCard = (title, val, sub, accentBg, badgeTxt, onclickJs) =>
+      `<div ${onclickJs ? `onclick="${onclickJs}"` : ''} class="${card} exec-card ${onclickJs ? 'cursor-pointer' : ''} flex flex-col justify-between gap-2 p-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">${title}</span>
+          <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold ${accentBg}">${badgeTxt}</span>
+        </div>
+        <div class="text-xl font-extrabold text-slate-900 dark:text-white font-mono-num">${val}</div>
+        <div class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">${sub}</div>
+      </div>`;
+
+    const kpiGrid = `
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 shrink-0">
+        ${kpiCard('Gross Sales', inr(Math.round(s.grossSales)), `${a.rows.length} orders · AOV ${inr(Math.round(a.aov))}`, 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', `${s.salesCount} Delivered`, "jumpToRecoWith({status:'Sales'})")}
+        ${kpiCard('Net Sales', inr(Math.round(s.netSales)), `After ${inr(Math.round(s.cretAmt + s.rtoAmt + s.cancelAmt))} returns/canc`, 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300', `${s.grossSales ? ((s.netSales / s.grossSales) * 100).toFixed(0) : 0}% Retained`, '')}
+        ${kpiCard('Returns & RTO', `${a.returnCount} (${a.returnRatePct.toFixed(1)}%)`, `C-Ret: ${s.cretCount} · RTO: ${s.rtoCount}`, a.returnRatePct > 20 ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', `${a.rtoSharePct.toFixed(0)}% RTO`, "jumpToRecoWith({status:'C-Return'})")}
+        ${kpiCard('Net Bank Settled', inr(Math.round(s.netSettled)), `Fees & Taxes: -${inr(Math.round(s.totalDeductions))}`, 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', `${a.settlementRatePct.toFixed(1)}% Payout`, "go('Payment received')")}
+        ${kpiCard('Pending / Gap', inr(Math.round(s.outstanding)), `CN Missing: ${s.cnMissingCount} · Gaps: ${s.gapCount}`, Math.abs(s.outstanding) > 10 ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', s.payPendingCount + ' Unpaid', "jumpToRecoWith({audit:'Settlement Gap'})")}
+        ${kpiCard('Net P&L + 30d Est', inr(Math.round(s.totalPl)), `30d Forecast: ${inr(Math.round(fc.next30.grossSales || 0))}`, s.totalPl >= 0 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', `${s.marginPct.toFixed(1)}% Margin`, '')}
+      </div>`;
+
+    const sectionsHtml = [];
+
+    // 1. Sales Analysis & Forecasting Row
+    if (showSec('sales') || dashSection === 'forecast') {
+      const slopeBadge = fc.slopePct >= 0
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">↗ +${fc.slopePct.toFixed(1)}% Trend</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">↘ ${fc.slopePct.toFixed(1)}% Trend</span>`;
+
+      const fcBox = (title, pt, tone) =>
+        `<div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-2.5">
+          <div class="text-[10px] font-bold uppercase text-slate-400">${title}</div>
+          <div class="text-sm font-extrabold ${tone} mt-0.5 font-mono-num">${inr(Math.round(pt.grossSales || 0))}</div>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">${pt.orders || 0} Orders · Settled ~${inr(Math.round(pt.settled || 0))}</div>
+        </div>`;
+
+      sectionsHtml.push(`
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div class="${card} exec-card xl:col-span-8 flex flex-col justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">Sales Trend &amp; Future Forecasting ${slopeBadge}</h3>
+                <p class="text-[10.5px] text-slate-400 mt-0.5">Solid Green = Actual History · Dashed Cyan = Projected Sales (${fc.mode === 'monthly' ? 'Monthly Slope' : 'Daily Run-Rate'} × ${dashForecastMult}x)</p>
               </div>
-              <span class="w-8 text-right font-bold tabular-nums text-slate-700 dark:text-slate-200">${n}</span>
-            </div>`).join('') : '<div class="text-xs text-slate-400 py-4 text-center">No active channels enabled in Settings.</div>'}
+              <div class="flex items-center gap-3 text-[10px] font-semibold">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>Actual</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span>Forecast</span>
+              </div>
+            </div>
+            <div class="py-2">${renderDashTrendForecastSvg_(a)}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              ${fcBox('Next 30 Days (M+1)', fc.next30, 'text-sky-600 dark:text-sky-400')}
+              ${fcBox('Month +2 Projection', fc.futurePoints[1] || { orders: 0, grossSales: 0, settled: 0 }, 'text-indigo-600 dark:text-indigo-400')}
+              ${fcBox('Next Quarter (90 Days Total)', fc.next90, 'text-emerald-600 dark:text-emerald-400')}
+            </div>
           </div>
-        </div>
-        <div class="${card}">
-          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
-            <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">Low Stock Alert (&lt; 20)</h3>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${low.length ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'}">${low.length ? low.length + ' items' : 'Healthy'}</span>
+
+          <div class="${card} exec-card xl:col-span-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">Channel Revenue Mix</h3>
+              <span class="text-[10px] font-semibold text-slate-400">${a.channels.length} Active</span>
+            </div>
+            <div class="py-3">${renderChannelDonutSvg_(a.channels, s.grossSales)}</div>
+            <div class="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              ${a.channels.slice(0, 4).map(c =>
+                `<div class="flex items-center justify-between text-[10.5px]">
+                  <span class="font-semibold text-slate-600 dark:text-slate-300">${esc(c.channel)} · ${c.orders} ord (Ret ${c.returnPct.toFixed(0)}%)</span>
+                  <span class="font-bold font-mono-num ${c.pl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">P&amp;L ${inr(Math.round(c.pl))}</span>
+                </div>`).join('') || '<div class="text-[11px] text-slate-400 text-center">No channel activity yet.</div>'}
+            </div>
           </div>
-          <div class="space-y-2">${low.map(p => `<div class="flex justify-between items-center text-xs px-2.5 py-1.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40"><span class="font-medium">${esc(p.sku)}</span><b class="text-amber-700 dark:text-amber-300">${p.qty !== undefined ? p.qty : p.stock} left</b></div>`).join('') || '<div class="text-xs text-slate-400 py-4 text-center">All inventory levels look healthy.</div>'}</div>
-        </div>
-      </div>
-    </div>`;
+        </div>`);
+    }
+
+    // 2. Payment Waterfall & Return Analysis Row
+    if (showSec('payments') || dashSection === 'returns') {
+      const feeLine = (lbl, amt, pctBase, barCls) => {
+        const pct = pctBase > 0 ? Math.min(100, (Math.abs(amt) / pctBase) * 100) : 0;
+        return `<div class="space-y-1">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-600 dark:text-slate-300 font-medium">${lbl}</span>
+            <span class="font-bold font-mono-num text-slate-900 dark:text-white">${inr(Math.round(amt))} <span class="text-[9.5px] text-slate-400">(${pct.toFixed(1)}%)</span></span>
+          </div>
+          <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div class="h-full rounded-full bar-fill ${barCls}" style="width:${pct.toFixed(1)}%"></div>
+          </div>
+        </div>`;
+      };
+
+      const maxReasonCnt = Math.max(1, ...a.returnReasons.map(x => x.count));
+
+      sectionsHtml.push(`
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="${card} exec-card lg:col-span-6 space-y-3">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Payment &amp; Deduction Waterfall</h3>
+                <p class="text-[10.5px] text-slate-400">Gross Sales → Returns → Fees/Taxes → Bank Settled &amp; Gaps</p>
+              </div>
+              <button type="button" onclick="jumpToRecoWith({subTab:'summary'})" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Full Audit →</button>
+            </div>
+            <div class="space-y-2.5">
+              ${feeLine('Gross Ordered Sales', s.grossSales, s.grossSales, 'bg-emerald-500')}
+              ${feeLine('Returns & Cancellations', s.cretAmt + s.rtoAmt + s.cancelAmt, s.grossSales, 'bg-amber-500')}
+              ${feeLine('Marketplace Commission', s.commission, s.grossSales, 'bg-rose-500')}
+              ${feeLine('Forward + Reverse Shipping', s.fwdShip + s.revShip, s.grossSales, 'bg-orange-500')}
+              ${feeLine('Fixed / PG / Pick&Pack / Taxes / Ads Pool', s.pickFixedPgColl + s.miscFees + s.taxes + s.orderChargePool + s.allocChargePool + s.unallocChargePool, s.grossSales, 'bg-purple-500')}
+              ${feeLine('Net Bank Settled', s.netSettled, s.grossSales, 'bg-teal-500')}
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
+              <button type="button" onclick="jumpToRecoWith({audit:'CN Missing'})" class="p-2 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/60 dark:border-rose-800/50 hover:opacity-85">
+                <div class="text-[9.5px] font-bold text-rose-600 uppercase">CN Missing</div>
+                <div class="text-sm font-extrabold text-rose-700 dark:text-rose-300 font-mono-num">${s.cnMissingCount}</div>
+              </button>
+              <button type="button" onclick="jumpToRecoWith({audit:'Settlement Gap'})" class="p-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50 hover:opacity-85">
+                <div class="text-[9.5px] font-bold text-amber-600 uppercase">Settlement Gap</div>
+                <div class="text-sm font-extrabold text-amber-700 dark:text-amber-300 font-mono-num">${s.gapCount}</div>
+              </button>
+              <button type="button" onclick="jumpToRecoWith({audit:'Payment Pending'})" class="p-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50 hover:opacity-85">
+                <div class="text-[9.5px] font-bold text-indigo-600 uppercase">Unpaid Orders</div>
+                <div class="text-sm font-extrabold text-indigo-700 dark:text-indigo-300 font-mono-num">${s.payPendingCount}</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="${card} exec-card lg:col-span-6 space-y-3">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Return &amp; RTO Intelligence</h3>
+                <p class="text-[10.5px] text-slate-400">Customer Return vs Logistics Return (RTO) &amp; Top Reasons</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${a.returnRatePct > 20 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${a.returnRatePct.toFixed(1)}% Return Rate</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/50 dark:border-amber-800/40">
+                <div class="text-[9.5px] font-bold uppercase text-amber-700 dark:text-amber-300">C-Return</div>
+                <div class="text-base font-extrabold text-slate-900 dark:text-white font-mono-num">${s.cretCount}</div>
+                <div class="text-[10px] text-slate-500">${inr(Math.round(s.cretAmt))}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/50 dark:border-rose-800/40">
+                <div class="text-[9.5px] font-bold uppercase text-rose-700 dark:text-rose-300">RTO / Logistics</div>
+                <div class="text-base font-extrabold text-slate-900 dark:text-white font-mono-num">${s.rtoCount}</div>
+                <div class="text-[10px] text-slate-500">${inr(Math.round(s.rtoAmt))}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+                <div class="text-[9.5px] font-bold uppercase text-slate-500">Cancelled</div>
+                <div class="text-base font-extrabold text-slate-900 dark:text-white font-mono-num">${s.cancelCount}</div>
+                <div class="text-[10px] text-slate-500">${inr(Math.round(s.cancelAmt))}</div>
+              </div>
+            </div>
+            <div class="space-y-2 pt-1">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Top Return Reasons</div>
+              ${a.returnReasons.length ? a.returnReasons.map(rr =>
+                `<div class="space-y-1">
+                  <div class="flex justify-between text-[11px]">
+                    <span class="font-medium text-slate-700 dark:text-slate-200 truncate pr-2">${esc(rr.reason)}</span>
+                    <span class="font-mono-num font-bold text-slate-800 dark:text-slate-100 shrink-0">${rr.count} · Loss ${inr(Math.round(rr.loss))}</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 bar-fill" style="width:${(rr.count / maxReasonCnt * 100).toFixed(1)}%"></div>
+                  </div>
+                </div>`).join('') : '<div class="text-xs text-slate-400 py-5 text-center">No returns/RTO recorded in current filter.</div>'}
+            </div>
+          </div>
+        </div>`);
+    }
+
+    // 3. Product Performance: Winning vs Going Down vs Loss-Making + Low Stock
+    if (showSec('products')) {
+      const pq = String(dashProductSearch || '').trim().toLowerCase();
+      let activeSkus = dashProductTab === 'winners' ? a.winningSkus
+        : dashProductTab === 'down' ? a.downTrendingSkus
+        : dashProductTab === 'losses' ? a.losingSkus
+        : a.winningSkus;
+      if (pq) activeSkus = activeSkus.filter(x => (x.sku + ' ' + x.skuName + ' ' + x.topState).toLowerCase().indexOf(pq) !== -1);
+
+      const prodTabBtn = (id, lbl, cnt, tone) =>
+        `<button type="button" onclick="setDashState({productTab:'${id}'})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${dashProductTab === id ? 'bg-slate-900 dark:bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70'}">${lbl} <span class="ml-1 px-1.5 py-0.2 rounded-full text-[9.5px] ${tone}">${cnt}</span></button>`;
+
+      sectionsHtml.push(`
+        <div class="${card} exec-card space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">Product Performance Matrix (Winners, Down-Trending &amp; Losses)</h3>
+              <p class="text-[10.5px] text-slate-400">Identify top revenue SKUs, declining demand, high-return traps, and loss-making items</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${prodTabBtn('winners', '🏆 Top Sellers', a.winningSkus.length, 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300')}
+              ${prodTabBtn('down', '📉 Going Down', a.downTrendingSkus.length, 'bg-amber-500/20 text-amber-700 dark:text-amber-300')}
+              ${prodTabBtn('losses', '🔴 Loss / Negative', a.losingSkus.length, 'bg-rose-500/20 text-rose-700 dark:text-rose-300')}
+              <input id="dashProductSearchInput" type="text" value="${escAttr(dashProductSearch)}" placeholder="Search SKU / State..." oninput="setDashState({productSearch:this.value})" class="border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 rounded-lg px-2.5 py-1 text-[11px] w-40 focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-72">
+            <table class="w-full text-left table-text border-collapse">
+              <thead class="sticky top-0 bg-slate-50/95 dark:bg-slate-800/95 border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase text-slate-500">
+                <tr>
+                  <th class="p-2">SKU / Product</th>
+                  <th class="p-2 text-right">Orders</th>
+                  <th class="p-2 text-right">Return %</th>
+                  <th class="p-2">Top State</th>
+                  <th class="p-2 text-right">Net Sales</th>
+                  <th class="p-2 text-right">Net P&amp;L</th>
+                  <th class="p-2 text-right">Margin %</th>
+                  <th class="p-2 text-center">Trend</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${activeSkus.slice(0, 25).map(p => {
+                  const trBadge = p.trendTag === 'Going Down'
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">↘ Down ${p.growthPct < 0 ? p.growthPct.toFixed(0) + '%' : ''}</span>`
+                    : p.trendTag === 'Rising'
+                      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">↗ +${p.growthPct.toFixed(0)}%</span>`
+                      : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">→ Stable</span>`;
+                  return `<tr class="hover:bg-emerald-50/40 dark:hover:bg-slate-800/50 cursor-pointer" onclick="jumpToRecoWith({search:'${escAttr(p.sku)}'})">
+                    <td class="p-2"><div class="font-bold text-slate-800 dark:text-slate-100">${esc(p.sku)}</div>${p.skuName ? `<div class="text-[10px] text-slate-400 truncate max-w-[200px]">${esc(p.skuName)}</div>` : ''}</td>
+                    <td class="p-2 text-right font-mono-num">${p.orders}</td>
+                    <td class="p-2 text-right font-mono-num ${p.returnPct >= 25 ? 'text-rose-600 font-bold' : 'text-slate-600 dark:text-slate-300'}">${p.returnPct.toFixed(1)}%</td>
+                    <td class="p-2 text-[11px] font-medium text-slate-700 dark:text-slate-300">${esc(p.topState)} ${p.topStateOrders ? `<span class="text-[9.5px] text-slate-400">(${p.topStateOrders})</span>` : ''}</td>
+                    <td class="p-2 text-right font-mono-num font-semibold">${inr(Math.round(p.netSales))}</td>
+                    <td class="p-2 text-right font-mono-num font-extrabold ${p.pl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${inr(Math.round(p.pl))}</td>
+                    <td class="p-2 text-right font-mono-num ${p.marginPct >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${p.marginPct.toFixed(1)}%</td>
+                    <td class="p-2 text-center">${trBadge}</td>
+                  </tr>`;
+                }).join('') || `<tr><td colspan="8" class="p-6 text-center text-xs text-slate-400">No products in this bucket yet.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+          ${a.lowStock.length ? `<div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2 text-[11px]">
+            <span class="font-bold text-amber-600 dark:text-amber-400">⚠ Low Stock (&lt;20):</span>
+            ${a.lowStock.slice(0, 6).map(ls => `<span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 font-medium">${esc(ls.sku)}: <b>${ls.qty !== undefined ? ls.qty : ls.stock}</b></span>`).join('')}
+          </div>` : ''}
+        </div>`);
+    }
+
+    // 4. India State-Wise Sales Map & State Top Products
+    if (showSec('states')) {
+      const selSt = dashSelectedState ? a.stateMapByCode[dashSelectedState] : null;
+      const maxStRev = Math.max(1, ...a.stateList.map(st => st.grossSales));
+
+      const rightPanelHtml = selSt ? `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Selected State</span>
+              <h4 class="text-base font-extrabold text-slate-900 dark:text-white">${esc(selSt.name)} (${esc(selSt.code)})</h4>
+            </div>
+            <button type="button" onclick="setDashState({selectedState:'${escAttr(selSt.code)}'})" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10.5px] font-semibold hover:bg-slate-200">← All States</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30"><div class="text-[9.5px] text-slate-500">Orders</div><div class="font-extrabold text-sm font-mono-num">${selSt.orders}</div></div>
+            <div class="p-2 rounded-xl bg-sky-50/70 dark:bg-sky-950/30"><div class="text-[9.5px] text-slate-500">Gross Sales</div><div class="font-extrabold text-sm font-mono-num">${inr(Math.round(selSt.grossSales))}</div></div>
+            <div class="p-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30"><div class="text-[9.5px] text-slate-500">Return %</div><div class="font-extrabold text-sm font-mono-num">${selSt.returnPct.toFixed(1)}%</div></div>
+          </div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Top Products Sold in ${esc(selSt.name)}</div>
+          <div class="space-y-1.5 max-h-48 overflow-y-auto">
+            ${selSt.topSkus.slice(0, 8).map((ts, idx) =>
+              `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50/80 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 text-[11px]">
+                <div class="min-w-0">
+                  <span class="font-bold text-emerald-600 mr-1">#${idx + 1}</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-100">${esc(ts.sku)}</span>
+                  ${ts.skuName ? `<div class="text-[9.5px] text-slate-400 truncate">${esc(ts.skuName)}</div>` : ''}
+                </div>
+                <div class="text-right font-mono-num shrink-0">
+                  <div class="font-bold">${ts.orders} ord · ${inr(Math.round(ts.rev))}</div>
+                  <div class="text-[9.5px] ${ts.pl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">P&amp;L ${inr(Math.round(ts.pl))}</div>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`
+      : `
+        <div class="space-y-2.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Top States &amp; Best-Selling SKU per State (Click State to Inspect)</div>
+          <div class="space-y-2 max-h-[280px] overflow-y-auto pr-1">
+            ${a.stateList.slice(0, 12).map(st =>
+              `<div ${st.code ? `onclick="setDashState({selectedState:'${escAttr(st.code)}'})"` : ''} class="p-2 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700/60 bg-slate-50/60 dark:bg-slate-950/40 ${st.code ? 'cursor-pointer' : ''} transition-colors space-y-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-bold text-slate-800 dark:text-slate-100">${esc(st.name)} ${st.code ? `<span class="text-[9.5px] text-slate-400">(${st.code})</span>` : ''}</span>
+                  <span class="font-mono-num font-bold">${st.orders} ord · ${inr(Math.round(st.grossSales))}</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-200/70 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 bar-fill" style="width:${(st.grossSales / maxStRev * 100).toFixed(1)}%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-500">
+                  <span class="truncate">Top SKU: <b class="text-slate-700 dark:text-slate-300">${st.topSkus[0] ? esc(st.topSkus[0].sku) + ' (' + st.topSkus[0].orders + ')' : '-'}</b></span>
+                  <span class="${st.returnPct > 22 ? 'text-rose-600 font-bold' : ''}">Ret ${st.returnPct.toFixed(0)}%</span>
+                </div>
+              </div>`).join('') || '<div class="text-xs text-slate-400 py-8 text-center">No state-wise data yet (upload Sales with State column).</div>'}
+          </div>
+        </div>`;
+
+      sectionsHtml.push(`
+        <div class="${card} exec-card space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">India State-Wise Sales Map &amp; Top Products by State</h3>
+              <p class="text-[10.5px] text-slate-400">Hover any state for live KPIs · Click any state tile to inspect top-selling SKUs in that state</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-[10.5px] font-semibold">
+              <button type="button" onclick="setDashState({mapMetric:'sales'})" class="px-2.5 py-1 rounded-lg transition-all ${dashMapMetric === 'sales' ? 'bg-white dark:bg-slate-900 text-emerald-600 shadow-sm' : 'text-slate-500'}">💰 Sales Intensity</button>
+              <button type="button" onclick="setDashState({mapMetric:'returnPct'})" class="px-2.5 py-1 rounded-lg transition-all ${dashMapMetric === 'returnPct' ? 'bg-white dark:bg-slate-900 text-rose-600 shadow-sm' : 'text-slate-500'}">↩️ Return / RTO Risk</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div class="lg:col-span-7 rounded-2xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 p-3">
+              ${renderIndiaStateMapSvg_(a)}
+              <div class="flex items-center justify-between text-[9.5px] text-slate-400 px-2 pt-1">
+                <span>${dashMapMetric === 'sales' ? 'Light Green → Deep Emerald = Higher State Sales ₹' : 'Green → Amber → Rose = Higher State Return / RTO %'}</span>
+                <span>Click any State tile</span>
+              </div>
+            </div>
+            <div class="lg:col-span-5">${rightPanelHtml}</div>
+          </div>
+        </div>`);
+    }
+
+    return `<div class="flex-1 overflow-y-auto space-y-4 pr-0.5">${heroBar}${sectionNav}${kpiGrid}${sectionsHtml.join('')}</div>`;
   },
   Sales() {
     const fmtDate = v => { if (!v) return ''; const d = new Date(String(v).replace(' ', 'T')); return isNaN(d) ? String(v) : d.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'}); };
@@ -5285,7 +6253,7 @@ const V = {
           <select onchange="setRecoState({status:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${statusOpts}</select>
           <select onchange="setRecoState({audit:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${auditOpts}</select>
           <select onchange="setRecoState({pl:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${plOpts}</select>
-          <input type="text" value="${escAttr(recoSearch)}" placeholder="Search Line ID / Order / SKU / NEFT..." oninput="setRecoState({search:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px]">
+          <input id="recoSearchInput" type="text" value="${escAttr(recoSearch)}" placeholder="Search Line ID / Order / SKU / NEFT..." oninput="setRecoState({search:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px]">
           <button type="button" onclick="clearRecoFilters()" class="border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Reset Filters</button>
         </div>
       </div>`;
@@ -6278,18 +7246,36 @@ const V = {
   }
 };
 
+const navSvg = d => `<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
 const TAB_ICONS = {
-  Dashboard: '📊',
-  Reconciliation: '⚖️',
-  Sales: '🛍️',
-  Returns: '↩️',
-  'Payment received': '💳',
-  'Bank VS Payment Advice': '🏦',
-  'Rate Card': '🏷️',
-  Inventory: '📦'
+  Dashboard: navSvg('M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 12a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z'),
+  Reconciliation: navSvg('M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3'),
+  Sales: navSvg('M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z'),
+  Returns: navSvg('M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6'),
+  'Payment received': navSvg('M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'),
+  'Bank VS Payment Advice': navSvg('M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z'),
+  'Rate Card': navSvg('M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z'),
+  Inventory: navSvg('M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'),
+  Setting: navSvg('M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z')
 };
 
+let navPinned = (() => {
+  try {
+    const v = localStorage.getItem('luaak_nav_pinned');
+    return v === null ? (window.innerWidth >= 1100) : v === '1';
+  } catch (e) { return false; }
+})();
+let lastNavSig = '';
+function toggleNavPin() {
+  navPinned = !navPinned;
+  try { localStorage.setItem('luaak_nav_pinned', navPinned ? '1' : '0'); } catch (e) {}
+  lastNavSig = '';
+  render(true);
+}
+
 function render(fromFit) {
+  const navEl = $('nav');
+  if (navEl) navEl.classList.toggle('nav-pinned', !!navPinned);
   const canUpload = canPerformAction('upload');
   if (!canUpload) {
     $('uploadBtn').style.display = 'none';
@@ -6341,35 +7327,42 @@ function render(fromFit) {
   const clearTabNameSpan = $('currentTabClearName');
   if (clearTabNameSpan) clearTabNameSpan.textContent = tab;
 
-  const brandHtml = `<div class="flex items-center gap-2.5 px-1.5 py-2 mb-4 border-b border-slate-800/80 pb-3.5">
-    <div class="luaak-emblem w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
-      <svg width="20" height="20" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="luaakGradNav" x1="4" y1="3" x2="24" y2="25" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#6ee7b7"/>
-            <stop offset="55%" stop-color="#10b981"/>
-            <stop offset="100%" stop-color="#38bdf8"/>
-          </linearGradient>
-        </defs>
-        <path d="M8 5V20.5C8 21.6 8.9 22.5 10 22.5H21.5" stroke="url(#luaakGradNav)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M15.5 7.5L21.5 7.5M21.5 7.5L21.5 13.5M21.5 7.5L14 15" stroke="#a7f3d0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+  const brandHtml = `<div class="flex items-center justify-between gap-2 px-1.5 py-2 mb-4 border-b border-slate-800/80 pb-3.5">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="luaak-emblem w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+        <svg width="20" height="20" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="luaakGradNav" x1="4" y1="3" x2="24" y2="25" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#6ee7b7"/>
+              <stop offset="55%" stop-color="#10b981"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+          </defs>
+          <path d="M8 5V20.5C8 21.6 8.9 22.5 10 22.5H21.5" stroke="url(#luaakGradNav)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15.5 7.5L21.5 7.5M21.5 7.5L21.5 13.5M21.5 7.5L14 15" stroke="#a7f3d0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="nav-label">
+        <div class="luaak-wordmark text-sm leading-none">LUAAK</div>
+        <div class="luaak-tagline mt-1" style="font-size:8px;letter-spacing:0.12em;">E-COMMERCE <span>•</span> SUITE</div>
+      </div>
     </div>
-    <div class="nav-label">
-      <div class="luaak-wordmark text-sm leading-none">LUAAK</div>
-      <div class="luaak-tagline mt-1" style="font-size:8px;letter-spacing:0.12em;">E-COMMERCE <span>•</span> ANALYSIS</div>
-    </div>
+    <button type="button" onclick="toggleNavPin()" title="${navPinned ? 'Collapse Sidebar' : 'Pin Sidebar Open'}" class="nav-label w-6 h-6 rounded-lg text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 flex items-center justify-center shrink-0 transition-colors">${navPinned ? '◀' : '📌'}</button>
   </div>`;
 
   const visibleTabs = TABS.filter(t => canAccessTab(t));
-  const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(t)}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-lg transition-all ${t === tab ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900 border border-transparent'}"><span class="w-6 text-center text-sm leading-none shrink-0">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(t)}</span></button>`).join('');
+  const navSig = `${tab}|${navPinned ? 1 : 0}|${userPermissions.role}|${userPermissions.email}|${visibleTabs.join(',')}|${canAccessTab('Setting')}`;
+  if (navSig !== lastNavSig) {
+    lastNavSig = navSig;
+    const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(t)}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl transition-all duration-150 active:scale-[0.98] ${t === tab ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? 'text-emerald-400' : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(t)}</span></button>`).join('');
 
-  const roleFooter = `<div class="px-2 py-1.5 text-[10px] text-slate-400 nav-label truncate">${esc(userPermissions.role || 'User')}${userPermissions.email ? ' · ' + esc(userPermissions.email) : ''}</div>`;
-  const settingsBtn = canAccessTab('Setting')
-    ? `<button onclick="go('Setting')" title="Settings" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-lg transition-all ${tab === 'Setting' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900 border border-transparent'}"><span class="w-6 text-center text-sm leading-none shrink-0">⚙️</span><span class="nav-label">Settings</span></button>`
-    : '';
-  const bottomNav = `<div class="pt-3 mt-3 border-t border-slate-800/80 space-y-1">${settingsBtn}${roleFooter}</div>`;
-  $('nav').innerHTML = `<div class="space-y-1">${topNav}</div>${bottomNav}`;
+    const roleFooter = `<div class="px-2 py-1.5 text-[10px] text-slate-400 nav-label truncate">${esc(userPermissions.role || 'User')}${userPermissions.email ? ' · ' + esc(userPermissions.email) : ''}</div>`;
+    const settingsBtn = canAccessTab('Setting')
+      ? `<button onclick="go('Setting')" title="Settings" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl transition-all duration-150 ${tab === 'Setting' ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0">${TAB_ICONS.Setting}</span><span class="nav-label">Settings</span></button>`
+      : '';
+    const bottomNav = `<div class="pt-3 mt-3 border-t border-slate-800/80 space-y-1">${settingsBtn}${roleFooter}</div>`;
+    $('nav').innerHTML = `<div class="space-y-1">${topNav}</div>${bottomNav}`;
+  }
 
   if (!userPermissions || !userPermissions.authorized) {
     $('title').textContent = 'Access Denied';
@@ -6383,12 +7376,37 @@ function render(fromFit) {
   }
 
   $('title').textContent = tab;
+  if ($('headerTabIcon')) $('headerTabIcon').innerHTML = TAB_ICONS[tab] || TAB_ICONS.Dashboard;
 
+  const activeEl = document.activeElement;
+  const focusId = activeEl && (activeEl.id === 'dashProductSearchInput' || activeEl.id === 'recoSearchInput') ? activeEl.id : '';
+  const selStart = focusId && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
+  const selEnd = focusId && typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null;
+
+  const isTabSwitch = lastRenderedTab !== tab;
   const oldC = document.querySelector('#view .table-container');
-  const keepScroll = oldC && lastRenderedTab === tab;
+  const keepScroll = oldC && !isTabSwitch;
   const savedLeft = keepScroll ? oldC.scrollLeft : 0;
 
-  $('view').innerHTML = V[tab] ? V[tab]() : '';
+  const viewEl = $('view');
+  if (isTabSwitch && !fromFit) {
+    viewEl.classList.remove('view-animate');
+    void viewEl.offsetWidth;
+    viewEl.classList.add('view-animate');
+  } else if (fromFit) {
+    viewEl.classList.remove('view-animate');
+  }
+  viewEl.innerHTML = V[tab] ? V[tab]() : '';
+
+  if (focusId) {
+    const restored = $(focusId);
+    if (restored) {
+      restored.focus();
+      if (selStart !== null && restored.setSelectionRange) {
+        try { restored.setSelectionRange(selStart, selEnd); } catch (e) {}
+      }
+    }
+  }
 
   const newC = document.querySelector('#view .table-container');
   if (newC) {
