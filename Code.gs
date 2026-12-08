@@ -1328,7 +1328,9 @@ function syncPaymentSheetChunk(channel, excelSheetName, rawData2D, isFirstChunk)
     }
 
     // Preserve exact same-to-same formatting as Excel (@ text format before setValues)
-    const added = appendRawRowsToTargetSheet_(sh, rawData2D, isFirstChunk, true);
+    // Keep real numeric formatting for Flipkart Import Engine Consolidated_Data / Review_Queue
+    const preserveFmt = !(channel === 'Flipkart' && (baseName === 'Consolidated_Data' || baseName === 'Review_Queue'));
+    const added = appendRawRowsToTargetSheet_(sh, rawData2D, isFirstChunk, preserveFmt);
     if (isFirstChunk && sh.getLastRow() >= 1 && sh.getFrozenRows() !== 1) {
       try {
         sh.getRange(1, 1, 1, sh.getLastColumn()).setFontWeight('bold');

@@ -1774,6 +1774,10 @@ function clearPaymentChannelData(ch) {
   }
   if (!confirm(`Remove all ${count} payment rows for "${ch}"?`)) return;
   S.Payments = (S.Payments || []).filter(p => !p || String(p.channel || 'Manual') !== ch);
+  if (ch === 'Flipkart') {
+    lastFlipkartReviewRows = [];
+    try { localStorage.removeItem('luaak_fk_review_queue'); } catch (e) {}
+  }
   paymentSheetFilter = 'ALL';
   filterState['Payment received'] = {};
   pageState['Payment received'] = 1;
@@ -2075,6 +2079,7 @@ const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxlbmnFtyLL
 let gasApiUrl = DEFAULT_GAS_API_URL;
 let gasApiStatus = '';
 let hasServerEnvGasUrl = false;
+let hasServerSupabase = false;
 let sheetMsgLock = false;
 
 function loadGasApiUrl() {
@@ -2087,7 +2092,7 @@ function loadGasApiUrl() {
 }
 
 function isBackendConnected() {
-  return !!(hasGAS || hasServerEnvGasUrl || gasApiUrl);
+  return !!(hasGAS || hasServerSupabase || hasServerEnvGasUrl || gasApiUrl);
 }
 
 const PUBLIC_AUTH_FNS = new Set(['ping', 'getAuthStatus', 'authenticateUser', 'requestEmailOtp', 'verifyEmailOtpLogin', 'resetPasswordWithOtp']);
@@ -2115,8 +2120,8 @@ function callServer(fn, args, onSuccess, onError) {
     return;
   }
   const hasHttpOrigin = location.protocol.startsWith('http');
-  if (!hasServerEnvGasUrl && !gasApiUrl) {
-    if (onError) onError(new Error('Apps Script Web App URL not connected'));
+  if (!hasServerSupabase && !hasServerEnvGasUrl && !gasApiUrl) {
+    if (onError) onError(new Error('Backend not connected (configure Supabase or Apps Script URL)'));
     return;
   }
   const postTo = (url, bodyObj) => fetch(url, {
@@ -2821,9 +2826,13 @@ function init() {
     fetch('/api/config')
       .then(r => r.ok ? r.json() : null)
       .then(cfg => {
+        if (cfg && cfg.hasSupabase) {
+          hasServerSupabase = true;
+          gasApiStatus = 'Connected via Supabase + Render ✓';
+        }
         if (cfg && cfg.hasEnvGasUrl) {
           hasServerEnvGasUrl = true;
-          gasApiStatus = 'Connected via Render GAS_WEBAPP_URL ✓';
+          if (!hasServerSupabase) gasApiStatus = 'Connected via Render GAS_WEBAPP_URL ✓';
         }
       })
       .catch(() => {})
@@ -3446,7 +3455,16 @@ function selectChannel(ch) {
   $('selectedChannelText').classList.add('text-slate-900');
   $('channelDropdown').classList.remove('show');
   updateUploadSyncBadge();
+  if (currentWorkbook) renderSheetSelector(currentWorkbook);
 }
+
+const FK_IGNORED_SHEETS = new Set([
+  'TCS_RECOVERY',
+  'TDS',
+  'GST_DETAILS',
+  'REPORT HELP',
+  'SUMMARY OF REPORT'
+]);
 
 function toggleAllWorkbookSheets(checked) {
   const boxes = document.querySelectorAll('#sheetCheckboxList input[type="checkbox"]');
@@ -3459,6 +3477,7 @@ function renderSheetSelector(workbook) {
   const listEl = $('sheetCheckboxList');
   const titleEl = $('sheetSelectorTitle');
   const isRawMultiSheet = (tab === 'Bank VS Payment Advice' && isSecondaryUploadMode) || (tab === 'Payment received');
+  const isFkPay = (tab === 'Payment received' && selectedChannel === 'Flipkart');
 
   if (!names.length || (!isRawMultiSheet && names.length <= 1)) {
     box.classList.add('hidden');
@@ -3466,13 +3485,21 @@ function renderSheetSelector(workbook) {
     return;
   }
 
-  titleEl.textContent = `Detected ${names.length} Worksheet${names.length > 1 ? 's' : ''} — Select Sheets to Import:`;
-  listEl.innerHTML = names.map((sn, idx) => `
-    <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer text-[11px] font-semibold hover:bg-emerald-50 dark:hover:bg-slate-800">
-      <input type="checkbox" class="workbook-sheet-chk accent-emerald-600" value="${escAttr(sn)}" checked>
+  let ignoredCount = 0;
+  listEl.innerHTML = names.map((sn, idx) => {
+    const isIgnored = isFkPay && FK_IGNORED_SHEETS.has(String(sn || '').trim().toUpperCase());
+    if (isIgnored) ignoredCount++;
+    return `
+    <label class="flex items-center gap-1.5 px-2 py-1 rounded ${isIgnored ? 'bg-slate-100 dark:bg-slate-900/50 opacity-65' : 'bg-white dark:bg-slate-900'} border border-slate-200 dark:border-slate-700 cursor-pointer text-[11px] font-semibold hover:bg-emerald-50 dark:hover:bg-slate-800">
+      <input type="checkbox" class="workbook-sheet-chk accent-emerald-600" value="${escAttr(sn)}" ${isIgnored ? '' : 'checked'}>
       <span class="truncate" title="${escAttr(sn)}">${idx + 1}. ${esc(sn)}</span>
-    </label>
-  `).join('');
+      ${isIgnored ? '<span class="ml-auto shrink-0 text-[9px] px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Ignored</span>' : ''}
+    </label>`;
+  }).join('');
+
+  titleEl.textContent = isFkPay
+    ? `Flipkart Sheets: ${names.length - ignoredCount} Valid selected, ${ignoredCount} Ignored (TCS/TDS/GST/Help/Summary)`
+    : `Detected ${names.length} Worksheet${names.length > 1 ? 's' : ''} — Select Sheets to Import:`;
   box.classList.remove('hidden');
 }
 
@@ -3806,6 +3833,602 @@ function sheetToRaw2D_(ws, preserveExact) {
   return fillTopMergedCells_(ws, rows, 15);
 }
 
+// ============================================================
+// FLIPKART PAYMENT IMPORT ENGINE (FLIPKART-ONLY)
+// ============================================================
+const FK_KNOWN_SHEETS = {
+  'ORDERS': 'ORDER_SETTLEMENT',
+  'MP FEE REBATE': 'MP_FEE_REBATE',
+  'NON_ORDER_SPF': 'NON_ORDER_SPF',
+  'STORAGE_RECALL': 'STORAGE_RECALL',
+  'VALUE ADDED SERVICES': 'SERVICE_FEE',
+  'SUPPORT SERVICES SERVICES': 'SERVICE_FEE',
+  'SUPPORT SERVICES': 'SERVICE_FEE',
+  'FINES': 'FINES_PENALTY',
+  'GOOGLE ADS SERVICES': 'SERVICE_FEE',
+  'REVIEW ACCELERATOR SERVICES': 'SERVICE_FEE',
+  'INSIGHT SUBSCRIPTION SERVICES': 'SERVICE_FEE',
+  'ADS': 'ADS_WALLET'
+};
+
+const FK_CONSOLIDATED_HEADERS = [
+  'TXN_CATEGORY',
+  'NEFT_ID', 'NEFT_TYPE', 'PAYMENT_DATE', 'ORDER_ID', 'ITEM_OR_REF_ID',
+  'SECONDARY_REF_ID', 'SKU', 'FSN', 'ORDER_DATE', 'DISPATCH_DATE',
+  'FULFILMENT_TYPE', 'RETURN_TYPE', 'RETURN_STATUS', 'INVOICE_ID', 'INVOICE_DATE',
+  'BANK_SETTLEMENT_AMT', 'SALE_AMOUNT', 'TOTAL_OFFER_AMT', 'MY_SHARE_OFFER',
+  'CUSTOMER_ADDONS_AMT', 'TOTAL_MP_FEE', 'COMMISSION_FEE', 'FIXED_FEE',
+  'COLLECTION_FEE', 'PICK_PACK_FEE', 'SHIPPING_FEE', 'REVERSE_SHIPPING_FEE',
+  'OTHER_MP_FEES', 'OFFER_ADJUSTMENTS', 'PROTECTION_FUND', 'REFUND_AMT',
+  'TCS_AMT', 'TDS_AMT', 'GST_ON_MP_FEES', 'TOTAL_TAXES', 'IMPORT_TIMESTAMP'
+];
+
+const FK_NUMERIC_FIELDS = new Set([
+  'BANK_SETTLEMENT_AMT', 'SALE_AMOUNT', 'TOTAL_OFFER_AMT', 'MY_SHARE_OFFER',
+  'CUSTOMER_ADDONS_AMT', 'TOTAL_MP_FEE', 'COMMISSION_FEE', 'FIXED_FEE',
+  'COLLECTION_FEE', 'PICK_PACK_FEE', 'SHIPPING_FEE', 'REVERSE_SHIPPING_FEE',
+  'OTHER_MP_FEES', 'OFFER_ADJUSTMENTS', 'PROTECTION_FUND', 'REFUND_AMT',
+  'TCS_AMT', 'TDS_AMT', 'GST_ON_MP_FEES', 'TOTAL_TAXES'
+]);
+
+const FK_REVIEW_HEADERS = [
+  'TIMESTAMP', 'SOURCE_FILE', 'SHEET_NAME', 'ISSUE_TYPE',
+  'DETECTED_SIGNATURE', 'SAMPLE_VALUE', 'STATUS'
+];
+
+const FK_DEFAULT_MAPPING_RULES = [
+  ['Payment Details > NEFT ID', 'NEFT_ID'],
+  ['Payment Details > Neft Type', 'NEFT_TYPE'],
+  ['Payment Details > Payment Date', 'PAYMENT_DATE'],
+  ['Payment Details > Bank Settlement Value (Rs.)', 'BANK_SETTLEMENT_AMT'],
+  ['Payment Details > Settlement Value(Rs.)', 'BANK_SETTLEMENT_AMT'],
+  ['Payment Details > Settlement Value (Rs.)', 'BANK_SETTLEMENT_AMT'],
+  ['Payment Details > Input GST + TCS Credits (Rs.)', 'IGNORE'],
+  ['Payment Details > Income Tax Credits (Rs.)', 'IGNORE'],
+  ['Transaction Summary > Order ID', 'ORDER_ID'],
+  ['Transaction Summary > Order item ID', 'ITEM_OR_REF_ID'],
+  ['Transaction Summary > Sale Amount (Rs.)', 'SALE_AMOUNT'],
+  ['Transaction Summary > Total Offer Amount (Rs.)', 'TOTAL_OFFER_AMT'],
+  ['Transaction Summary > My share (Rs.)', 'MY_SHARE_OFFER'],
+  ['Transaction Summary > Customer Add-ons Amount (Rs.)', 'CUSTOMER_ADDONS_AMT'],
+  ['Transaction Summary > Marketplace Fee (Rs.)', 'TOTAL_MP_FEE'],
+  ['Transaction Summary > Taxes (Rs.)', 'TOTAL_TAXES'],
+  ['Transaction Summary > Offer Adjustments (Rs.)', 'OFFER_ADJUSTMENTS'],
+  ['Transaction Summary > Protection Fund (Rs.)', 'PROTECTION_FUND'],
+  ['Transaction Summary > Refund (Rs.)', 'REFUND_AMT'],
+  ['Marketplace Fees > Commission (Rs.)', 'COMMISSION_FEE'],
+  ['Marketplace Fees > Fixed Fee (Rs.)', 'FIXED_FEE'],
+  ['Marketplace Fees > Collection Fee (Rs.)', 'COLLECTION_FEE'],
+  ['Marketplace Fees > Pick And Pack Fee (Rs.)', 'PICK_PACK_FEE'],
+  ['Marketplace Fees > Shipping Fee (Rs.)', 'SHIPPING_FEE'],
+  ['Marketplace Fees > Reverse Shipping Fee (Rs.)', 'REVERSE_SHIPPING_FEE'],
+  ['Marketplace Fees > No Cost Emi Fee Reimbursement(Rs.)', 'OTHER_MP_FEES', 'noCostEmiFeeReimbursement'],
+  ['Marketplace Fees > Installation Fee (Rs.)', 'OTHER_MP_FEES', 'installationFee'],
+  ['Marketplace Fees > Tech Visit Fee (Rs.)', 'OTHER_MP_FEES', 'techVisitFee'],
+  ['Marketplace Fees > Uninstallation & Packaging Fee (Rs.)', 'OTHER_MP_FEES', 'uninstallationPackagingFee'],
+  ['Marketplace Fees > Customer Add-ons Amount Recovery (Rs.)', 'OTHER_MP_FEES', 'customerAddonsRecovery'],
+  ['Marketplace Fees > Franchise Fee (Rs.)', 'OTHER_MP_FEES', 'franchiseFee'],
+  ['Marketplace Fees > Shopsy Marketing Fee (Rs.)', 'OTHER_MP_FEES', 'shopsyMarketingFee'],
+  ['Marketplace Fees > Product Cancellation Fee (Rs.)', 'OTHER_MP_FEES', 'productCancellation'],
+  ['Taxes > TCS (Rs.)', 'TCS_AMT'],
+  ['Taxes > TDS (Rs.)', 'TDS_AMT'],
+  ['Taxes > GST on MP Fees (Rs.)', 'GST_ON_MP_FEES'],
+  ['Order Details > Order Date', 'ORDER_DATE'],
+  ['Order Details > Dispatch Date', 'DISPATCH_DATE'],
+  ['Order Details > Fulfilment Type', 'FULFILMENT_TYPE'],
+  ['Order Details > Seller SKU', 'SKU'],
+  ['Order Details > Return Type', 'RETURN_TYPE'],
+  ['Order Details > Item Return Status', 'RETURN_STATUS'],
+  ['Buyer Invoice Details > Invoice ID', 'INVOICE_ID'],
+  ['Buyer Invoice Details > Invoice Date', 'INVOICE_DATE'],
+  ['Transaction Summary > Service Order ID', 'ITEM_OR_REF_ID'],
+  ['Transaction Summary > Service Name', 'FULFILMENT_TYPE'],
+  ['Transaction Summary > Purchase Date', 'ORDER_DATE'],
+  ['Transaction Summary > Total Amount (Rs.)', 'TOTAL_MP_FEE'],
+  ['Break-up of Total Amount (Rs.) > Service Amount (Rs.)', 'OTHER_MP_FEES'],
+  ['Break-up of Total Amount (Rs.) > GST on Service Amount (Rs.)', 'GST_ON_MP_FEES'],
+  ['Transaction Summary > Transaction ID', 'ITEM_OR_REF_ID'],
+  ['Transaction Summary > Transaction Name', 'FULFILMENT_TYPE'],
+  ['Transaction Summary > Transaction Date', 'ORDER_DATE'],
+  ['Break-up of Total Amount (Rs.) > Amount (Rs.)', 'OTHER_MP_FEES'],
+  ['Break-up of Total Amount (Rs.) > GST on Amount (Rs.)', 'GST_ON_MP_FEES'],
+  ['Transaction Summary > Type', 'FULFILMENT_TYPE'],
+  ['Transaction Summary > Campaign / Transaction ID', 'ITEM_OR_REF_ID'],
+  ['Transaction Summary > Wallet Redeem (Rs.)', 'OTHER_MP_FEES'],
+  ['Transaction Summary > Wallet Redeem Reversal (Rs.)', 'OTHER_MP_FEES'],
+  ['Transaction Summary > Wallet Topup (Rs.)', 'OTHER_MP_FEES'],
+  ['Transaction Summary > Wallet Refund (Rs.)', 'OTHER_MP_FEES'],
+  ['Transaction Summary > GST on Ads Fees (Rs.)', 'GST_ON_MP_FEES'],
+  ['Claim Details > Claim ID', 'ITEM_OR_REF_ID'],
+  ['Claim Details > Protection Reason', 'RETURN_TYPE'],
+  ['Product Details > Seller SKU', 'SKU'],
+  ['Product Details > FSN', 'FSN'],
+  ['Product Details > Selling Price (Rs.)', 'PROTECTION_FUND'],
+  ['Transaction Summary > Listing ID', 'ITEM_OR_REF_ID'],
+  ['Transaction Summary > Recall ID', 'SECONDARY_REF_ID'],
+  ['Transaction Summary > FSN', 'FSN'],
+  ['Transaction Summary > MarketPlaceFees(Rs.)', 'OTHER_MP_FEES'],
+  ['Transaction Summary > GST on Storage & Recall Fees(Rs.)', 'GST_ON_MP_FEES'],
+  ['Order Details > SKU', 'SKU'],
+  ['Order Details > Order ID', 'ORDER_ID'],
+  ['Order Details > Order item ID', 'ITEM_OR_REF_ID'],
+  ['Order Details > Order Date', 'ORDER_DATE']
+];
+
+const FK_LUAAK_TO_CANONICAL = {
+  neftRef: 'NEFT_ID',
+  orderType: 'NEFT_TYPE',
+  paymentDate: 'PAYMENT_DATE',
+  sellerOrderId: 'ORDER_ID',
+  orderLineId: 'ITEM_OR_REF_ID',
+  returnType: 'RETURN_TYPE',
+  invoiceAmount: 'SALE_AMOUNT',
+  refund: 'REFUND_AMT',
+  totalOfferAmount: 'TOTAL_OFFER_AMT',
+  myShare: 'MY_SHARE_OFFER',
+  customerAddOns: 'CUSTOMER_ADDONS_AMT',
+  commission: 'COMMISSION_FEE',
+  shippingFee: 'SHIPPING_FEE',
+  pickAndPackFee: 'PICK_PACK_FEE',
+  fixedFee: 'FIXED_FEE',
+  collectionFee: 'COLLECTION_FEE',
+  reverseShippingFee: 'REVERSE_SHIPPING_FEE',
+  tcs: 'TCS_AMT',
+  tds: 'TDS_AMT',
+  gstOnMpFees: 'GST_ON_MP_FEES',
+  settledAmount: 'BANK_SETTLEMENT_AMT'
+};
+
+let lastFlipkartReviewRows = [];
+
+function fkCleanHeaderText_(val) {
+  if (val === null || val === undefined) return '';
+  let s = String(val).replace(/[\r\n]+/g, ' ');
+  const eqIdx = s.indexOf('=');
+  if (eqIdx > -1) s = s.substring(0, eqIdx);
+  const brIdx = s.indexOf('[');
+  if (brIdx > -1) s = s.substring(0, brIdx);
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function fkParseCleanNumber_(v) {
+  if (typeof v === 'number') return isNaN(v) || !isFinite(v) ? 0 : v;
+  if (v === null || v === undefined || v === '') return 0;
+  const raw = String(v).trim();
+  const upper = raw.toUpperCase();
+  if (!raw || upper === 'NA' || upper === 'N/A' || upper === 'NOT AVAILABLE' || raw === '-' || raw.startsWith('#')) return 0;
+  const cleaned = raw.replace(/,/g, '').replace(/[^0-9.-]/g, '');
+  const n = parseFloat(cleaned);
+  return isNaN(n) || !isFinite(n) ? 0 : n;
+}
+
+function fkCleanCellString_(v) {
+  if (v === null || v === undefined) return '';
+  if (v instanceof Date) {
+    const p2 = n => String(n).padStart(2, '0');
+    return `${v.getFullYear()}-${p2(v.getMonth() + 1)}-${p2(v.getDate())}`;
+  }
+  const s = String(v).trim();
+  const upper = s.toUpperCase();
+  if (
+    upper === 'NA' || upper === 'N/A' || upper === 'NOT AVAILABLE' || s === '-' ||
+    /^#(N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!)$/i.test(s)
+  ) return '';
+  return s;
+}
+
+function fkDetectDataStartRowIndex_(values, cleanSheetName) {
+  const row0Upper = (values[0] || []).map(c => String(c || '').trim().toUpperCase());
+  if (row0Upper.includes('TXN_CATEGORY') || row0Upper.includes('NEFT_ID')) {
+    return { dataStartIdx: 1, isFlatConsolidated: true };
+  }
+  for (let r = 1; r < Math.min(6, values.length); r++) {
+    const firstCell = String((values[r] && values[r][0]) || '').trim().toUpperCase();
+    if (firstCell.startsWith('NFT-') || firstCell.startsWith('UTR')) {
+      return { dataStartIdx: r, isFlatConsolidated: false };
+    }
+  }
+  if (cleanSheetName === 'ORDERS' || cleanSheetName === 'MP FEE REBATE') {
+    return { dataStartIdx: 3, isFlatConsolidated: false };
+  }
+  return { dataStartIdx: 2, isFlatConsolidated: false };
+}
+
+function fkBuildHeaderDict_() {
+  const dict = new Map();
+  FK_DEFAULT_MAPPING_RULES.forEach(rule => {
+    const sig = String(rule[0] || '').trim().toUpperCase();
+    const canon = String(rule[1] || '').trim().toUpperCase();
+    const subKey = rule[2] || '';
+    if (sig) dict.set(sig, { canon, subKey });
+  });
+  return dict;
+}
+
+function fkResolveCustomMapping_(fullSig, leafText, sheetName) {
+  const fkMap = (customHeaderMappings.Flipkart && customHeaderMappings.Flipkart['Payment received']) || {};
+  const allMap = (customHeaderMappings.ALL && customHeaderMappings.ALL['Payment received']) || {};
+  const normSig = normalizeHeader(fullSig);
+  const normLeaf = normalizeHeader(leafText);
+  if (!normSig && !normLeaf) return null;
+
+  const keys = Object.keys(fkMap).filter(k => k !== '__sheets');
+  for (let pass = 0; pass < 2; pass++) {
+    for (const k of keys) {
+      const kws = Array.isArray(fkMap[k]) ? fkMap[k] : (Array.isArray(allMap[k]) ? allMap[k] : []);
+      for (const kw of kws) {
+        const nk = normalizeHeader(kw);
+        if (!nk) continue;
+        const matched = pass === 0 ? (normSig === nk || normLeaf === nk) : (normSig.indexOf(nk) !== -1);
+        if (matched) {
+          return {
+            canon: FK_LUAAK_TO_CANONICAL[k] || ('CUSTOM_' + k),
+            subKey: k
+          };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function fkBuildColumnMappings_(values, dataStartIdx, lastCol, sheetName, fileName, mapDict, reviewRows, nowStampStr, isFlatConsolidated) {
+  const colSpecs = new Array(lastCol).fill(null);
+
+  if (isFlatConsolidated) {
+    const canonSet = new Set(FK_CONSOLIDATED_HEADERS);
+    for (let c = 0; c < lastCol; c++) {
+      const h = String((values[0] && values[0][c]) || '').trim().toUpperCase();
+      if (canonSet.has(h)) colSpecs[c] = { canon: h, subKey: '' };
+      else colSpecs[c] = { canon: 'SKIP', subKey: '' };
+    }
+    return colSpecs;
+  }
+
+  let currentGroup = '';
+  for (let c = 0; c < lastCol; c++) {
+    let isBlankCol = true;
+    for (let r = 0; r < values.length; r++) {
+      const cell = values[r] ? values[r][c] : '';
+      if (cell !== '' && cell !== null && cell !== undefined && String(cell).trim() !== '') {
+        isBlankCol = false;
+        break;
+      }
+    }
+
+    const r1 = fkCleanHeaderText_(values[0] ? values[0][c] : '');
+    const r2 = fkCleanHeaderText_(values[1] ? values[1][c] : '');
+    const r3 = dataStartIdx > 2 ? fkCleanHeaderText_(values[2] ? values[2][c] : '') : '';
+
+    if (isBlankCol || (!r2 && !r3)) {
+      currentGroup = '';
+      colSpecs[c] = { canon: 'SKIP', subKey: '' };
+      continue;
+    }
+    if (r1) currentGroup = r1;
+
+    const parts = [];
+    if (currentGroup) parts.push(currentGroup);
+    if (r2) parts.push(r2);
+    if (r3 && r3.toUpperCase() !== r2.toUpperCase()) parts.push(r3);
+    const fullSig = parts.join(' > ');
+    const mapKey = fullSig.toUpperCase();
+
+    if (mapDict.has(mapKey)) {
+      colSpecs[c] = mapDict.get(mapKey);
+    } else {
+      const leaf = r3 || r2 || r1;
+      const customHit = fkResolveCustomMapping_(fullSig, leaf, sheetName);
+      if (customHit) {
+        colSpecs[c] = customHit;
+      } else {
+        colSpecs[c] = { canon: 'UNMAPPED', subKey: '' };
+        const sampleVal = values[dataStartIdx] ? String(values[dataStartIdx][c] ?? '') : '';
+        reviewRows.push([
+          nowStampStr, fileName, sheetName, 'UNKNOWN_HEADER',
+          fullSig, sampleVal, 'PENDING_REVIEW'
+        ]);
+        mapDict.set(mapKey, { canon: 'UNMAPPED', subKey: '' });
+      }
+    }
+  }
+  return colSpecs;
+}
+
+function fkAlignAndGroupByNeft_(records, destColMap) {
+  const neftIdx = destColMap['NEFT_ID'];
+  const typeIdx = destColMap['NEFT_TYPE'];
+  const dateIdx = destColMap['PAYMENT_DATE'];
+  const catIdx = destColMap['TXN_CATEGORY'];
+  const groups = new Map();
+  const unassigned = [];
+
+  records.forEach(rec => {
+    const outRow = rec.outRow;
+    const neftId = String(outRow[neftIdx] || '').trim();
+    if (!neftId) {
+      unassigned.push(rec);
+      return;
+    }
+    if (!groups.has(neftId)) {
+      groups.set(neftId, { neftType: '', paymentDate: '', orderRecs: [], otherRecs: [] });
+    }
+    const g = groups.get(neftId);
+    const isOrder = outRow[catIdx] === 'ORDER_SETTLEMENT';
+    const rowType = String(outRow[typeIdx] || '').trim();
+    const rowDate = String(outRow[dateIdx] || '').trim();
+    if (rowType && (!g.neftType || isOrder)) g.neftType = rowType;
+    if (rowDate && (!g.paymentDate || isOrder)) g.paymentDate = rowDate;
+    if (isOrder) g.orderRecs.push(rec);
+    else g.otherRecs.push(rec);
+  });
+
+  const aligned = [];
+  groups.forEach(g => {
+    const combined = g.orderRecs.concat(g.otherRecs);
+    combined.forEach(rec => {
+      if (!rec.outRow[typeIdx] && g.neftType) {
+        rec.outRow[typeIdx] = g.neftType;
+        rec.item.orderType = g.neftType;
+      }
+      if (!rec.outRow[dateIdx] && g.paymentDate) {
+        rec.outRow[dateIdx] = g.paymentDate;
+        rec.item.paymentDate = g.paymentDate;
+      }
+      aligned.push(rec);
+    });
+  });
+
+  return { aligned: aligned.concat(unassigned), groupCount: groups.size };
+}
+
+function fkRecordToLuaakPayment_(outRow, destColMap, extraFields, sheetName, cleanSheetName, sheetCategory, rawKeys) {
+  const getS = k => String(outRow[destColMap[k]] ?? '').trim();
+  const getN = k => Number(outRow[destColMap[k]]) || 0;
+  const isOrderRow = (sheetCategory === 'ORDER_SETTLEMENT' || sheetCategory === 'MP_FEE_REBATE');
+  const itemOrRef = getS('ITEM_OR_REF_ID');
+  const secondaryRef = getS('SECONDARY_REF_ID');
+  const fulfilment = getS('FULFILMENT_TYPE');
+  const sku = getS('SKU');
+
+  const settledVal = getN('BANK_SETTLEMENT_AMT');
+  const totalMpFeeVal = getN('TOTAL_MP_FEE');
+  const otherMpFeeVal = getN('OTHER_MP_FEES');
+  const poolAmt = settledVal || totalMpFeeVal || otherMpFeeVal;
+
+  const isAdsSheet = (sheetCategory === 'ADS_WALLET' || cleanSheetName === 'GOOGLE ADS SERVICES');
+  const isFineSheet = (sheetCategory === 'FINES_PENALTY');
+  const isRaSheet = (cleanSheetName === 'REVIEW ACCELERATOR SERVICES');
+
+  let nodNote = '';
+  if (!isOrderRow) {
+    nodNote = [sheetCategory, fulfilment, itemOrRef, secondaryRef, sku].filter(Boolean).join(' | ');
+  } else if (fulfilment || getS('RETURN_STATUS')) {
+    nodNote = [fulfilment, getS('RETURN_STATUS')].filter(Boolean).join(' | ');
+  }
+
+  const item = {
+    channel: 'Flipkart',
+    _fkEngine: true,
+    _txnCategory: sheetCategory,
+    _sheetName: sheetName,
+    _itemOrRefId: itemOrRef,
+    _secondaryRefId: secondaryRef,
+    _sku: sku,
+    _fsn: getS('FSN'),
+    _orderDate: getS('ORDER_DATE'),
+    _dispatchDate: getS('DISPATCH_DATE'),
+    _invoiceId: getS('INVOICE_ID'),
+    _invoiceDate: getS('INVOICE_DATE'),
+    _totalMpFee: totalMpFeeVal,
+    _otherMpFees: otherMpFeeVal,
+    _offerAdjustments: getN('OFFER_ADJUSTMENTS'),
+    _protectionFund: getN('PROTECTION_FUND'),
+    _totalTaxes: getN('TOTAL_TAXES'),
+    neftRef: getS('NEFT_ID'),
+    cPaymentNo: '',
+    paymentDate: getS('PAYMENT_DATE'),
+    orderLineId: (isOrderRow || getS('ORDER_ID')) ? itemOrRef : '',
+    sellerOrderId: getS('ORDER_ID'),
+    orderType: getS('NEFT_TYPE'),
+    returnType: getS('RETURN_TYPE'),
+    invoiceAmount: getN('SALE_AMOUNT'),
+    refund: getN('REFUND_AMT'),
+    totalOfferAmount: getN('TOTAL_OFFER_AMT'),
+    myShare: getN('MY_SHARE_OFFER'),
+    customerAddOns: getN('CUSTOMER_ADDONS_AMT'),
+    commission: getN('COMMISSION_FEE'),
+    shippingFee: getN('SHIPPING_FEE'),
+    pickAndPackFee: getN('PICK_PACK_FEE'),
+    fixedFee: getN('FIXED_FEE'),
+    paymentGatewayFee: 0,
+    logisticsCommission: 0,
+    nodComment: nodNote,
+    collectionFee: getN('COLLECTION_FEE'),
+    reverseShippingFee: getN('REVERSE_SHIPPING_FEE'),
+    noCostEmiFeeReimbursement: extraFields.noCostEmiFeeReimbursement || 0,
+    installationFee: extraFields.installationFee || 0,
+    techVisitFee: extraFields.techVisitFee || 0,
+    uninstallationPackagingFee: extraFields.uninstallationPackagingFee || 0,
+    customerAddonsRecovery: extraFields.customerAddonsRecovery || 0,
+    franchiseFee: extraFields.franchiseFee || 0,
+    shopsyMarketingFee: extraFields.shopsyMarketingFee || 0,
+    productCancellation: extraFields.productCancellation || 0,
+    tcs: getN('TCS_AMT'),
+    tds: getN('TDS_AMT'),
+    gstOnMpFees: getN('GST_ON_MP_FEES'),
+    ads: isAdsSheet ? poolAmt : 0,
+    fines: isFineSheet ? poolAmt : 0,
+    reviewAccelerator: isRaSheet ? poolAmt : 0,
+    settledAmount: settledVal
+  };
+
+  Object.keys(extraFields).forEach(k => {
+    if (k.startsWith('custom_')) item[k] = extraFields[k];
+  });
+  if (rawKeys && rawKeys.length) item._rawKeys = rawKeys;
+  return item;
+}
+
+function processFlipkartPaymentWorkbook_(workbook, sheetsToRead) {
+  const fileEl = $('excelFileInput');
+  const fileName = (fileEl && fileEl.files && fileEl.files[0] && fileEl.files[0].name) || 'Flipkart_Settlement.xlsx';
+  const nowDate = new Date();
+  const p2 = n => String(n).padStart(2, '0');
+  const nowStampStr = `${nowDate.getFullYear()}-${p2(nowDate.getMonth() + 1)}-${p2(nowDate.getDate())} ${p2(nowDate.getHours())}:${p2(nowDate.getMinutes())}:${p2(nowDate.getSeconds())}`;
+
+  const destColMap = {};
+  FK_CONSOLIDATED_HEADERS.forEach((h, idx) => { destColMap[h] = idx; });
+  const mapDict = fkBuildHeaderDict_();
+
+  const rawRecords = [];
+  const reviewRows = [];
+  const processedSheets = [];
+  const ignoredSheets = [];
+  const categoryCounts = {};
+
+  sheetsToRead.forEach(rawSheetName => {
+    const cleanSheetName = String(rawSheetName || '').trim().toUpperCase();
+    if (FK_IGNORED_SHEETS.has(cleanSheetName)) {
+      ignoredSheets.push(rawSheetName);
+      return;
+    }
+
+    const ws = workbook.Sheets[rawSheetName];
+    if (!ws) return;
+    const values = sheetToRaw2D_(ws, true);
+    if (!values || values.length < 2) return;
+
+    let sheetCategory = FK_KNOWN_SHEETS[cleanSheetName];
+    if (!sheetCategory) {
+      sheetCategory = 'UNKNOWN_SHEET';
+      reviewRows.push([
+        nowStampStr, fileName, rawSheetName, 'UNKNOWN_SHEET',
+        rawSheetName, 'New sheet detected - verify category', 'PENDING_REVIEW'
+      ]);
+    }
+
+    const det = fkDetectDataStartRowIndex_(values, cleanSheetName);
+    const dataStartIdx = det.dataStartIdx;
+    if (dataStartIdx === -1 || dataStartIdx >= values.length) return;
+
+    let lastCol = 0;
+    for (let r = 0; r < Math.min(values.length, dataStartIdx + 5); r++) {
+      if (values[r] && values[r].length > lastCol) lastCol = values[r].length;
+    }
+    if (lastCol < 2) return;
+
+    const colSpecs = fkBuildColumnMappings_(
+      values, dataStartIdx, lastCol, rawSheetName, fileName,
+      mapDict, reviewRows, nowStampStr, det.isFlatConsolidated
+    );
+
+    let sheetRowCount = 0;
+    for (let r = dataStartIdx; r < values.length; r++) {
+      const rowVals = values[r];
+      if (!rowVals) continue;
+      if (!String(rowVals[0] ?? '').trim() && !String(rowVals[1] ?? '').trim()) continue;
+
+      const outRow = new Array(FK_CONSOLIDATED_HEADERS.length).fill('');
+      outRow[destColMap['TXN_CATEGORY']] = sheetCategory;
+      outRow[destColMap['IMPORT_TIMESTAMP']] = nowStampStr;
+      FK_NUMERIC_FIELDS.forEach(nf => { outRow[destColMap[nf]] = 0; });
+
+      const extraFields = {};
+      const rawKeys = [];
+
+      for (let c = 0; c < lastCol; c++) {
+        const spec = colSpecs[c];
+        if (!spec || !spec.canon || spec.canon === 'SKIP' || spec.canon === 'IGNORE' || spec.canon === 'UNMAPPED') continue;
+
+        const cellVal = rowVals[c];
+        const cellStr = fkCleanCellString_(cellVal);
+        if (cellStr && rawKeys.length < 6) rawKeys.push(cellStr);
+
+        if (spec.canon.startsWith('CUSTOM_') && spec.subKey) {
+          extraFields[spec.subKey] = cellStr;
+          continue;
+        }
+
+        const dIdx = destColMap[spec.canon];
+        if (dIdx !== undefined) {
+          if (FK_NUMERIC_FIELDS.has(spec.canon)) {
+            const numVal = fkParseCleanNumber_(cellVal);
+            outRow[dIdx] = Number(outRow[dIdx]) + numVal;
+            if (spec.subKey) {
+              extraFields[spec.subKey] = (Number(extraFields[spec.subKey]) || 0) + numVal;
+            }
+          } else {
+            outRow[dIdx] = cellStr;
+          }
+        }
+      }
+
+      if (det.isFlatConsolidated && outRow[destColMap['TXN_CATEGORY']] === '') {
+        outRow[destColMap['TXN_CATEGORY']] = sheetCategory;
+      }
+
+      const luaakItem = fkRecordToLuaakPayment_(
+        outRow, destColMap, extraFields, rawSheetName, cleanSheetName, sheetCategory, rawKeys
+      );
+      rawRecords.push({ outRow, item: luaakItem });
+      sheetRowCount++;
+    }
+
+    if (sheetRowCount > 0) {
+      processedSheets.push(rawSheetName);
+      categoryCounts[sheetCategory] = (categoryCounts[sheetCategory] || 0) + sheetRowCount;
+    }
+  });
+
+  if (!rawRecords.length) {
+    hideLoading();
+    alert('Selected Flipkart worksheet(s) contain no valid data rows (ignored sheets: ' + (ignoredSheets.join(', ') || 'none') + ').');
+    return;
+  }
+
+  const grouped = fkAlignAndGroupByNeft_(rawRecords, destColMap);
+  const consolidatedRows2D = grouped.aligned.map(rec => rec.outRow);
+  mappedObjectsList = grouped.aligned.map(rec => rec.item);
+
+  lastRawExcelData = [FK_CONSOLIDATED_HEADERS, ...consolidatedRows2D];
+  paymentSheetsPayload = [{
+    sheetName: 'Consolidated_Data',
+    headers: FK_CONSOLIDATED_HEADERS,
+    raw2D: lastRawExcelData
+  }];
+  if (reviewRows.length > 0) {
+    paymentSheetsPayload.push({
+      sheetName: 'Review_Queue',
+      headers: FK_REVIEW_HEADERS,
+      raw2D: [FK_REVIEW_HEADERS, ...reviewRows]
+    });
+  }
+
+  lastFlipkartReviewRows = reviewRows.slice();
+  lastMapInfo = {
+    isRawMode: true,
+    isPaymentExact: true,
+    isFlipkartEngine: true,
+    targetTab: 'Payment received (Flipkart Import Engine)',
+    channel: 'Flipkart',
+    sheets: processedSheets,
+    ignoredSheets: ignoredSheets,
+    neftGroupCount: grouped.groupCount,
+    categoryCounts: categoryCounts,
+    reviewRows: reviewRows,
+    rawColumnCount: FK_CONSOLIDATED_HEADERS.length
+  };
+  parsedExcelData = [FK_CONSOLIDATED_HEADERS, ...consolidatedRows2D];
+
+  hideLoading();
+  $('uploadStep1').classList.add('hidden');
+  $('uploadStep1').classList.remove('flex');
+  $('uploadStep2').classList.remove('hidden');
+  $('uploadStep2').classList.add('flex');
+  renderExcelPreview();
+}
+
 function processWorkbookData_(workbook) {
   const boxVisible = !$('sheetSelectorBox').classList.contains('hidden');
   let sheetsToRead = [];
@@ -3820,6 +4443,11 @@ function processWorkbookData_(workbook) {
     sheetsToRead = [workbook.SheetNames[0]];
   }
   selectedWorkbookSheets = sheetsToRead;
+
+  if (tab === 'Payment received' && selectedChannel === 'Flipkart') {
+    processFlipkartPaymentWorkbook_(workbook, sheetsToRead);
+    return;
+  }
 
   const isPortalAdviceRaw = (tab === 'Bank VS Payment Advice' && isSecondaryUploadMode);
   const isPaymentExactRaw = (tab === 'Payment received');
@@ -4097,7 +4725,24 @@ function renderExcelPreview() {
     <span>Tab: <u>${esc(lastMapInfo ? lastMapInfo.targetTab : tab)}</u> | Channel: <u>${esc(selectedChannel)}</u> — ${rows.length} rows ready</span>
     ${lastMapInfo && lastMapInfo.sheets && lastMapInfo.sheets.length ? `<span class="text-[10px]">Sheets (${lastMapInfo.sheets.length}): ${esc(lastMapInfo.sheets.join(', '))}</span>` : ''}
   </div>`;
-  if (lastMapInfo && lastMapInfo.isPaymentExact) {
+  if (lastMapInfo && lastMapInfo.isFlipkartEngine) {
+    const catTags = Object.keys(lastMapInfo.categoryCounts || {}).map(c =>
+      `<span class="inline-block bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-100 px-1.5 py-0.5 rounded mr-1 mb-0.5 font-semibold">${esc(c)}: ${lastMapInfo.categoryCounts[c]}</span>`
+    ).join('');
+    const revList = lastMapInfo.reviewRows || [];
+    html += `<div class="mb-2 px-2.5 py-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-[10.5px] leading-relaxed border border-indigo-200 dark:border-indigo-800 space-y-1">
+      <div><b>Flipkart Import Engine Active:</b> Consolidated into <b>${lastMapInfo.rawColumnCount}</b> canonical columns, grouped across <b>${lastMapInfo.neftGroupCount || 0} NEFT IDs</b> (NEFT Type &amp; Payment Date auto-backfilled).</div>
+      ${catTags ? `<div><b>Categories:</b> ${catTags}</div>` : ''}
+      ${lastMapInfo.ignoredSheets && lastMapInfo.ignoredSheets.length ? `<div><b>Ignored Sheets (${lastMapInfo.ignoredSheets.length}):</b> ${esc(lastMapInfo.ignoredSheets.join(', '))}</div>` : ''}
+      ${revList.length ? `<div class="mt-1 p-2 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200">
+        <b>Review Queue (${revList.length} item${revList.length > 1 ? 's' : ''}):</b> Unknown sheet or unmapped header signatures detected (will also sync to <b>Review_Queue</b> sheet).
+        <div class="mt-1 max-h-24 overflow-y-auto text-[10px]">
+          ${revList.slice(0, 20).map(rv => `<div>• <b>${esc(rv[2])}</b> [${esc(rv[3])}]: <code>${esc(rv[4])}</code> ${rv[5] ? `(Sample: ${esc(String(rv[5]).slice(0, 40))})` : ''}</div>`).join('')}
+          ${revList.length > 20 ? `<div>…and ${revList.length - 20} more</div>` : ''}
+        </div>
+      </div>` : `<div class="text-emerald-700 dark:text-emerald-300 font-semibold">✓ All sheets and header signatures matched cleanly (0 Review Queue items).</div>`}
+    </div>`;
+  } else if (lastMapInfo && lastMapInfo.isPaymentExact) {
     html += `<div class="mb-2 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-[10.5px] leading-relaxed border border-indigo-200 dark:border-indigo-800">
       <b>Exact Same-to-Same Mode:</b> Preserving all <b>${lastMapInfo.rawColumnCount}</b> raw columns &amp; exact Excel formatting for storage and Google Sheet sync. The <b>Payment received</b> tab will show only the columns mapped in <b>Settings → Header Mapping</b>, consolidated from all sheets and channels.
     </div>`;
@@ -4308,12 +4953,26 @@ function confirmUpload() {
         render();
 
         const sheetsToSync = paymentSheetsPayload.slice();
+        const isFkImport = (chosenChannel === 'Flipkart' && lastMapInfo && lastMapInfo.isFlipkartEngine);
+        if (isFkImport) {
+          try { localStorage.setItem('luaak_fk_review_queue', JSON.stringify(lastFlipkartReviewRows || [])); } catch (e) {}
+          if (hasServerSupabase && lastFlipkartReviewRows && lastFlipkartReviewRows.length) {
+            const fileEl = $('excelFileInput');
+            const fname = (fileEl && fileEl.files && fileEl.files[0] && fileEl.files[0].name) || 'Flipkart_Settlement.xlsx';
+            callServer('saveFlipkartReviewQueue', [lastFlipkartReviewRows, fname], () => {}, () => {});
+          }
+        }
         const finishPaymentsSave = () => {
           save('Payments', true, () => {
             syncBusy = false;
             hideLoading();
             closeUploadModal();
-            alert(`${newItems.length} Payment rows imported under "${chosenChannel}" (${sheetsToSync.length} sheet${sheetsToSync.length > 1 ? 's' : ''}). The Payment received tab shows the columns mapped in Header Mapping.`);
+            if (isFkImport) {
+              const revCnt = (lastFlipkartReviewRows || []).length;
+              alert(`Flipkart Import Engine: ${newItems.length} rows imported across ${lastMapInfo.neftGroupCount || 0} NEFT IDs (${sheetsToSync.map(s => s.sheetName).join(' + ')}). Review Queue items: ${revCnt}.`);
+            } else {
+              alert(`${newItems.length} Payment rows imported under "${chosenChannel}" (${sheetsToSync.length} sheet${sheetsToSync.length > 1 ? 's' : ''}). The Payment received tab shows the columns mapped in Header Mapping.`);
+            }
           });
         };
 
@@ -4545,7 +5204,7 @@ function getMappedPayments() {
   const groupKey = p => String(p.channel || 'Manual') + '||' + String(p._sheetName || '');
   const groups = {};
   src.forEach(p => {
-    if (!p) return;
+    if (!p || p._fkEngine) return;
     const gk = groupKey(p);
     if (!groups[gk]) groups[gk] = { channel: String(p.channel || 'Manual'), sheetName: String(p._sheetName || ''), keys: [], seen: new Set(), map: {} };
     const g = groups[gk];
@@ -4559,6 +5218,25 @@ function getMappedPayments() {
   const usedFields = new Set(), rows = [];
   src.forEach(p => {
     if (!p) return;
+    if (p._fkEngine) {
+      const o = {
+        channel: String(p.channel || 'Flipkart'),
+        _sheetName: String(p._sheetName || ''),
+        _txnCategory: String(p._txnCategory || ''),
+        _fkEngine: true
+      };
+      let has = false;
+      schema.forEach(f => {
+        let v = p[f.key];
+        if (v === undefined || v === null) v = '';
+        if (f.type === 'num') { if (v !== '') v = parseCleanNumber(v); }
+        else v = String(v).trim();
+        if (v !== '' && v !== 0) { has = true; usedFields.add(f.key); }
+        o[f.key] = v;
+      });
+      if (has) rows.push(o);
+      return;
+    }
     const g = groups[groupKey(p)];
     const gm = g.map;
     const o = { channel: String(p.channel || 'Manual'), _sheetName: String(p._sheetName || ''), _rawKeys: g.keys };
@@ -6571,7 +7249,16 @@ const V = {
     activeCh.forEach(c => { countsByCh[c] = 0; });
     allRows.forEach(r => { countsByCh[r.channel] = (countsByCh[r.channel] || 0) + 1; });
 
-    const items = paymentSubTab === 'ALL' ? allRows : allRows.filter(r => r.channel === paymentSubTab);
+    const channelItems = paymentSubTab === 'ALL' ? allRows : allRows.filter(r => r.channel === paymentSubTab);
+    const fkSheets = paymentSubTab === 'Flipkart'
+      ? Array.from(new Set(channelItems.map(r => r._sheetName).filter(Boolean)))
+      : [];
+    if (paymentSubTab === 'Flipkart' && paymentSheetFilter !== 'ALL' && !fkSheets.includes(paymentSheetFilter)) {
+      paymentSheetFilter = 'ALL';
+    }
+    const items = (paymentSubTab === 'Flipkart' && paymentSheetFilter !== 'ALL')
+      ? channelItems.filter(r => r._sheetName === paymentSheetFilter)
+      : channelItems;
     const showChannelCol = paymentSubTab === 'ALL';
     const cols = m.cols;
 
@@ -6601,6 +7288,19 @@ const V = {
     const hint = (rawCount && !cols.length)
       ? `<div class="text-[11px] font-semibold text-amber-700 dark:text-amber-400">No uploaded columns match your Header Mapping. Check Settings → Header Mapping → Payment received.</div>` : '';
 
+    const fkSheetCounts = {};
+    if (paymentSubTab === 'Flipkart') {
+      channelItems.forEach(r => {
+        if (r._sheetName) fkSheetCounts[r._sheetName] = (fkSheetCounts[r._sheetName] || 0) + 1;
+      });
+    }
+    const fkSheetBar = (paymentSubTab === 'Flipkart' && fkSheets.length > 1)
+      ? `<div class="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-slate-100 dark:border-slate-800">
+          <span class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 mr-1">Flipkart Sheet:</span>
+          <button type="button" onclick="switchPaymentSheetFilter('ALL')" class="px-2 py-0.5 rounded text-[11px] font-semibold ${paymentSheetFilter === 'ALL' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">All (${channelItems.length})</button>
+          ${fkSheets.map(sn => `<button type="button" onclick="switchPaymentSheetFilter('${escAttr(sn)}')" class="px-2 py-0.5 rounded text-[11px] font-semibold ${paymentSheetFilter === sn ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${esc(sn)} (${fkSheetCounts[sn] || 0})</button>`).join('')}
+        </div>` : '';
+
     const canClear = canPerformAction('clearData'), canUpload = canPerformAction('upload');
     const subNavHtml = `
       <div class="${card} mb-2 space-y-2 shrink-0">
@@ -6608,10 +7308,10 @@ const V = {
           <div class="flex items-center gap-1.5 flex-wrap">${channelTabsHtml}</div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="text-[10.5px] text-slate-500 dark:text-slate-400">Mapped columns (${cols.length}) across all sheets</span>
-            ${canClear && paymentSubTab !== 'ALL' && items.length ? `<button type="button" onclick="clearPaymentChannelData('${escAttr(paymentSubTab)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-semibold">🗑️ Clear ${esc(paymentSubTab)}</button>` : ''}
+            ${canClear && paymentSubTab !== 'ALL' && channelItems.length ? `<button type="button" onclick="clearPaymentChannelData('${escAttr(paymentSubTab)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-semibold">🗑️ Clear ${esc(paymentSubTab)}</button>` : ''}
             ${canUpload ? `<button type="button" onclick="openUploadModal(false)" class="${btn}">⬆ Upload Payment</button>` : ''}
           </div>
-        </div>${hint}
+        </div>${fkSheetBar}${hint}
       </div>`;
 
     return subNavHtml + filterTable('Payment received', head, items, getters, rows) + pager('Payment received', info);
@@ -7209,13 +7909,24 @@ const V = {
     }).join('');
 
     const bridgeCardHtml = !hasGAS ? `
+      <div class="${card} border ${hasServerSupabase ? 'border-emerald-300 dark:border-emerald-700' : 'border-amber-200 dark:border-amber-800'} space-y-2 mb-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Supabase + Render Database Backend</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${hasServerSupabase
+              ? 'All data, auth &amp; Flipkart Review Queue run directly on Supabase Postgres via Render (no Apps Script redeploys needed).'
+              : 'Render par <b>SUPABASE_URL</b> aur <b>SUPABASE_SERVICE_ROLE_KEY</b> environment variables set karte hi direct Postgres database active ho jayega.'}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold self-start sm:self-auto ${hasServerSupabase ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${hasServerSupabase ? '● Supabase Connected ✓' : 'Supabase Key Pending'}</span>
+        </div>
+      </div>
       <div class="${card} border border-emerald-200/80 dark:border-emerald-800/60 space-y-2.5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Google Apps Script Bridge (Render / Web Connection)</h2>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Code.gs ko Google Apps Script par deploy karke Web App URL (/exec) yahan paste karein ya Render me <b>GAS_WEBAPP_URL</b> environment variable set karein.</p>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Google Apps Script Bridge (Optional Sheet Mirror)</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Optional: Agar aap data ko Google Sheets par bhi mirror karna chahte hain to Apps Script Web App URL (/exec) ya Render par <b>GAS_WEBAPP_URL</b> set karein.</p>
           </div>
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold self-start sm:self-auto ${isBackendConnected() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${hasServerEnvGasUrl ? '● Render Env Connected' : (gasApiUrl ? '● Bridge Connected' : 'Not Connected')}</span>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold self-start sm:self-auto ${hasServerEnvGasUrl || gasApiUrl ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">${hasServerEnvGasUrl ? '● Render Env Connected' : (gasApiUrl ? '● Bridge Connected' : 'Optional')}</span>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="gasApiUrlInput" type="text" value="${escAttr(gasApiUrl)}" placeholder="https://script.google.com/macros/s/.../exec"

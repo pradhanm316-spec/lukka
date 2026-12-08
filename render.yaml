@@ -2,7 +2,7 @@ services:
   - type: web
     name: luaak-control-center
     runtime: node
-    plan: free
+    plan: starter
     buildCommand: ""
     startCommand: node server.js
     healthCheckPath: /healthz
@@ -10,6 +10,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: SUPABASE_URL
+        value: https://ilkresscykajtaulifhj.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
       - key: GAS_WEBAPP_URL
         sync: false
       - key: GAS_API_SECRET
