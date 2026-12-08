@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const PORT = Number(process.env.PORT) || 3000;
 const INDEX_PATH = path.join(__dirname, 'index.html');
@@ -13,7 +14,7 @@ const RESEND_API_KEY = String(process.env.RESEND_API_KEY || '').trim();
 const RESEND_FROM_EMAIL = String(process.env.RESEND_FROM_EMAIL || 'Luaak Control Center <onboarding@resend.dev>').trim();
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024; // 25 MB for chunked uploads
-const MAX_BUNDLE_ROWS = 2000;
+const MAX_BUNDLE_ROWS = 25000;
 const POSTGREST_PAGE_LIMIT = 1000;
 const INSERT_BATCH_SIZE = 500;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -77,12 +78,28 @@ function checkRateLimit(ip, bucket, maxReq, windowMs) {
   return rec.count <= maxReq;
 }
 
-function sendJson(res, status, obj) {
+function sendJson(res, status, obj, req) {
   const payload = JSON.stringify(obj);
-  res.writeHead(status, Object.assign({}, SECURITY_HEADERS, {
+  const headers = Object.assign({}, SECURITY_HEADERS, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store'
-  }));
+  });
+  const ae = req && req.headers ? String(req.headers['accept-encoding'] || '') : '';
+  if (payload.length > 1024 && ae.includes('gzip')) {
+    zlib.gzip(Buffer.from(payload, 'utf8'), (err, gz) => {
+      if (err) {
+        res.writeHead(status, headers);
+        res.end(payload);
+        return;
+      }
+      headers['Content-Encoding'] = 'gzip';
+      headers['Vary'] = 'Accept-Encoding';
+      res.writeHead(status, headers);
+      res.end(gz);
+    });
+    return;
+  }
+  res.writeHead(status, headers);
   res.end(payload);
 }
 
@@ -464,7 +481,7 @@ function assertAuthorizedForFn(fn, a, perms) {
     }
     return;
   }
-  if (fn === 'loadCollectionChunk') {
+  if (fn === 'loadCollectionChunk' || fn === 'getCollectionBounds' || fn === 'loadCollectionCursor') {
     if (!canViewCollection(perms, a[0])) {
       throw new Error('Permission denied: You do not have access to ' + a[0] + '.');
     }
@@ -614,37 +631,75 @@ async function getActiveBatches() {
   return (val && typeof val === 'object') ? val : {};
 }
 
-async function fetchCollectionSlice(name, batchId, offset, limit) {
-  const out = [];
-  let cursor = Number(offset) || 0;
+async function fetchCollectionSlice(name, batchId, offset, limit, knownTotal) {
+  const startOffset = Number(offset) || 0;
   const target = Math.max(1, Number(limit) || 2000);
-  let totalCount = null;
 
-  while (out.length < target) {
-    const step = Math.min(POSTGREST_PAGE_LIMIT, target - out.length);
-    const q = '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
-      '&batch_id=eq.' + encodeURIComponent(batchId || '') +
-      '&select=data&order=row_order.asc,id.asc&offset=' + cursor + '&limit=' + step;
-    const { data, totalCount: tc } = await sbRequest('GET', q, undefined, { 'Prefer': 'count=exact' });
-    if (totalCount === null && tc !== null) totalCount = tc;
-    if (!Array.isArray(data) || !data.length) break;
-    data.forEach(r => { if (r && r.data) out.push(r.data); });
-    cursor += data.length;
-    if (data.length < step) break;
+  if (knownTotal !== undefined && knownTotal !== null) {
+    const remaining = Math.max(0, Math.min(target, knownTotal - startOffset));
+    if (remaining === 0) return { items: [], total: knownTotal };
+    const offsets = [];
+    for (let cur = startOffset; cur < startOffset + remaining; cur += POSTGREST_PAGE_LIMIT) {
+      offsets.push(cur);
+    }
+    const pageResults = new Array(offsets.length);
+    for (let i = 0; i < offsets.length; i += 5) {
+      const batch = offsets.slice(i, i + 5);
+      await Promise.all(batch.map(async (off, bIdx) => {
+        const step = Math.min(POSTGREST_PAGE_LIMIT, startOffset + remaining - off);
+        const q = '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
+          '&batch_id=eq.' + encodeURIComponent(batchId || '') +
+          '&select=data&order=row_order.asc,id.asc&offset=' + off + '&limit=' + step;
+        const { data } = await sbRequest('GET', q);
+        pageResults[i + bIdx] = Array.isArray(data) ? data.map(r => r && r.data).filter(Boolean) : [];
+      }));
+    }
+    const items = [].concat(...pageResults);
+    return { items, total: knownTotal };
   }
 
-  return { items: out, total: totalCount !== null ? totalCount : out.length };
+  // Unknown total: fetch first page with exact count, then remaining pages in parallel
+  const firstStep = Math.min(POSTGREST_PAGE_LIMIT, target);
+  const firstQ = '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
+    '&batch_id=eq.' + encodeURIComponent(batchId || '') +
+    '&select=data&order=row_order.asc,id.asc&offset=' + startOffset + '&limit=' + firstStep;
+  const { data: firstData, totalCount } = await sbRequest('GET', firstQ, undefined, { 'Prefer': 'count=exact' });
+  const firstItems = Array.isArray(firstData) ? firstData.map(r => r && r.data).filter(Boolean) : [];
+  const total = totalCount !== null ? totalCount : (startOffset + firstItems.length);
+
+  if (firstItems.length < firstStep || firstItems.length >= target || startOffset + firstItems.length >= total) {
+    return { items: firstItems, total };
+  }
+
+  const maxEnd = Math.min(startOffset + target, total);
+  const offsets = [];
+  for (let cur = startOffset + firstItems.length; cur < maxEnd; cur += POSTGREST_PAGE_LIMIT) {
+    offsets.push(cur);
+  }
+  const restPages = new Array(offsets.length);
+  for (let i = 0; i < offsets.length; i += 5) {
+    const batch = offsets.slice(i, i + 5);
+    await Promise.all(batch.map(async (off, bIdx) => {
+      const step = Math.min(POSTGREST_PAGE_LIMIT, maxEnd - off);
+      const q = '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
+        '&batch_id=eq.' + encodeURIComponent(batchId || '') +
+        '&select=data&order=row_order.asc,id.asc&offset=' + off + '&limit=' + step;
+      const { data } = await sbRequest('GET', q);
+      restPages[i + bIdx] = Array.isArray(data) ? data.map(r => r && r.data).filter(Boolean) : [];
+    }));
+  }
+  return { items: firstItems.concat(...restPages), total };
 }
 
 async function fetchAllCollectionItems(name, batchId) {
   const out = [];
   let offset = 0;
   while (true) {
-    const { items } = await fetchCollectionSlice(name, batchId, offset, POSTGREST_PAGE_LIMIT);
+    const { items, total } = await fetchCollectionSlice(name, batchId, offset, 5000);
     if (!items.length) break;
     items.forEach(it => out.push(it));
-    if (items.length < POSTGREST_PAGE_LIMIT) break;
     offset += items.length;
+    if (offset >= total) break;
   }
   return out;
 }
@@ -685,6 +740,7 @@ async function loadInitialBundleForCaller(callerEmail) {
   const complete = {};
   const totals = {};
   let rowsLoaded = 0;
+  const toFetch = [];
 
   for (let i = 0; i < priorityOrder.length; i++) {
     const name = priorityOrder[i];
@@ -700,18 +756,62 @@ async function loadInitialBundleForCaller(callerEmail) {
       data[name] = [];
       complete[name] = true;
     } else if (rowsLoaded + total <= MAX_BUNDLE_ROWS) {
-      const slice = await fetchCollectionSlice(name, activeBatches[name] || '', 0, total);
-      totals[name] = slice.items.length;
-      data[name] = slice.items;
-      complete[name] = true;
-      rowsLoaded += slice.items.length;
+      rowsLoaded += total;
+      toFetch.push({ name, total });
     } else {
       totals[name] = total;
       complete[name] = false;
     }
   }
 
+  await Promise.all(toFetch.map(async entry => {
+    const slice = await fetchCollectionSlice(entry.name, activeBatches[entry.name] || '', 0, entry.total, entry.total);
+    totals[entry.name] = slice.items.length;
+    data[entry.name] = slice.items;
+    complete[entry.name] = true;
+  }));
+
   return { meta, data, complete, totals };
+}
+
+async function getCollectionBounds(name) {
+  if (COLLECTIONS.indexOf(name) < 0) throw new Error('Unknown collection: ' + name);
+  const activeBatches = await getActiveBatches();
+  const batchId = activeBatches[name] || '';
+  const { data } = await sbRequest('POST', '/rest/v1/rpc/get_collection_id_bounds', {
+    p_collection: name,
+    p_batch_id: batchId
+  });
+  const row = Array.isArray(data) && data[0] ? data[0] : { min_id: null, max_id: null, total: 0 };
+  return {
+    collection: name,
+    batchId: batchId,
+    minId: row.min_id !== null && row.min_id !== undefined ? Number(row.min_id) : 0,
+    maxId: row.max_id !== null && row.max_id !== undefined ? Number(row.max_id) : 0,
+    total: Number(row.total || 0)
+  };
+}
+
+async function loadCollectionCursor(name, batchId, afterId, maxId, limit) {
+  if (COLLECTIONS.indexOf(name) < 0) throw new Error('Unknown collection: ' + name);
+  let resolvedBatch = batchId;
+  if (resolvedBatch === undefined || resolvedBatch === null) {
+    const activeBatches = await getActiveBatches();
+    resolvedBatch = activeBatches[name] || '';
+  }
+  const cleanLimit = Math.max(1, Math.min(Number(limit) || 10000, 10000));
+  const { data } = await sbRequest('POST', '/rest/v1/rpc/get_collection_cursor_page', {
+    p_collection: name,
+    p_batch_id: String(resolvedBatch || ''),
+    p_after_id: Number(afterId || 0),
+    p_max_id: (maxId !== undefined && maxId !== null && maxId !== '') ? Number(maxId) : null,
+    p_limit: cleanLimit
+  });
+  return {
+    items: (data && Array.isArray(data.items)) ? data.items : [],
+    lastId: Number((data && data.last_id) || afterId || 0),
+    count: Number((data && data.count) || 0)
+  };
 }
 
 async function loadCollectionChunk(name, offset, limit) {
@@ -719,13 +819,38 @@ async function loadCollectionChunk(name, offset, limit) {
   const activeBatches = await getActiveBatches();
   const batchId = activeBatches[name] || '';
   const cleanOffset = Math.max(0, Number(offset) || 0);
-  const cleanLimit = Math.max(1, Math.min(Number(limit) || 2000, 3000));
+  const cleanLimit = Math.max(1, Math.min(Number(limit) || 5000, 10000));
   const res = await fetchCollectionSlice(name, batchId, cleanOffset, cleanLimit);
   return {
     items: res.items,
     total: res.total,
     next: cleanOffset + res.items.length
   };
+}
+
+async function cleanupOldBatchRows(name, keepBatchId) {
+  // Bounded cleanup in 10,000-row ID slices to avoid Postgres lock/statement timeouts on 5L+ rows
+  for (let round = 0; round < 100; round++) {
+    const q = '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
+      '&batch_id=neq.' + encodeURIComponent(keepBatchId) +
+      '&select=id&order=id.asc&offset=9999&limit=1';
+    const { data } = await sbRequest('GET', q);
+    if (Array.isArray(data) && data.length > 0 && data[0].id) {
+      await sbRequest(
+        'DELETE',
+        '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
+        '&batch_id=neq.' + encodeURIComponent(keepBatchId) +
+        '&id=lte.' + Number(data[0].id)
+      );
+    } else {
+      await sbRequest(
+        'DELETE',
+        '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
+        '&batch_id=neq.' + encodeURIComponent(keepBatchId)
+      );
+      break;
+    }
+  }
 }
 
 async function saveCollectionChunk(name, items, isFirst, isLast, callerEmail) {
@@ -738,15 +863,20 @@ async function saveCollectionChunk(name, items, isFirst, isLast, callerEmail) {
     pendingUploadBatches.set(name, state);
   }
 
-  for (let i = 0; i < list.length; i += INSERT_BATCH_SIZE) {
-    const chunk = list.slice(i, i + INSERT_BATCH_SIZE).map((item, idx) => ({
+  const subBatches = [];
+  for (let i = 0; i < list.length; i += 1000) {
+    subBatches.push(list.slice(i, i + 1000).map((item, idx) => ({
       collection: name,
       channel: String((item && item.channel) || ''),
       batch_id: state.batchId,
       row_order: state.rowOffset + i + idx,
       data: item || {}
-    }));
-    await sbRequest('POST', '/rest/v1/collection_items', chunk, { 'Prefer': 'return=minimal' });
+    })));
+  }
+  for (let i = 0; i < subBatches.length; i += 2) {
+    await Promise.all(subBatches.slice(i, i + 2).map(batch =>
+      sbRequest('POST', '/rest/v1/collection_items', batch, { 'Prefer': 'return=minimal' })
+    ));
   }
   state.rowOffset += list.length;
 
@@ -755,10 +885,7 @@ async function saveCollectionChunk(name, items, isFirst, isLast, callerEmail) {
     activeBatches[name] = state.batchId;
     await setSettingValue('active_batches', activeBatches, callerEmail);
     pendingUploadBatches.delete(name);
-    await sbRequest(
-      'DELETE',
-      '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) + '&batch_id=neq.' + encodeURIComponent(state.batchId)
-    );
+    cleanupOldBatchRows(name, state.batchId).catch(() => {});
   }
   return { ok: true };
 }
@@ -1074,6 +1201,12 @@ async function executeSupabaseApi(fn, args, token, targetGasUrl) {
     case 'loadInitialBundle':
       return await loadInitialBundleForCaller(callerEmail);
 
+    case 'getCollectionBounds':
+      return await getCollectionBounds(a[0]);
+
+    case 'loadCollectionCursor':
+      return await loadCollectionCursor(a[0], a[1], a[2], a[3], a[4]);
+
     case 'loadCollectionChunk':
       return await loadCollectionChunk(a[0], a[1], a[2]);
 
@@ -1302,7 +1435,7 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       status: 'healthy',
       backend: hasSupabaseBackend() ? 'supabase' : (isAllowedGasUrl(ENV_GAS_URL) ? 'gas' : 'unconfigured')
-    });
+    }, req);
     return;
   }
 
@@ -1313,7 +1446,7 @@ const server = http.createServer(async (req, res) => {
       supabaseUrl: hasSupabaseBackend() ? SUPABASE_URL : '',
       hasEnvGasUrl: isAllowedGasUrl(ENV_GAS_URL),
       hasApiSecret: !!ENV_GAS_SECRET
-    });
+    }, req);
     return;
   }
 
@@ -1321,7 +1454,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const ip = getClientIp(req);
       if (!checkRateLimit(ip, 'gas', 600, 60 * 1000)) {
-        sendJson(res, 429, { ok: false, error: 'Too many requests. Please slow down and try again shortly.' });
+        sendJson(res, 429, { ok: false, error: 'Too many requests. Please slow down and try again shortly.' }, req);
         return;
       }
 
@@ -1329,24 +1462,24 @@ const server = http.createServer(async (req, res) => {
       const body = raw ? JSON.parse(raw) : {};
       const fn = String(body.fn || '').trim();
       if (!/^[a-zA-Z0-9_]{1,64}$/.test(fn)) {
-        sendJson(res, 400, { ok: false, error: 'Invalid API function name.' });
+        sendJson(res, 400, { ok: false, error: 'Invalid API function name.' }, req);
         return;
       }
 
       const isAuthCall = (fn === 'authenticateUser' || fn === 'requestEmailOtp' || fn === 'verifyEmailOtpLogin' || fn === 'resetPasswordWithOtp');
       if (isAuthCall && !checkRateLimit(ip, 'auth', 30, 5 * 60 * 1000)) {
-        sendJson(res, 429, { ok: false, error: 'Too many authentication attempts. Please wait 5 minutes.' });
+        sendJson(res, 429, { ok: false, error: 'Too many authentication attempts. Please wait 5 minutes.' }, req);
         return;
       }
 
       const targetGasUrl = isAllowedGasUrl(ENV_GAS_URL) ? ENV_GAS_URL : String(body.targetUrl || '').trim();
 
-      if (hasSupabaseBackend()) {
+      if (hasSupabaseBackend() && !body.forceGas) {
         try {
           const result = await executeSupabaseApi(fn, body.args || [], body.token || '', targetGasUrl);
-          sendJson(res, 200, { ok: true, result });
+          sendJson(res, 200, { ok: true, result }, req);
         } catch (err) {
-          sendJson(res, 200, { ok: false, error: err && err.message ? err.message : String(err) });
+          sendJson(res, 200, { ok: false, error: err && err.message ? err.message : String(err) }, req);
         }
         return;
       }
@@ -1355,7 +1488,7 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 400, {
           ok: false,
           error: 'Backend not configured. Set SUPABASE_SERVICE_ROLE_KEY on Render (or provide a Google Apps Script URL).'
-        });
+        }, req);
         return;
       }
 
@@ -1381,16 +1514,16 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 502, {
           ok: false,
           error: 'Apps Script returned non-JSON response (HTTP ' + upstreamRes.status + '). Check Web App deployment access ("Anyone").'
-        });
+        }, req);
         return;
       }
 
-      sendJson(res, 200, parsed);
+      sendJson(res, 200, parsed, req);
     } catch (err) {
       sendJson(res, 500, {
         ok: false,
         error: err && err.message ? err.message : 'Proxy request failed'
-      });
+      }, req);
     }
     return;
   }
@@ -1402,10 +1535,26 @@ const server = http.createServer(async (req, res) => {
         res.end('Failed to load index.html');
         return;
       }
-      res.writeHead(200, Object.assign({}, SECURITY_HEADERS, {
+      const headers = Object.assign({}, SECURITY_HEADERS, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-cache'
-      }));
+      });
+      const ae = String(req.headers['accept-encoding'] || '');
+      if (ae.includes('gzip')) {
+        zlib.gzip(Buffer.from(html, 'utf8'), (zErr, gz) => {
+          if (zErr) {
+            res.writeHead(200, headers);
+            res.end(html);
+            return;
+          }
+          headers['Content-Encoding'] = 'gzip';
+          headers['Vary'] = 'Accept-Encoding';
+          res.writeHead(200, headers);
+          res.end(gz);
+        });
+        return;
+      }
+      res.writeHead(200, headers);
       res.end(html);
     });
     return;

@@ -978,8 +978,122 @@ const SAVE_CHUNK = 2000;
 let dataLoaded = {};
 let loadingCollections = {};
 let loadErrors = {};
+let serverTotals = {};
 let loadInFlight = false;
 let localVersion = 0;
+let renderRafId = null;
+
+function scheduleRender_() {
+  if (renderRafId) return;
+  renderRafId = requestAnimationFrame(() => {
+    renderRafId = null;
+    render();
+  });
+}
+
+// ---------- IndexedDB Local Cache for Instant Paint ----------
+const IDB_NAME = 'luaak_cache_v1';
+const IDB_STORE = 'collections';
+let idbPromise = null;
+
+function openCacheDb_() {
+  if (idbPromise) return idbPromise;
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  idbPromise = new Promise(resolve => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+  return idbPromise;
+}
+
+const IDB_CHUNK_SIZE = 25000;
+
+function idbPutCollection_(name, items) {
+  const list = Array.isArray(items) ? items : [];
+  openCacheDb_().then(db => {
+    if (!db) return;
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      const chunks = Math.ceil(list.length / IDB_CHUNK_SIZE);
+      store.put({ chunks: chunks, total: list.length, savedAt: Date.now() }, name + '__meta');
+      for (let i = 0; i < chunks; i++) {
+        store.put(list.slice(i * IDB_CHUNK_SIZE, (i + 1) * IDB_CHUNK_SIZE), name + '__' + i);
+      }
+    } catch (e) {}
+  });
+}
+
+function idbHydrateIntoState_() {
+  return openCacheDb_().then(db => {
+    if (!db) return false;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const store = tx.objectStore(IDB_STORE);
+        let hydratedAny = false;
+        let pending = LOAD_ORDER.length;
+        const doneOne = () => { if (--pending === 0) resolve(hydratedAny); };
+        LOAD_ORDER.forEach(name => {
+          const metaReq = store.get(name + '__meta');
+          metaReq.onsuccess = () => {
+            const meta = metaReq.result;
+            if (!meta || !meta.chunks || dataLoaded[name] || (S[name] && S[name].length)) {
+              // Backward-compat check for single-key cache
+              const legacyReq = store.get(name);
+              legacyReq.onsuccess = () => {
+                const rec = legacyReq.result;
+                if (rec && Array.isArray(rec.items) && !dataLoaded[name] && (!S[name] || !S[name].length)) {
+                  S[name] = rec.items;
+                  hydratedAny = true;
+                }
+                doneOne();
+              };
+              legacyReq.onerror = doneOne;
+              return;
+            }
+            const parts = new Array(meta.chunks);
+            let rem = meta.chunks;
+            for (let i = 0; i < meta.chunks; i++) {
+              const cReq = store.get(name + '__' + i);
+              cReq.onsuccess = () => {
+                parts[i] = Array.isArray(cReq.result) ? cReq.result : [];
+                if (--rem === 0) {
+                  if (!dataLoaded[name] && (!S[name] || !S[name].length)) {
+                    const merged = [];
+                    for (let p = 0; p < parts.length; p++) {
+                      const arr = parts[p];
+                      for (let j = 0; j < arr.length; j++) merged.push(arr[j]);
+                    }
+                    S[name] = merged;
+                    hydratedAny = true;
+                  }
+                  doneOne();
+                }
+              };
+              cReq.onerror = () => {
+                parts[i] = [];
+                if (--rem === 0) doneOne();
+              };
+            }
+          };
+          metaReq.onerror = doneOne;
+        });
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  });
+}
 
 function emptyMsgFor(name) {
   const colls = TAB_COLLECTIONS[name] || [tabCollection(name) || name];
@@ -2106,8 +2220,9 @@ function handleAuthFailureIfNeeded(fn, msg) {
   }
 }
 
-function callServer(fn, args, onSuccess, onError) {
+function callServer(fn, args, onSuccess, onError, opts) {
   const token = getSessionToken();
+  const forceGas = !!(opts && opts.forceGas);
   if (hasGAS) {
     let runner = google.script.run;
     if (onSuccess) runner = runner.withSuccessHandler(onSuccess);
@@ -2143,7 +2258,7 @@ function callServer(fn, args, onSuccess, onError) {
 
   const endpoint = hasHttpOrigin ? '/api/gas' : gasApiUrl;
   const payload = hasHttpOrigin
-    ? { targetUrl: gasApiUrl, fn: fn, args: args || [], token: token }
+    ? { targetUrl: gasApiUrl, fn: fn, args: args || [], token: token, forceGas: forceGas }
     : { fn: fn, args: args || [], token: token };
 
   postTo(endpoint, payload)
@@ -2192,6 +2307,62 @@ function clearGasApiUrl() {
   render();
 }
 
+async function migrateGasDataToSupabase() {
+  if (!hasServerSupabase) { alert('Supabase backend active nahi hai.'); return; }
+  if (!hasServerEnvGasUrl && !gasApiUrl) { alert('Apps Script URL connected nahi hai.'); return; }
+  if (!confirm('Google Apps Script ka purana saara data aur settings Supabase me import karein?')) return;
+
+  const callRpcPromise = (fn, args, forceGas) => new Promise((resolve, reject) => {
+    callServer(fn, args, resolve, reject, forceGas ? { forceGas: true } : undefined);
+  });
+
+  showLoading('Google Apps Script se data read ho raha hai…');
+  try {
+    const bundle = await callRpcPromise('loadInitialBundle', [], true);
+    const meta = (bundle && bundle.meta) || {};
+    if (meta.channelSettings) await callRpcPromise('saveChannelSettings', [meta.channelSettings], false);
+    if (meta.headerMappings) await callRpcPromise('saveHeaderMappings', [meta.headerMappings], false);
+
+    let totalRowsMigrated = 0;
+    for (const name of LOAD_ORDER) {
+      let items = [];
+      const complete = bundle && bundle.complete && bundle.complete[name];
+      if (complete) {
+        items = Array.isArray(bundle.data[name]) ? bundle.data[name] : [];
+      } else {
+        setLoadingText('Reading ' + name + ' from Apps Script…');
+        let off = 0;
+        while (true) {
+          const res = await callRpcPromise('loadCollectionChunk', [name, off, LOAD_CHUNK], true);
+          const part = (res && Array.isArray(res.items)) ? res.items : [];
+          items = items.concat(part);
+          if (!res || res.next >= res.total || !part.length) break;
+          off = res.next;
+        }
+      }
+      if (items.length) {
+        setLoadingText('Saving ' + name + ' (' + items.length + ' rows) to Supabase…');
+        const chunkSz = 5000;
+        for (let s = 0; s < items.length; s += chunkSz) {
+          const slice = items.slice(s, s + chunkSz);
+          await callRpcPromise('saveCollectionChunk', [name, slice, s === 0, s + slice.length >= items.length], false);
+        }
+        S[name] = items;
+        dataLoaded[name] = true;
+        idbPutCollection_(name, items);
+        totalRowsMigrated += items.length;
+      }
+    }
+
+    hideLoading();
+    render();
+    alert('Migration complete! ' + totalRowsMigrated + ' rows Supabase me save ho chuki hain.');
+  } catch (err) {
+    hideLoading();
+    alert('GAS -> Supabase migration failed: ' + (err && err.message ? err.message : err));
+  }
+}
+
 function save(name, skipReconcile, cb) {
   if (!isBackendConnected()) { if (cb) cb(); return; }
   if (!dataLoaded[name]) {
@@ -2202,15 +2373,17 @@ function save(name, skipReconcile, cb) {
   }
   const items = (S[name] || []).slice();
   const total = items.length;
+  const chunkSize = hasServerSupabase ? 5000 : SAVE_CHUNK;
   let sent = 0;
   const step = () => {
-    const part = items.slice(sent, sent + SAVE_CHUNK);
+    const part = items.slice(sent, sent + chunkSize);
     const isFirst = sent === 0;
     const isLast = sent + part.length >= total;
     $('sync').textContent = 'Saving ' + name + ' ' + Math.min(sent + part.length, total) + ' / ' + total + '…';
     callServer('saveCollectionChunk', [name, part, isFirst, isLast], () => {
       sent += part.length;
       if (isLast) {
+        idbPutCollection_(name, items);
         const mappedTab = tabSheets[name] && tabSheets[name].sheetId;
         $('sync').textContent = mappedTab
           ? ('Saved & Synced to ' + (tabSheets[name].title || 'Sheet') + ' ✓ (' + total + ' rows)')
@@ -2266,7 +2439,7 @@ function applyMeta(d) {
   }
 }
 
-// Lazy-load a single collection when needed (or when switching tabs)
+// Lazy-load a single collection when needed (parallel chunk fetching + IndexedDB cache)
 function loadSingleCollection(name, silent, done) {
   if (!isBackendConnected() || dataLoaded[name] || loadingCollections[name]) {
     if (done) done();
@@ -2274,38 +2447,186 @@ function loadSingleCollection(name, silent, done) {
   }
   loadingCollections[name] = true;
   const startVersion = localVersion;
-  const acc = [];
+  const chunkSize = hasServerSupabase ? 5000 : LOAD_CHUNK;
+  const concurrency = hasServerSupabase ? 4 : 3;
+  const knownTotal = Number(serverTotals[name] || 0);
 
-  const fetchChunk = (offset) => {
-    const msg = 'Loading ' + name + (offset ? ' (' + offset + ')' : '') + '…';
-    if (!silent) $('sync').textContent = msg;
-    callServer('loadCollectionChunk', [name, offset, LOAD_CHUNK], res => {
-      const items = (res && Array.isArray(res.items)) ? res.items : [];
-      for (let i = 0; i < items.length; i++) {
-        if (items[i] && typeof items[i] === 'object') acc.push(items[i]);
+  const finishSuccess = (acc) => {
+    delete loadingCollections[name];
+    if (localVersion === startVersion && !syncBusy) {
+      S[name] = acc;
+      dataLoaded[name] = true;
+      delete loadErrors[name];
+      idbPutCollection_(name, acc);
+      if (!silent) {
+        const stillLoading = Object.keys(loadingCollections).length;
+        $('sync').textContent = stillLoading ? ('Loading (' + stillLoading + ' left)…') : 'Refreshed';
       }
-      if (res && res.next < res.total) {
-        fetchChunk(res.next);
-        return;
-      }
-      delete loadingCollections[name];
-      if (localVersion === startVersion && !syncBusy) {
-        S[name] = acc;
-        dataLoaded[name] = true;
-        delete loadErrors[name];
-        if (!silent) $('sync').textContent = 'Refreshed';
-        if (!(silent && (openFilter || tab === 'Setting'))) render();
-      }
-      if (done) done();
-    }, e => {
-      delete loadingCollections[name];
-      loadErrors[name] = e && e.message ? e.message : String(e);
-      if (!silent) render();
-      if (done) done();
-    });
+      if (!(silent && (openFilter || tab === 'Setting'))) scheduleRender_();
+    }
+    if (done) done();
   };
 
-  fetchChunk(0);
+  const finishError = (e) => {
+    delete loadingCollections[name];
+    loadErrors[name] = e && e.message ? e.message : String(e);
+    if (!silent) scheduleRender_();
+    if (done) done();
+  };
+
+  const runParallelOffsets = (firstRes, initialTotal) => {
+    const total = Math.max(initialTotal || 0, (firstRes && firstRes.total) || 0);
+    const chunksMap = new Map();
+    let loadedRows = 0;
+
+    if (firstRes) {
+      const firstItems = Array.isArray(firstRes.items) ? firstRes.items.filter(x => x && typeof x === 'object') : [];
+      chunksMap.set(0, firstItems);
+      loadedRows += firstItems.length;
+      if (!firstItems.length || (firstRes.next >= total)) {
+        finishSuccess(firstItems);
+        return;
+      }
+    }
+
+    const queue = [];
+    let scheduledEnd = firstRes ? firstRes.next : 0;
+    while (scheduledEnd < total) {
+      queue.push(scheduledEnd);
+      scheduledEnd += chunkSize;
+    }
+
+    if (!queue.length) {
+      const acc = [];
+      Array.from(chunksMap.keys()).sort((a, b) => a - b).forEach(off => {
+        chunksMap.get(off).forEach(it => acc.push(it));
+      });
+      finishSuccess(acc);
+      return;
+    }
+
+    let aborted = false;
+    let active = 0;
+
+    const launchNext = () => {
+      if (aborted) return;
+      if (!queue.length && active === 0) {
+        const acc = [];
+        Array.from(chunksMap.keys()).sort((a, b) => a - b).forEach(off => {
+          chunksMap.get(off).forEach(it => acc.push(it));
+        });
+        finishSuccess(acc);
+        return;
+      }
+      while (active < concurrency && queue.length && !aborted) {
+        const off = queue.shift();
+        active++;
+        callServer('loadCollectionChunk', [name, off, chunkSize], res => {
+          active--;
+          if (aborted) return;
+          const items = (res && Array.isArray(res.items)) ? res.items.filter(x => x && typeof x === 'object') : [];
+          chunksMap.set(off, items);
+          loadedRows += items.length;
+          const srvTotal = Number((res && res.total) || total || loadedRows);
+          while (scheduledEnd < srvTotal) {
+            queue.push(scheduledEnd);
+            scheduledEnd += chunkSize;
+          }
+          if (!silent) {
+            $('sync').textContent = 'Loading ' + name + ' ' + Math.min(loadedRows, srvTotal) + '/' + srvTotal + '…';
+          }
+          launchNext();
+        }, e => {
+          active--;
+          if (aborted) return;
+          aborted = true;
+          finishError(e);
+        });
+      }
+    };
+
+    if (!silent) $('sync').textContent = 'Loading ' + name + (total ? (' (0/' + total + ')') : '') + '…';
+    launchNext();
+  };
+
+  if (hasServerSupabase) {
+    if (!silent) $('sync').textContent = 'Loading ' + name + '…';
+    callServer('getCollectionBounds', [name], bounds => {
+      const total = Number((bounds && bounds.total) || 0);
+      const minId = Number((bounds && bounds.minId) || 0);
+      const maxId = Number((bounds && bounds.maxId) || 0);
+      const batchId = String((bounds && bounds.batchId) || '');
+      if (!total || !maxId) {
+        finishSuccess([]);
+        return;
+      }
+
+      const streamCount = total > 20000 ? 4 : 1;
+      const span = Math.max(1, Math.ceil((maxId - minId + 1) / streamCount));
+      const streamBuckets = new Array(streamCount);
+      let loadedRows = 0;
+      let aborted = false;
+      let completedStreams = 0;
+      const cursorLimit = 10000;
+
+      for (let sIdx = 0; sIdx < streamCount; sIdx++) {
+        const rangeStart = minId + (sIdx * span);
+        const rangeEnd = (sIdx === streamCount - 1) ? maxId : Math.min(maxId, rangeStart + span - 1);
+        if (rangeStart > maxId) {
+          streamBuckets[sIdx] = [];
+          completedStreams++;
+          continue;
+        }
+        streamBuckets[sIdx] = [];
+        const pullNextPage = (afterId) => {
+          if (aborted) return;
+          callServer('loadCollectionCursor', [name, batchId, afterId, rangeEnd, cursorLimit], res => {
+            if (aborted) return;
+            const items = (res && Array.isArray(res.items)) ? res.items : [];
+            const bucket = streamBuckets[sIdx];
+            for (let i = 0; i < items.length; i++) {
+              if (items[i] && typeof items[i] === 'object') bucket.push(items[i]);
+            }
+            loadedRows += items.length;
+            if (!silent) {
+              const pct = total > 0 ? Math.min(100, Math.round((loadedRows / total) * 100)) : 0;
+              $('sync').textContent = 'Loading ' + name + ' ' + loadedRows.toLocaleString('en-IN') + '/' + total.toLocaleString('en-IN') + ' (' + pct + '%)…';
+            }
+            const nextCursor = Number((res && res.lastId) || afterId);
+            const cnt = Number((res && res.count) || items.length);
+            if (cnt >= cursorLimit && nextCursor < rangeEnd) {
+              pullNextPage(nextCursor);
+            } else {
+              completedStreams++;
+              if (completedStreams === streamCount) {
+                const merged = [];
+                for (let b = 0; b < streamBuckets.length; b++) {
+                  const arr = streamBuckets[b] || [];
+                  for (let j = 0; j < arr.length; j++) merged.push(arr[j]);
+                }
+                finishSuccess(merged);
+              }
+            }
+          }, e => {
+            if (aborted) return;
+            aborted = true;
+            finishError(e);
+          });
+        };
+        pullNextPage(rangeStart - 1);
+      }
+    }, finishError);
+    return;
+  }
+
+  if (knownTotal > 0) {
+    runParallelOffsets(null, knownTotal);
+  } else {
+    if (!silent) $('sync').textContent = 'Loading ' + name + '…';
+    callServer('loadCollectionChunk', [name, 0, chunkSize], res => {
+      runParallelOffsets(res, Number((res && res.total) || 0));
+    }, finishError);
+  }
 }
 
 // Ensure all collections needed by a tab are loaded
@@ -2331,13 +2652,19 @@ function loadEverything(silent, done) {
   loadInFlight = true;
   const startVersion = localVersion;
 
-  if (!silent) setLoadingText('Loading workspace data…');
+  if (!silent) {
+    setLoadingText('Loading workspace data…');
+    idbHydrateIntoState_().then(hydrated => {
+      if (hydrated && !(openFilter || tab === 'Setting')) scheduleRender_();
+    });
+  }
   $('sync').textContent = 'Loading…';
 
   callServer('loadInitialBundle', [], bundle => {
     if (bundle && bundle.meta) applyMeta(bundle.meta);
     const data = (bundle && bundle.data) || {};
     const complete = (bundle && bundle.complete) || {};
+    serverTotals = Object.assign({}, (bundle && bundle.totals) || {});
 
     if (localVersion === startVersion && !syncBusy) {
       LOAD_ORDER.forEach(name => {
@@ -2345,6 +2672,7 @@ function loadEverything(silent, done) {
           S[name] = Array.isArray(data[name]) ? data[name] : [];
           dataLoaded[name] = true;
           delete loadErrors[name];
+          idbPutCollection_(name, S[name]);
         } else {
           dataLoaded[name] = false;
         }
@@ -2353,14 +2681,14 @@ function loadEverything(silent, done) {
 
     ensureTabLoaded(tab, silent);
     const pending = LOAD_ORDER.filter(name => !dataLoaded[name]);
-    $('sync').textContent = pending.length ? ('Ready (' + pending.length + ' lazy)') : 'Refreshed';
-    if (!(silent && (openFilter || tab === 'Setting'))) render();
+    $('sync').textContent = pending.length ? ('Loading ' + pending.length + ' tab(s)…') : 'Refreshed';
+    if (!(silent && (openFilter || tab === 'Setting'))) scheduleRender_();
     finishAll();
   }, e => {
     const m = e && e.message ? e.message : String(e);
     LOAD_ORDER.forEach(k => { loadErrors[k] = m; });
     $('sync').textContent = 'Load failed: ' + m;
-    render();
+    scheduleRender_();
     finishAll();
   });
 }
@@ -5405,6 +5733,8 @@ function buildUnifiedRecoData() {
   // 5. Build initial ledger map from S.Sales
   const rowsMap = {};
   const orderIndex = {};
+  const saleRefByLine = {};
+  const saleRefByOrder = {};
   const makeEmptyRow = (ch, lineId, orderId) => ({
     key: '',
     channel: ch || 'Manual',
@@ -5458,8 +5788,13 @@ function buildUnifiedRecoData() {
     row.invoiceValue += Number(s.invoiceValue) || 0;
     row.saleAmount += Number(s.amount) || 0;
 
+    if (lid) {
+      const lkKey = `${ch}||${lid}`;
+      if (!saleRefByLine[lkKey]) saleRefByLine[lkKey] = s;
+    }
     if (oid) {
       const ok = `${ch}||${oid}`;
+      if (!saleRefByOrder[ok]) saleRefByOrder[ok] = s;
       if (!orderIndex[ok]) orderIndex[ok] = [];
       if (orderIndex[ok].indexOf(row) === -1) orderIndex[ok].push(row);
     }
@@ -5751,7 +6086,7 @@ function buildUnifiedRecoData() {
   const months = Object.keys(monthsMap).sort((a, b) => b.localeCompare(a)).map(k => ({ key: k, label: monthsMap[k] }));
   const channels = Object.keys(channelsMap);
 
-  recoCache = { sig, rows: allRows, months, channels, poolSummary };
+  recoCache = { sig, rows: allRows, months, channels, poolSummary, saleRefByLine, saleRefByOrder };
   return recoCache;
 }
 
@@ -6463,12 +6798,12 @@ const V = {
       </div>`;
 
     const kpiCard = (title, val, sub, accentBg, badgeTxt, onclickJs) =>
-      `<div ${onclickJs ? `onclick="${onclickJs}"` : ''} class="${card} exec-card ${onclickJs ? 'cursor-pointer' : ''} flex flex-col justify-between gap-1 p-2.5">
-        <div class="flex items-center justify-between gap-1.5">
-          <span class="text-[9.5px] uppercase tracking-wider font-bold text-slate-400">${title}</span>
-          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${accentBg}">${badgeTxt}</span>
+      `<div ${onclickJs ? `onclick="${onclickJs}"` : ''} class="${card} exec-card ${onclickJs ? 'cursor-pointer' : ''} min-w-0 overflow-hidden flex flex-col justify-between gap-1 p-2.5">
+        <div class="flex items-center justify-between gap-1.5 min-w-0">
+          <span class="text-[9.5px] uppercase tracking-wider font-bold text-slate-400 truncate">${title}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${accentBg}">${badgeTxt}</span>
         </div>
-        <div class="text-lg font-extrabold text-slate-900 dark:text-white font-mono-num tracking-tight leading-tight">${val}</div>
+        <div class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white font-mono-num tracking-tight leading-tight break-words">${val}</div>
         <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${sub}</div>
       </div>`;
 
@@ -6935,24 +7270,33 @@ const V = {
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Channel:</span>
           ${channelPillsHtml}
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-6 gap-2 pt-1">
-          <select onchange="setRecoState({month:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${monthOpts}</select>
-          <select onchange="setRecoState({status:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${statusOpts}</select>
-          <select onchange="setRecoState({audit:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${auditOpts}</select>
-          <select onchange="setRecoState({pl:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${plOpts}</select>
-          <input id="recoSearchInput" type="text" value="${escAttr(recoSearch)}" placeholder="Search Line ID / Order / SKU / NEFT..." oninput="setRecoState({search:this.value})" class="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px]">
-          <button type="button" onclick="clearRecoFilters()" class="border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Reset Filters</button>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
+          <select onchange="setRecoState({month:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${monthOpts}</select>
+          <select onchange="setRecoState({status:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${statusOpts}</select>
+          <select onchange="setRecoState({audit:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${auditOpts}</select>
+          <select onchange="setRecoState({pl:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${plOpts}</select>
+          <input id="recoSearchInput" type="text" value="${escAttr(recoSearch)}" placeholder="Search Line ID / Order / SKU / NEFT..." oninput="setRecoState({search:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px]">
+          <button type="button" onclick="clearRecoFilters()" class="w-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Reset Filters</button>
         </div>
       </div>`;
 
+    const recoKpiBox = (lbl, amt, toneCls) => {
+      const txt = inr(amt);
+      const szCls = txt.length > 13 ? 'text-[13px] xl:text-sm' : 'text-sm xl:text-[15px]';
+      return `<div class="${card} p-3 min-w-0 overflow-hidden flex flex-col justify-between">
+        <div class="text-[10px] uppercase font-bold text-slate-400 truncate" title="${escAttr(lbl)}">${lbl}</div>
+        <div class="${szCls} font-extrabold ${toneCls} mt-1 tabular-nums tracking-tight leading-snug break-all" title="${escAttr(txt)}">${txt}</div>
+      </div>`;
+    };
+
     const kpiStrip = `
-      <div class="grid grid-cols-2 md:grid-cols-6 gap-2.5 shrink-0">
-        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Net Sales (${sum.salesCount} Sales)</div><div class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">${inr(sum.netSales)}</div></div>
-        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Returns (C:${sum.cretCount} · RTO:${sum.rtoCount})</div><div class="text-base font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">${inr(sum.cretAmt + sum.rtoAmt)}</div></div>
-        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Total Deductions</div><div class="text-base font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums">${inr(sum.totalDeductions)}</div></div>
-        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Net Bank Settled</div><div class="text-base font-extrabold text-teal-600 dark:text-teal-400 mt-0.5 tabular-nums">${inr(sum.netSettled)}</div></div>
-        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Outstanding / Gap</div><div class="text-base font-extrabold ${Math.abs(sum.outstanding) > 2 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'} mt-0.5 tabular-nums">${inr(sum.outstanding)}</div></div>
-        <div class="${card} p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Net P&amp;L (${sum.marginPct.toFixed(1)}%)</div><div class="text-base font-extrabold ${sum.totalPl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} mt-0.5 tabular-nums">${inr(sum.totalPl)}</div></div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 shrink-0">
+        ${recoKpiBox(`Net Sales (${sum.salesCount} Sales)`, sum.netSales, 'text-slate-900 dark:text-white')}
+        ${recoKpiBox(`Returns (C:${sum.cretCount} · RTO:${sum.rtoCount})`, sum.cretAmt + sum.rtoAmt, 'text-amber-600 dark:text-amber-400')}
+        ${recoKpiBox('Total Deductions', sum.totalDeductions, 'text-rose-600 dark:text-rose-400')}
+        ${recoKpiBox('Net Bank Settled', sum.netSettled, 'text-teal-600 dark:text-teal-400')}
+        ${recoKpiBox('Outstanding / Gap', sum.outstanding, Math.abs(sum.outstanding) > 2 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}
+        ${recoKpiBox(`Net P&amp;L (${sum.marginPct.toFixed(1)}%)`, sum.totalPl, sum.totalPl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}
       </div>`;
 
     let bodyHtml = '';
@@ -6967,7 +7311,10 @@ const V = {
         bodyHtml = `<div class="${card} p-8 text-center text-xs text-slate-400">${data.rows.length ? 'No orders match the current filters.' : emptyMsgFor('Reconciliation')}</div>`;
       } else {
         const cardsHtml = slice.map(r => {
-          const saleObj = S.Sales.find(o => o && String(o.channel || 'Manual') === r.channel && (normRecoKey(o.lineId) === normRecoKey(r.lineId) || (r.orderId && normRecoKey(o.id) === normRecoKey(r.orderId))));
+          const rLk = normRecoKey(r.lineId);
+          const rOk = normRecoKey(r.orderId);
+          const saleObj = (rLk && data.saleRefByLine && data.saleRefByLine[`${r.channel}||${rLk}`]) ||
+            (rOk && data.saleRefByOrder && data.saleRefByOrder[`${r.channel}||${rOk}`]) || null;
           const flowIdx = saleObj ? FLOW.indexOf(saleObj.status) : -1;
           const nextStepBtn = (canUpdate && saleObj && flowIdx > 0 && saleObj.status !== 'Delivered')
             ? `<button type="button" onclick="setStatus('${escAttr(saleObj.id)}','${escAttr(FLOW[flowIdx + 1])}')" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-[10px] font-semibold hover:opacity-90">Mark ${esc(FLOW[flowIdx + 1])}</button>`
@@ -7917,7 +8264,10 @@ const V = {
               ? 'All data, auth &amp; Flipkart Review Queue run directly on Supabase Postgres via Render (no Apps Script redeploys needed).'
               : 'Render par <b>SUPABASE_URL</b> aur <b>SUPABASE_SERVICE_ROLE_KEY</b> environment variables set karte hi direct Postgres database active ho jayega.'}</p>
           </div>
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold self-start sm:self-auto ${hasServerSupabase ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${hasServerSupabase ? '● Supabase Connected ✓' : 'Supabase Key Pending'}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            ${hasServerSupabase && (hasServerEnvGasUrl || gasApiUrl) ? `<button type="button" onclick="migrateGasDataToSupabase()" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold">⚡ Import GAS Data → Supabase</button>` : ''}
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold self-start sm:self-auto ${hasServerSupabase ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${hasServerSupabase ? '● Supabase Connected ✓' : 'Supabase Key Pending'}</span>
+          </div>
         </div>
       </div>
       <div class="${card} border border-emerald-200/80 dark:border-emerald-800/60 space-y-2.5">
