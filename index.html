@@ -2256,7 +2256,8 @@ function filterTable(name, head, dataItems, getters, rows) {
   const safe = name.replace(/[^a-zA-Z0-9]/g, '_');
   const headerHtml = head.map((h, i) => {
     const isActive = isColFiltered(name, i);
-    return `<th class="${th}"><div class="hdr-wrap"><span>${esc(h)}</span><span id="hdr-icon-${safe}-${i}" class="hdr-icon ${isActive ? 'active' : ''}" title="Filter" onclick="toggleFilterDropdown('${escAttr(name)}', ${i}, event)">▼</span></div></th>`;
+    const hasFilter = !!(getters && getters[i]);
+    return `<th class="${th}"><div class="hdr-wrap"><span>${esc(h)}</span>${hasFilter ? `<span id="hdr-icon-${safe}-${i}" class="hdr-icon ${isActive ? 'active' : ''}" title="Filter" onclick="toggleFilterDropdown('${escAttr(name)}', ${i}, event)">▼</span>` : ''}</div></th>`;
   }).join('');
 
   const bodyHtml = rows.length
@@ -5977,15 +5978,6 @@ function getMappedPayments() {
 
 // ---------- Unified Multi-Channel Reconciliation Engine ----------
 let recoSubTab = 'orders';
-let recoChannelFilter = 'ALL';
-let recoMonthFilter = 'ALL';
-let recoStatusFilter = 'ALL';
-let recoAuditFilter = 'ALL';
-let recoPlFilter = 'ALL';
-let recoSearch = '';
-let recoPage = 1;
-let recoPageSize = 25;
-let recoUseGst18 = false;
 let recoExpandedChannels = {};
 
 function cleanRecoId(v) {
@@ -6044,7 +6036,7 @@ function computeUnifiedFinalStatus_(r) {
 function buildUnifiedRecoData() {
   const sLen = S.Sales.length, rLen = S.Returns.length, pLen = S.Payments.length;
   const poLen = S.PurchaseOrders.length, prLen = S.Products.length, bLen = S.BankDetails.length;
-  const sig = `${sLen}|${rLen}|${pLen}|${poLen}|${prLen}|${bLen}|${localVersion}|${payMapVersion}|${recoUseGst18 ? 1 : 0}`;
+  const sig = `${sLen}|${rLen}|${pLen}|${poLen}|${prLen}|${bLen}|${localVersion}|${payMapVersion}`;
   if (recoCache && recoCache.sig === sig) return recoCache;
 
   const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -6348,7 +6340,6 @@ function buildUnifiedRecoData() {
   // 9. Attach Purchase Costs & Finalize Status / Audit / P&L
   const monthsMap = {};
   const channelsMap = {};
-  const gstMult = recoUseGst18 ? 1.18 : 1;
 
   allRows.forEach(row => {
     const mi = parseRecoMonthInfo(row.invoiceDate || row.orderDate || row.payDates[0] || '');
@@ -6390,11 +6381,11 @@ function buildUnifiedRecoData() {
     row.effectiveCn = row.cnAmount || inferredRevVal;
     row.netSales = row.finalStatus === 'Cancelled' ? 0 : Math.max(0, row.grossSales - (row.finalStatus === 'Sales' ? 0 : row.effectiveCn));
 
-    const effShipping = Math.abs(row.shippingFee) * gstMult;
-    const effPickPack = Math.abs(row.pickAndPackFee) * gstMult;
-    const effFixed = Math.abs(row.fixedFee) * gstMult;
-    const effPg = Math.abs(row.paymentGatewayFee) * gstMult;
-    const effRevShip = Math.abs(row.reverseShippingFee) * gstMult;
+    const effShipping = Math.abs(row.shippingFee);
+    const effPickPack = Math.abs(row.pickAndPackFee);
+    const effFixed = Math.abs(row.fixedFee);
+    const effPg = Math.abs(row.paymentGatewayFee);
+    const effRevShip = Math.abs(row.reverseShippingFee);
 
     row.totalOrderFees = Math.abs(row.commission) + effShipping + effPickPack + effFixed + effPg +
       Math.abs(row.logisticsCommission) + Math.abs(row.collectionFee) + effRevShip +
@@ -6470,24 +6461,11 @@ function buildUnifiedRecoData() {
 
 function setRecoState(patch) {
   if (patch.subTab !== undefined) recoSubTab = patch.subTab;
-  if (patch.channel !== undefined) { recoChannelFilter = patch.channel; recoPage = 1; }
-  if (patch.month !== undefined) { recoMonthFilter = patch.month; recoPage = 1; }
-  if (patch.status !== undefined) { recoStatusFilter = patch.status; recoPage = 1; }
-  if (patch.audit !== undefined) { recoAuditFilter = patch.audit; recoPage = 1; }
-  if (patch.pl !== undefined) { recoPlFilter = patch.pl; recoPage = 1; }
-  if (patch.search !== undefined) { recoSearch = patch.search; recoPage = 1; }
-  if (patch.page !== undefined) recoPage = Math.max(1, patch.page);
-  if (patch.gst18 !== undefined) { recoUseGst18 = !!patch.gst18; recoCache = null; }
-  render();
-}
-function clearRecoFilters() {
-  recoChannelFilter = 'ALL';
-  recoMonthFilter = 'ALL';
-  recoStatusFilter = 'ALL';
-  recoAuditFilter = 'ALL';
-  recoPlFilter = 'ALL';
-  recoSearch = '';
-  recoPage = 1;
+  if (patch.colFilter !== undefined) {
+    filterState.Reconciliation = Object.assign({}, patch.colFilter);
+    pageState.Reconciliation = 1;
+  }
+  openFilter = null;
   render();
 }
 function toggleRecoChannelExpand(ch) {
@@ -6499,22 +6477,6 @@ function openRecoTxByKey(key) {
   const r = data.rows.find(x => x.key === key);
   if (!r) return;
   openTxHistory({ channel: r.channel, lineId: r.lineId, orderId: r.orderId, sku: r.sku, key: 'reco|' + r.lineId });
-}
-
-function filterRecoRows_(data) {
-  const q = String(recoSearch || '').trim().toLowerCase();
-  return data.rows.filter(r => {
-    if (recoChannelFilter !== 'ALL' && r.channel !== recoChannelFilter) return false;
-    if (recoMonthFilter !== 'ALL' && r.monthKey !== recoMonthFilter) return false;
-    if (recoStatusFilter !== 'ALL' && r.finalStatus !== recoStatusFilter) return false;
-    if (recoAuditFilter !== 'ALL' && r.auditRemark !== recoAuditFilter) return false;
-    if (recoPlFilter !== 'ALL' && r.plClass !== recoPlFilter) return false;
-    if (q) {
-      const hay = [r.channel, r.lineId, r.orderId, r.sku, r.skuName, r.invoiceNo, r.cnNo, ...r.neftRefs, ...r.cPaymentNos, r.purBillNo, r.auditRemark].join(' ').toLowerCase();
-      if (hay.indexOf(q) === -1) return false;
-    }
-    return true;
-  });
 }
 
 function summarizeRecoRows_(rows, poolSummary) {
@@ -6529,7 +6491,6 @@ function summarizeRecoRows_(rows, poolSummary) {
     profitCount: 0, lossCount: 0, neutralCount: 0, profitAmt: 0, lossAmt: 0, totalPl: 0,
     cnMissingCount: 0, payPendingCount: 0, purMissingCount: 0, gapCount: 0, missingSalesCount: 0
   };
-  const gstMult = recoUseGst18 ? 1.18 : 1;
 
   rows.forEach(r => {
     if (r.finalStatus === 'Sales') s.salesCount++;
@@ -6550,9 +6511,9 @@ function summarizeRecoRows_(rows, poolSummary) {
     s.refunds += Math.abs(r.refundAmt);
 
     s.commission += Math.abs(r.commission);
-    s.fwdShip += Math.abs(r.shippingFee) * gstMult;
-    s.revShip += Math.abs(r.reverseShippingFee) * gstMult;
-    s.pickFixedPgColl += (Math.abs(r.pickAndPackFee) + Math.abs(r.fixedFee) + Math.abs(r.paymentGatewayFee)) * gstMult + Math.abs(r.collectionFee) + Math.abs(rowOr(r.logisticsCommission));
+    s.fwdShip += Math.abs(r.shippingFee);
+    s.revShip += Math.abs(r.reverseShippingFee);
+    s.pickFixedPgColl += Math.abs(r.pickAndPackFee) + Math.abs(r.fixedFee) + Math.abs(r.paymentGatewayFee) + Math.abs(r.collectionFee) + Math.abs(rowOr(r.logisticsCommission));
     s.miscFees += Math.abs(r.installationFee) + Math.abs(r.techVisitFee) + Math.abs(r.uninstallationPackagingFee) + Math.abs(r.customerAddonsRecovery) + Math.abs(r.franchiseFee) + Math.abs(r.shopsyMarketingFee) + Math.abs(r.productCancellation);
     s.taxes += r.totalTaxes;
     s.orderChargePool += r.totalDirectCharge;
@@ -6577,53 +6538,14 @@ function summarizeRecoRows_(rows, poolSummary) {
     else if (r.auditRemark === 'Missing in Sales') s.missingSalesCount++;
   });
 
-  if (poolSummary && recoMonthFilter === 'ALL' && recoStatusFilter === 'ALL' && recoAuditFilter === 'ALL' && recoPlFilter === 'ALL' && !recoSearch.trim()) {
-    if (recoChannelFilter === 'ALL') {
-      s.unallocChargePool = poolSummary.unallocated.ads + poolSummary.unallocated.fines + poolSummary.unallocated.ra;
-    } else if (poolSummary.byChannel[recoChannelFilter]) {
-      const c = poolSummary.byChannel[recoChannelFilter];
-      s.unallocChargePool = c.unallocAds + c.unallocFines + c.unallocRa;
-    }
+  if (poolSummary) {
+    s.unallocChargePool = poolSummary.unallocated.ads + poolSummary.unallocated.fines + poolSummary.unallocated.ra;
   }
   s.netCustRealization = s.fwdCustPaid + s.custAddOns - s.sellerOfferShare - s.refunds;
   s.marginPct = s.netPurchase > 0 ? (s.totalPl / s.netPurchase) * 100 : (s.netSales > 0 ? (s.totalPl / s.netSales) * 100 : 0);
   return s;
 }
 function rowOr(v) { return Number(v) || 0; }
-
-function exportRecoCsv() {
-  const data = buildUnifiedRecoData();
-  const rows = filterRecoRows_(data);
-  if (!rows.length) { alert('No reconciliation rows to export.'); return; }
-  const headers = [
-    'Channel','Order Line ID','Order ID','Month','SKU','Invoice No','Invoice Date','Gross Sales',
-    'CN No','CN Value','Net Sales','Fwd Settled','Rev Settled','Commission','Shipping Fee',
-    'Reverse Shipping','Other Fees','TCS/TDS/GST','Ads/Fines/RA Alloc','Net Settled','Outstanding Gap',
-    'Purchase Bill No','Net Purchase','Net P&L','Margin %','Final Status','Audit Remark'
-  ];
-  const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lines = [headers.map(csvCell).join(',')];
-  rows.forEach(r => {
-    const otherFees = r.totalOrderFees - Math.abs(r.commission) - Math.abs(r.shippingFee) - Math.abs(r.reverseShippingFee);
-    lines.push([
-      r.channel, r.lineId, r.orderId, r.monthLabel, r.sku, r.invoiceNo, r.invoiceDate, r.grossSales.toFixed(2),
-      r.cnNo, r.effectiveCn.toFixed(2), r.netSales.toFixed(2), r.fwdSettled.toFixed(2), r.revSettled.toFixed(2),
-      r.commission.toFixed(2), r.shippingFee.toFixed(2), r.reverseShippingFee.toFixed(2),
-      otherFees.toFixed(2), r.totalTaxes.toFixed(2), (r.totalDirectCharge + r.totalAllocCharge).toFixed(2),
-      r.netSettled.toFixed(2), r.outstanding.toFixed(2), r.purBillNo || r.purSource,
-      r.netPurchase.toFixed(2), r.pl.toFixed(2), r.marginPct.toFixed(2), r.finalStatus, r.auditRemark
-    ].map(csvCell).join(','));
-  });
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `luaak_reco_${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
 
 // ---------- Executive Dashboard Analytics, India State Map & Forecasting Engine ----------
 let dashChannelFilter = 'ALL';
@@ -7574,11 +7496,26 @@ const V = {
     return filterTable('Sales', head, visibleSales, getters, rows) + pager('Sales', info);
   },
   Reconciliation() {
-    if (recoChannelFilter !== 'ALL' && !isChannelEnabled(recoChannelFilter)) recoChannelFilter = 'ALL';
     const data = buildUnifiedRecoData();
-    const activeCh = getActiveChannels();
-    const filtered = filterRecoRows_(data);
-    const sum = summarizeRecoRows_(filtered, data.poolSummary);
+    const visibleRecoRows = data.rows.filter(r => r && (!r.channel || isChannelEnabled(r.channel)));
+
+    const head = ['Channel', 'Order Line ID', 'Order ID', 'Month', 'SKU', 'Status', 'Book Net', 'Return / CN', 'Fees & Tax', 'Bank Settled', 'Audit', 'Details'];
+    const getters = [
+      r => r.channel || '',
+      r => r.lineId || '',
+      r => r.orderId || '',
+      r => r.monthLabel || '',
+      r => r.sku || '',
+      r => r.finalStatus || '',
+      r => r.netSales || 0,
+      r => r.effectiveCn || 0,
+      r => r.totalDeductions || 0,
+      r => r.netSettled || 0,
+      r => r.auditRemark || '',
+      null
+    ];
+    const filteredOrders = applyFilters('Reconciliation', visibleRecoRows, getters);
+    const sum = summarizeRecoRows_(filteredOrders, data.poolSummary);
 
     const recoPill = (active, label, onclickJs) =>
       `<button type="button" onclick="${onclickJs}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${active ? 'bg-slate-900 dark:bg-emerald-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'}">${label}</button>`;
@@ -7612,134 +7549,54 @@ const V = {
         <div class="px-3 py-1.5">${rowsHtml}</div>
       </div>`;
 
-    // Compact Toolbar: Sub-tabs + Channel Select + Filters
     const subTabsHtml = [
-      ['orders', `📦 Order Level Reco (${filtered.length})`],
+      ['orders', `📦 Order Level Reco (${filteredOrders.length})`],
       ['summary', '📊 Summary'],
       ['mom', '🗓️ Monthly'],
       ['channelPl', '💹 Channel P&L']
     ].map(([id, lbl]) => recoPill(recoSubTab === id, lbl, `setRecoState({subTab:'${id}'})`)).join('');
 
-    const chOpts = `<option value="ALL">All Channels</option>` +
-      activeCh.map(c => `<option value="${escAttr(c)}" ${recoChannelFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
-
-    const monthOpts = `<option value="ALL">All Months</option>` +
-      data.months.map(m => `<option value="${escAttr(m.key)}" ${recoMonthFilter === m.key ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
-    const statusOpts = ['ALL','Sales','C-Return','RTO','Cancelled','In-Transit / Open']
-      .map(s => `<option value="${escAttr(s)}" ${recoStatusFilter === s ? 'selected' : ''}>${s === 'ALL' ? 'All Status' : esc(s)}</option>`).join('');
-    const auditOpts = ['ALL','Matched','CN Missing','Payment Pending','Purchase Missing','Purchase Return Pending','Settlement Gap','Missing in Sales']
-      .map(a => `<option value="${escAttr(a)}" ${recoAuditFilter === a ? 'selected' : ''}>${a === 'ALL' ? 'All Audit' : esc(a)}</option>`).join('');
-
-    const headerBar = `
-      <div class="${card} p-2.5 space-y-2 shrink-0">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-1.5">${subTabsHtml}</div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer" title="Apply 1.18x GST multiplier on raw Myntra Shipping, Pick&Pack, Fixed, PG, Reverse Shipping fees">
-              <input type="checkbox" ${recoUseGst18 ? 'checked' : ''} onchange="setRecoState({gst18:this.checked})" class="accent-emerald-600">
-              <span>+18% GST</span>
-            </label>
-            <button type="button" onclick="exportRecoCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shadow-sm transition-colors">⬇️ Export CSV</button>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 md:grid-cols-6 gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
-          <select onchange="setRecoState({channel:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">${chOpts}</select>
-          <select onchange="setRecoState({month:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${monthOpts}</select>
-          <select onchange="setRecoState({status:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${statusOpts}</select>
-          <select onchange="setRecoState({audit:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${auditOpts}</select>
-          <input id="recoSearchInput" type="text" value="${escAttr(recoSearch)}" placeholder="Search Line ID / Order / SKU..." oninput="setRecoState({search:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px]">
-          <button type="button" onclick="clearRecoFilters()" class="w-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Reset</button>
-        </div>
+    const subNavHtml = `
+      <div class="${card} mb-2 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">${subTabsHtml}</div>
+        <span class="text-[11px] text-slate-500 dark:text-slate-400">Base: <b>Sales</b> (${visibleRecoRows.length} rows)</span>
       </div>`;
-
-    let bodyHtml = '';
 
     if (recoSubTab === 'orders') {
       const canUpdate = canPerformAction('updateStatus');
-      const totalPages = Math.max(1, Math.ceil(filtered.length / recoPageSize));
-      const curPage = Math.min(recoPage, totalPages);
-      const slice = filtered.slice((curPage - 1) * recoPageSize, curPage * recoPageSize);
+      const totalSettled = filteredOrders.reduce((s, r) => s + (Number(r.netSettled) || 0), 0);
+      const info = paginate('Reconciliation', filteredOrders, totalSettled, 'Net Settled');
+      const rows = info.slice.map(r => {
+        const rLk = normRecoKey(r.lineId);
+        const rOk = normRecoKey(r.orderId);
+        const saleObj = (rLk && data.saleRefByLine && data.saleRefByLine[`${r.channel}||${rLk}`]) ||
+          (rOk && data.saleRefByOrder && data.saleRefByOrder[`${r.channel}||${rOk}`]) || null;
+        const flowIdx = saleObj ? FLOW.indexOf(saleObj.status) : -1;
+        const nextStepBtn = (canUpdate && saleObj && flowIdx > 0 && saleObj.status !== 'Delivered')
+          ? `<button type="button" onclick="setStatus('${escAttr(saleObj.id)}','${escAttr(FLOW[flowIdx + 1])}')" class="px-2 py-0.5 rounded bg-slate-900 dark:bg-emerald-600 text-white text-[10px] font-semibold hover:opacity-90 whitespace-nowrap">${esc(FLOW[flowIdx + 1])}</button>`
+          : '';
+        return {
+          cells: [
+            chBadge(r.channel),
+            `<b>${esc(r.lineId || '-')}</b>`,
+            esc(r.orderId || '-'),
+            esc(r.monthLabel || '-'),
+            `<span class="font-mono text-[11px]" title="${escAttr(r.skuName || '')}">${esc(r.sku || '-')}</span>`,
+            statusBadgeHtml(r.finalStatus),
+            `<b>${inr(r.netSales)}</b>`,
+            r.effectiveCn > 0 ? `<span class="text-amber-600 dark:text-amber-400 font-semibold">${inr(r.effectiveCn)}</span>` : '-',
+            `<span class="text-rose-600 dark:text-rose-400">${inr(r.totalDeductions)}</span>`,
+            `<span class="font-bold text-teal-600 dark:text-teal-400">${inr(r.netSettled)}</span>`,
+            auditBadgeHtml(r.auditRemark),
+            `<div class="inline-flex items-center gap-1">${nextStepBtn}<button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold">Details</button></div>`
+          ]
+        };
+      });
+      return subNavHtml + filterTable('Reconciliation', head, visibleRecoRows, getters, rows) + pager('Reconciliation', info);
+    }
 
-      if (!filtered.length) {
-        bodyHtml = `<div class="${card} p-8 text-center text-xs text-slate-400">${data.rows.length ? 'No orders match the current filters.' : emptyMsgFor('Reconciliation')}</div>`;
-      } else {
-        const tableRowsHtml = slice.map(r => {
-          const rLk = normRecoKey(r.lineId);
-          const rOk = normRecoKey(r.orderId);
-          const saleObj = (rLk && data.saleRefByLine && data.saleRefByLine[`${r.channel}||${rLk}`]) ||
-            (rOk && data.saleRefByOrder && data.saleRefByOrder[`${r.channel}||${rOk}`]) || null;
-          const flowIdx = saleObj ? FLOW.indexOf(saleObj.status) : -1;
-          const nextStepBtn = (canUpdate && saleObj && flowIdx > 0 && saleObj.status !== 'Delivered')
-            ? `<button type="button" onclick="setStatus('${escAttr(saleObj.id)}','${escAttr(FLOW[flowIdx + 1])}')" class="px-2 py-1 rounded bg-slate-900 dark:bg-emerald-600 text-white text-[10px] font-semibold hover:opacity-90 whitespace-nowrap">${esc(FLOW[flowIdx + 1])}</button>`
-            : '';
-
-          return `<tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
-            <td class="p-2 whitespace-nowrap">${chBadge(r.channel)}</td>
-            <td class="p-2 whitespace-nowrap">
-              <div class="font-bold text-slate-900 dark:text-white">${esc(r.lineId || r.orderId || '-')}</div>
-              <div class="text-[10px] text-slate-400">${r.orderId && r.orderId !== r.lineId ? 'Ord: ' + esc(r.orderId) + ' · ' : ''}${esc(r.orderDate ? r.orderDate.slice(0, 10) : r.monthLabel)}</div>
-            </td>
-            <td class="p-2 max-w-[160px] truncate" title="${escAttr((r.sku || '') + ' ' + (r.skuName || ''))}">
-              <div class="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200 truncate">${esc(r.sku || '-')}</div>
-              <div class="text-[10px] text-slate-400 truncate">${esc(r.skuName || '')}</div>
-            </td>
-            <td class="p-2 whitespace-nowrap">${statusBadgeHtml(r.finalStatus)}</td>
-            <td class="p-2 text-right tabular-nums whitespace-nowrap">
-              <div class="font-bold text-slate-900 dark:text-white">${inr(r.netSales)}</div>
-              <div class="text-[10px] text-slate-400">Gross ${inr(r.grossSales)}</div>
-            </td>
-            <td class="p-2 text-right tabular-nums whitespace-nowrap ${r.effectiveCn > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">
-              ${r.effectiveCn > 0 ? inr(r.effectiveCn) : '-'}
-              ${r.cnNo ? `<div class="text-[9.5px] text-slate-400">${esc(r.cnNo)}</div>` : ''}
-            </td>
-            <td class="p-2 text-right tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400">${inr(r.totalDeductions)}</td>
-            <td class="p-2 text-right tabular-nums whitespace-nowrap">
-              <div class="font-bold text-teal-600 dark:text-teal-400">${inr(r.netSettled)}</div>
-              <div class="text-[10px] ${Math.abs(r.outstanding) > 2 ? 'text-rose-500 font-semibold' : 'text-emerald-600'}">${r.bankMatched ? 'Bank ✓' : (Math.abs(r.outstanding) > 2 ? 'Gap ' + inr(r.outstanding) : '-')}</div>
-            </td>
-            <td class="p-2 whitespace-nowrap">${auditBadgeHtml(r.auditRemark)}</td>
-            <td class="p-2 whitespace-nowrap text-right">
-              <div class="inline-flex items-center gap-1">
-                ${nextStepBtn}
-                <button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200">Details</button>
-              </div>
-            </td>
-          </tr>`;
-        }).join('');
-
-        const pagerBar = `<div class="${card} px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-          <span class="text-slate-500 dark:text-slate-400">Showing ${(curPage - 1) * recoPageSize + 1}–${Math.min(filtered.length, curPage * recoPageSize)} of <b>${filtered.length}</b> orders (Base: Sales)</span>
-          <div class="flex items-center gap-1.5">
-            <button type="button" ${curPage <= 1 ? 'disabled' : ''} onclick="setRecoState({page:${curPage - 1}})" class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 font-semibold">Prev</button>
-            <span class="px-2 font-semibold">Page ${curPage} / ${totalPages}</span>
-            <button type="button" ${curPage >= totalPages ? 'disabled' : ''} onclick="setRecoState({page:${curPage + 1}})" class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 font-semibold">Next</button>
-          </div>
-        </div>`;
-
-        bodyHtml = `<div class="space-y-2.5">
-          <div class="${card} p-0 overflow-auto max-h-[68vh]">
-            <table class="w-full text-left table-text border-collapse">
-              <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase text-slate-500 z-10">
-                <tr>
-                  <th class="p-2">Channel</th>
-                  <th class="p-2">Order Line / Order ID</th>
-                  <th class="p-2">SKU</th>
-                  <th class="p-2">Status</th>
-                  <th class="p-2 text-right">Book Net</th>
-                  <th class="p-2 text-right">Return / CN</th>
-                  <th class="p-2 text-right">Fees &amp; Tax</th>
-                  <th class="p-2 text-right">Bank Settled</th>
-                  <th class="p-2">Audit</th>
-                  <th class="p-2 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${tableRowsHtml}</tbody>
-            </table>
-          </div>
-          ${pagerBar}
-        </div>`;
-      }
-    } else if (recoSubTab === 'summary') {
+    let bodyHtml = '';
+    if (recoSubTab === 'summary') {
       const box1 = secCard('1. NET SALES FLOW (LINE-BY-LINE)', 'bg-sky-50/90 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200',
         lineRow(`Total Ordered / Invoiced Sales (${sum.count} rows)`, inr(sum.grossSales)) +
         lineRow(`Less: Cancelled (${sum.cancelCount})`, `-${inr(sum.cancelAmt)}`, 'text-slate-500') +
@@ -7770,7 +7627,7 @@ const V = {
       );
 
       const jumpAudit = (a, cnt, tone) =>
-        `<button type="button" onclick="setRecoState({subTab:'orders',audit:'${escAttr(a)}'})" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold ${tone} hover:opacity-85">${esc(a)}: <b>${cnt}</b></button>`;
+        `<button type="button" onclick="setRecoState({subTab:'orders',colFilter:{10:{'${escAttr(a)}':true}}})" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold ${tone} hover:opacity-85">${esc(a)}: <b>${cnt}</b></button>`;
 
       const box4 = secCard('4. BANK SETTLEMENT, AUDIT & NET P&L', 'bg-teal-50/90 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200',
         lineRow('Gross Order Payout (Before Pool Alloc)', inr(sum.grossOrderSettled)) +
@@ -7793,12 +7650,12 @@ const V = {
             ${jumpAudit('Payment Pending', sum.payPendingCount, 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-700/50')}
             ${jumpAudit('Purchase Missing', sum.purMissingCount, 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-700/50')}
             ${jumpAudit('Missing in Sales', sum.missingSalesCount, 'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-700/50')}
-            ${jumpAudit('Matched', filtered.filter(x => x.auditRemark === 'Matched').length, 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-700/50')}
+            ${jumpAudit('Matched', filteredOrders.filter(x => x.auditRemark === 'Matched').length, 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-700/50')}
           </div>
         </div>`;
     } else if (recoSubTab === 'mom') {
       const mBuckets = {};
-      filtered.forEach(r => {
+      filteredOrders.forEach(r => {
         if (!mBuckets[r.monthKey]) mBuckets[r.monthKey] = { key: r.monthKey, label: r.monthLabel, rows: [] };
         mBuckets[r.monthKey].rows.push(r);
       });
@@ -7820,7 +7677,7 @@ const V = {
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             ${mList.map(m => {
               const ms = m.sum;
-              return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer" onclick="setRecoState({subTab:'orders',month:'${escAttr(m.key)}'})">
+              return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer" onclick="setRecoState({subTab:'orders',colFilter:{3:{'${escAttr(m.label)}':true}}})">
                 <td class="p-2.5 font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">${esc(m.label)}</td>
                 <td class="p-2.5 text-right tabular-nums">${ms.count}</td>
                 <td class="p-2.5 text-right tabular-nums text-emerald-600 font-semibold">${ms.salesCount}</td>
@@ -7856,7 +7713,7 @@ const V = {
       </div>`;
     } else {
       const chBuckets = {};
-      filtered.forEach(r => {
+      filteredOrders.forEach(r => {
         if (!chBuckets[r.channel]) chBuckets[r.channel] = { channel: r.channel, rows: [], months: {} };
         chBuckets[r.channel].rows.push(r);
         if (!chBuckets[r.channel].months[r.monthKey]) chBuckets[r.channel].months[r.monthKey] = { key: r.monthKey, label: r.monthLabel, rows: [] };
@@ -7880,7 +7737,7 @@ const V = {
               const exp = !!recoExpandedChannels[cb.channel];
               const mRows = exp ? Object.values(cb.months).sort((a, b) => b.key.localeCompare(a.key)).map(mb => {
                 const ms = summarizeRecoRows_(mb.rows, null);
-                return `<tr class="bg-slate-50/70 dark:bg-slate-900/60 hover:bg-slate-100/70 dark:hover:bg-slate-800/50 cursor-pointer" onclick="setRecoState({subTab:'orders',channel:'${escAttr(cb.channel)}',month:'${escAttr(mb.key)}'})">
+                return `<tr class="bg-slate-50/70 dark:bg-slate-900/60 hover:bg-slate-100/70 dark:hover:bg-slate-800/50 cursor-pointer" onclick="setRecoState({subTab:'orders',colFilter:{0:{'${escAttr(cb.channel)}':true},3:{'${escAttr(mb.label)}':true}}})">
                   <td class="p-2 pl-8 text-[11px] font-medium text-slate-600 dark:text-slate-300">↳ ${esc(mb.label)}</td>
                   <td class="p-2 text-right tabular-nums">${ms.count}</td>
                   <td class="p-2 text-right tabular-nums text-emerald-600">${ms.profitCount}</td>
@@ -7914,7 +7771,7 @@ const V = {
       </div>`;
     }
 
-    return `<div class="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto">${headerBar}${bodyHtml}</div>`;
+    return subNavHtml + `<div class="flex-1 min-h-0 overflow-y-auto">${bodyHtml}</div>`;
   },
   'Payment received'() {
     const activeCh = getActiveChannels();
@@ -9715,7 +9572,7 @@ function render(fromFit) {
   if ($('headerTabIcon')) $('headerTabIcon').innerHTML = TAB_ICONS[tab] || TAB_ICONS.Dashboard;
 
   const activeEl = document.activeElement;
-  const focusId = activeEl && (activeEl.id === 'dashProductSearchInput' || activeEl.id === 'recoSearchInput') ? activeEl.id : '';
+  const focusId = activeEl && activeEl.id === 'dashProductSearchInput' ? activeEl.id : '';
   const selStart = focusId && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
   const selEnd = focusId && typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null;
 
