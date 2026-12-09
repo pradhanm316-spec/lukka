@@ -288,6 +288,101 @@
     color: #94a3b8;
   }
   .luaak-tagline span { color: #34d399; }
+
+  /* --- BLACK & WHITE GLOSSY DARK MODE + SUBTLE ANIMATED BACKGROUND --- */
+  html.dark body {
+    background: #000000 !important;
+    color: #f8fafc !important;
+  }
+  html.dark .app-main {
+    position: relative;
+    background: #020203;
+  }
+  @keyframes bwDarkAura {
+    0%   { transform: translate3d(-4%, -3%, 0) scale(1); opacity: 0.55; }
+    50%  { transform: translate3d(4%, 3%, 0) scale(1.06); opacity: 0.8; }
+    100% { transform: translate3d(-4%, -3%, 0) scale(1); opacity: 0.55; }
+  }
+  @keyframes bwGridDrift {
+    0%   { background-position: 0 0, 0 0; }
+    100% { background-position: 64px 64px, -64px 64px; }
+  }
+  html.dark .app-main::before {
+    content: "";
+    position: fixed;
+    inset: -12%;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(620px circle at 22% 18%, rgba(255,255,255,0.085), transparent 62%),
+      radial-gradient(540px circle at 82% 76%, rgba(255,255,255,0.065), transparent 64%),
+      radial-gradient(420px circle at 52% 45%, rgba(226,232,240,0.045), transparent 68%);
+    animation: bwDarkAura 16s ease-in-out infinite;
+  }
+  html.dark .app-main::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.28;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 64px 64px;
+    animation: bwGridDrift 42s linear infinite;
+  }
+  html.dark .app-main > * { position: relative; z-index: 1; }
+  html.dark #nav {
+    background: linear-gradient(180deg, rgba(8,8,10,0.97) 0%, rgba(0,0,0,0.99) 100%) !important;
+    border-right: 1px solid rgba(255,255,255,0.14) !important;
+    box-shadow: 10px 0 34px rgba(0,0,0,0.85) !important;
+  }
+  html.dark header {
+    background: linear-gradient(180deg, rgba(18,18,20,0.86), rgba(8,8,10,0.82)) !important;
+    backdrop-filter: blur(18px) saturate(115%);
+    border-bottom: 1px solid rgba(255,255,255,0.14) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 8px 24px rgba(0,0,0,0.6) !important;
+  }
+  html.dark .data-card,
+  html.dark .exec-card,
+  html.dark .pager-bar,
+  html.dark #view .rounded-xl.border,
+  html.dark #topMenuDropdown,
+  html.dark #globalSearchPopover {
+    background: linear-gradient(155deg, rgba(28,28,31,0.78) 0%, rgba(9,9,11,0.88) 100%) !important;
+    backdrop-filter: blur(16px) saturate(110%);
+    -webkit-backdrop-filter: blur(16px) saturate(110%);
+    border-color: rgba(255,255,255,0.15) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 12px 28px -8px rgba(0,0,0,0.78) !important;
+  }
+  html.dark .table-container thead th {
+    background: rgba(16,16,18,0.94) !important;
+    color: #e5e5e5 !important;
+    border-bottom: 1px solid rgba(255,255,255,0.15) !important;
+  }
+  html.dark .table-container tbody td {
+    border-top-color: rgba(255,255,255,0.08) !important;
+    color: #f4f4f5 !important;
+  }
+  html.dark .table-container tbody tr:nth-child(even) { background: rgba(255,255,255,0.025) !important; }
+  html.dark .table-container tbody tr:hover { background: rgba(255,255,255,0.085) !important; }
+  html.dark .xl-filter,
+  html.dark .xl-search-wrap,
+  html.dark .xl-list,
+  html.dark .xl-item,
+  html.dark .xl-empty {
+    background: #0a0a0c !important;
+    color: #f4f4f5 !important;
+    border-color: rgba(255,255,255,0.16) !important;
+  }
+  html.dark .xl-actions,
+  html.dark .xl-footer,
+  html.dark .xl-search {
+    background: #141418 !important;
+    border-color: rgba(255,255,255,0.16) !important;
+  }
+  html.dark .xl-item:hover { background: rgba(255,255,255,0.09) !important; }
 </style>
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-slate-50 to-emerald-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-emerald-950/20 dark:text-slate-100">
@@ -472,9 +567,6 @@
             <a id="sheetLinkDropdown" target="_blank" class="block w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-slate-700 dark:text-slate-200 hidden">
               📊 Open Master Sheet
             </a>
-            <button onclick="document.documentElement.classList.toggle('dark'); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">
-              🌓 Toggle Theme
-            </button>
             <button id="changePassMenuBtn" style="display: none;" onclick="openChangePassModal(); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold items-center gap-2 text-slate-700 dark:text-slate-200">
               🔑 Change Password
             </button>
@@ -3273,6 +3365,7 @@ function submitChangePassword(e) {
 }
 
 function init() {
+  initThemeFromStorage();
   loadGasApiUrl();
   loadLocalChannelSettings();
   loadLocalChannelSheets();
@@ -5780,6 +5873,7 @@ function confirmUpload() {
         });
         S.Payments = newItems.concat(S.Payments);
         invalidatePaymentMapCache();
+        const updatedSalesInv = syncSalesInvoiceStatusFromPayments_();
         paymentSubTab = chosenChannel;
         paymentSheetFilter = 'ALL';
         openFilter = null;
@@ -5800,6 +5894,7 @@ function confirmUpload() {
         }
         const finishPaymentsSave = () => {
           save('Payments', true, () => {
+            if (updatedSalesInv > 0 && dataLoaded.Sales && isBackendConnected()) save('Sales', true);
             syncBusy = false;
             hideLoading();
             closeUploadModal();
@@ -5905,6 +6000,7 @@ function confirmUpload() {
       }
 
       applyImportModeToCollection_('Sales', chosenChannel, isSecondaryUploadMode);
+      const payLineLookup = buildPaymentLineLookup_();
       let updatedCount = 0, addedCount = 0, skippedCount = 0;
       const newItems = [];
       const salesIdxMap = new Map();
@@ -5932,7 +6028,12 @@ function confirmUpload() {
             if (m.cgst) ex.cgst = m.cgst;
             if (m.sgst) ex.sgst = m.sgst;
             if (m.invoiceVal) ex.invoiceValue = m.invoiceVal;
-            if (m.invoiceStatus !== undefined && m.invoiceStatus !== '') ex.invoiceStatus = m.invoiceStatus;
+            const autoInvSt = resolveSaleInvoiceStatus_(ex, payLineLookup);
+            if (m.invoiceStatus !== undefined && m.invoiceStatus !== '') {
+              ex.invoiceStatus = autoInvSt === 'Paid' ? 'Paid' : m.invoiceStatus;
+            } else {
+              ex.invoiceStatus = autoInvSt || 'Open';
+            }
             updatedCount++;
           } else {
             skippedCount++;
@@ -5951,6 +6052,8 @@ function confirmUpload() {
           if (m.status) ex.status = m.status;
           if (m.state) ex.state = m.state;
           Object.keys(m).forEach(k => { if (k.startsWith('custom_') && m[k]) ex[k] = m[k]; });
+          const stCheck = resolveSaleInvoiceStatus_(ex, payLineLookup);
+          if (stCheck) ex.invoiceStatus = stCheck;
           updatedCount++;
           return;
         }
@@ -6190,6 +6293,61 @@ function computeUnifiedFinalStatus_(r) {
   }
   if (rsLow === 'l' || rsLow === 'c' || /deliv|ship|dispatch|complet/.test(rsLow)) return 'Sales';
   return 'In-Transit / Open';
+}
+
+function buildPaymentLineLookup_() {
+  const byChLine = new Set();
+  const byLine = new Set();
+  const addPayRow = p => {
+    if (!p) return;
+    const lid = normRecoKey(p.orderLineId || p.lineId);
+    if (!lid) return;
+    const ch = String(p.channel || '').trim().toLowerCase();
+    if (ch) byChLine.add(ch + '||' + lid);
+    byLine.add(lid);
+  };
+  if (typeof getMappedPayments === 'function') {
+    (getMappedPayments().rows || []).forEach(addPayRow);
+  } else {
+    (S.Payments || []).forEach(addPayRow);
+  }
+  return { byChLine, byLine };
+}
+
+function resolveSaleInvoiceStatus_(s, payLookup) {
+  if (!s) return '';
+  const hasInv = Boolean(
+    String(s.invoiceNumber || '').trim() ||
+    String(s.invoiceDate || '').trim() ||
+    Number(s.invoiceValue) > 0 ||
+    String(s.invoiceStatus || '').trim()
+  );
+  if (!hasInv) return '';
+  const lid = normRecoKey(s.lineId);
+  if (lid) {
+    const lk = payLookup || buildPaymentLineLookup_();
+    const ch = String(s.channel || '').trim().toLowerCase();
+    if ((ch && lk.byChLine.has(ch + '||' + lid)) || lk.byLine.has(lid)) {
+      return 'Paid';
+    }
+  }
+  const cur = String(s.invoiceStatus || '').trim();
+  if (cur && cur.toLowerCase() !== 'paid' && cur.toLowerCase() !== 'open') return cur;
+  return 'Open';
+}
+
+function syncSalesInvoiceStatusFromPayments_() {
+  const payLookup = buildPaymentLineLookup_();
+  let changed = 0;
+  (S.Sales || []).forEach(s => {
+    if (!s) return;
+    const nextSt = resolveSaleInvoiceStatus_(s, payLookup);
+    if (nextSt && String(s.invoiceStatus || '').trim() !== nextSt) {
+      s.invoiceStatus = nextSt;
+      changed++;
+    }
+  });
+  return changed;
 }
 
 function buildSalesLookupForReturns_() {
@@ -7673,7 +7831,8 @@ const V = {
     const customCols = schema.filter(f => f.key.startsWith('custom_')).map(f => f.label);
     const head = [...baseCols, ...customCols];
 
-    const baseGetters = [o => o.channel || '', o => o.lineId || '', o => o.id || '', o => fmtDate(o.date), o => o.sku || '', o => o.skuName || '', o => o.amount || 0, o => o.status || '', o => o.state || '', o => o.invoiceNumber || '', o => fmtDate(o.invoiceDate), o => o.withoutTax || 0, o => o.igst || 0, o => o.cgst || 0, o => o.sgst || 0, o => o.invoiceValue || 0, o => o.invoiceStatus || ''];
+    const payLineLookup = buildPaymentLineLookup_();
+    const baseGetters = [o => o.channel || '', o => o.lineId || '', o => o.id || '', o => fmtDate(o.date), o => o.sku || '', o => o.skuName || '', o => o.amount || 0, o => o.status || '', o => o.state || '', o => o.invoiceNumber || '', o => fmtDate(o.invoiceDate), o => o.withoutTax || 0, o => o.igst || 0, o => o.cgst || 0, o => o.sgst || 0, o => o.invoiceValue || 0, o => resolveSaleInvoiceStatus_(o, payLineLookup)];
     const customGetters = schema.filter(f => f.key.startsWith('custom_')).map(f => (o => o[f.key] || ''));
     const getters = [...baseGetters, ...customGetters];
 
@@ -7683,13 +7842,14 @@ const V = {
     const info = paginate('Sales', filtered, totalAmt);
 
     const rows = info.slice.map(o => {
+      const invSt = resolveSaleInvoiceStatus_(o, payLineLookup);
       const baseCells = [
         chBadge(o.channel), esc(o.lineId || '-'), esc(o.id || '-'), esc(fmtDate(o.date) || '-'),
         esc(o.sku || '-'), esc(o.skuName || '-'),
         `<b>${inr(o.amount)}</b>`, o.status ? badge(o.status) : '-', esc(o.state || '-'),
         esc(o.invoiceNumber || '-'), esc(fmtDate(o.invoiceDate) || '-'),
         inr(o.withoutTax || 0), inr(o.igst || 0), inr(o.cgst || 0), inr(o.sgst || 0),
-        inr(o.invoiceValue || 0), o.invoiceStatus ? badge(o.invoiceStatus) : '-'
+        inr(o.invoiceValue || 0), invSt ? badge(invSt) : '-'
       ];
       const customCells = schema.filter(f => f.key.startsWith('custom_')).map(f => esc(o[f.key] || '-'));
       return { cells: [...baseCells, ...customCells] };
@@ -8052,7 +8212,6 @@ const V = {
     const pill = (key, label, n) => `<button type="button" onclick="switchExpensesChannelFilter('${escAttr(key)}')" class="px-2 py-1 rounded-md text-[10.5px] font-semibold transition-all ${selCh === key ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(label)} (${n})</button>`;
     const channelTabsHtml = pill('ALL', 'All', allExp.length) + activeCh.map(c => pill(c, c, countsByCh[c] || 0)).join('');
 
-    const canUpload = canPerformAction('upload');
     const canClear = canPerformAction('clearData');
 
     const totalBase = visibleExp.reduce((s, r) => s + (Number(r.base) || 0), 0);
@@ -8070,7 +8229,6 @@ const V = {
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">Net Expense: <b>${inr(totalAmt)}</b></span>
             <span class="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[10.5px] font-semibold">CNs: ${cnCount}</span>
             ${canClear && visibleExp.length ? `<button type="button" onclick="clearCurrentTabData()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-semibold">🗑️ Clear</button>` : ''}
-            ${canUpload ? `<button type="button" onclick="openPdfUploadModal()" class="${btn}">📄 Upload Expense PDFs</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -8366,20 +8524,29 @@ const V = {
       settingSubTab = 'sync';
     }
     const usersList = Array.isArray(userAccessSettings.users) ? userAccessSettings.users : [];
+    const darkActive = isDarkTheme();
     const subNavHtml = `
-      <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 self-start flex-wrap shrink-0">
-        <button type="button" onclick="settingSubTab='sync'; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${settingSubTab === 'sync' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'}">
-          Google Sheet Sync
+      <div class="flex items-center justify-between gap-2 flex-wrap shrink-0">
+        <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex-wrap">
+          <button type="button" onclick="settingSubTab='sync'; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${settingSubTab === 'sync' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'}">
+            Google Sheet Sync
+          </button>
+          <button type="button" onclick="settingSubTab='mapping'; mappingSaveStatus=''; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${settingSubTab === 'mapping' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'}">
+            Header Mapping (Channel-wise)
+          </button>
+          <button type="button" onclick="settingSubTab='channels'; channelSaveStatus=''; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${settingSubTab === 'channels' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'}">
+            Channel Management (${activeCh.length}/${CH.length})
+          </button>
+          ${canManageUsers ? `<button type="button" onclick="settingSubTab='users'; userAccessSaveStatus=''; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${settingSubTab === 'users' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'}">
+            User Access &amp; Roles (${usersList.length})
+          </button>` : ''}
+        </div>
+        <button type="button" role="switch" aria-checked="${darkActive ? 'true' : 'false'}" onclick="toggleDarkTheme()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[11px] font-semibold transition-all ${darkActive ? 'bg-black text-white border-white/25 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+          <span>${darkActive ? '🌙' : '☀️'} Dark Mode</span>
+          <span class="w-7 h-4 rounded-full p-0.5 inline-flex items-center transition-colors ${darkActive ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'}">
+            <span class="w-3 h-3 rounded-full bg-white shadow"></span>
+          </span>
         </button>
-        <button type="button" onclick="settingSubTab='mapping'; mappingSaveStatus=''; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${settingSubTab === 'mapping' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'}">
-          Header Mapping (Channel-wise)
-        </button>
-        <button type="button" onclick="settingSubTab='channels'; channelSaveStatus=''; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${settingSubTab === 'channels' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'}">
-          Channel Management (${activeCh.length}/${CH.length})
-        </button>
-        ${canManageUsers ? `<button type="button" onclick="settingSubTab='users'; userAccessSaveStatus=''; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${settingSubTab === 'users' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'}">
-          User Access &amp; Roles (${usersList.length})
-        </button>` : ''}
       </div>
     `;
 
@@ -9650,6 +9817,22 @@ function toggleNavPin() {
   lastNavSig = '';
   render(true);
 }
+function isDarkTheme() {
+  return document.documentElement && document.documentElement.classList.contains('dark');
+}
+function initThemeFromStorage() {
+  try {
+    const saved = localStorage.getItem('luaak_theme');
+    if (document.documentElement) document.documentElement.classList.toggle('dark', saved === 'dark');
+  } catch (e) {}
+}
+function toggleDarkTheme(forceVal) {
+  const next = (forceVal !== undefined) ? !!forceVal : !isDarkTheme();
+  if (document.documentElement) document.documentElement.classList.toggle('dark', next);
+  try { localStorage.setItem('luaak_theme', next ? 'dark' : 'light'); } catch (e) {}
+  lastNavSig = '';
+  render(true);
+}
 
 function render(fromFit) {
   const navEl = $('nav');
@@ -9744,13 +9927,15 @@ function render(fromFit) {
     <button type="button" onclick="toggleNavPin()" title="${navPinned ? 'Collapse Sidebar' : 'Pin Sidebar Open'}" class="nav-label w-6 h-6 rounded-lg text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 flex items-center justify-center shrink-0 transition-colors">${navPinned ? '◀' : '📌'}</button>
   </div>`;
 
+  const isDark = isDarkTheme();
   const visibleTabs = TABS.filter(t => canAccessTab(t));
-  const navSig = `${tab}|${navPinned ? 1 : 0}|${userPermissions.role}|${userPermissions.email}|${visibleTabs.join(',')}|${canAccessTab('Setting')}`;
+  const navSig = `${tab}|${navPinned ? 1 : 0}|${isDark ? 1 : 0}|${userPermissions.role}|${userPermissions.email}|${visibleTabs.join(',')}|${canAccessTab('Setting')}`;
   if (navSig !== lastNavSig) {
     lastNavSig = navSig;
     const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(tabLabel(t))}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 active:scale-[0.98] ${t === tab ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? 'text-emerald-400' : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(tabLabel(t))}</span></button>`).join('');
 
-    const roleFooter = `<div class="px-2 py-1.5 text-[9.5px] text-slate-400 nav-label truncate">${esc(userPermissions.role || 'User')}${userPermissions.email ? ' · ' + esc(userPermissions.email) : ''}</div>`;
+    const darkSwitchBtn = `<button type="button" role="switch" aria-checked="${isDark ? 'true' : 'false'}" onclick="toggleDarkTheme()" title="${isDark ? 'Switch to Light Mode' : 'Switch to B&W Dark Mode'}" class="shrink-0 w-8 h-4 rounded-full p-0.5 flex items-center transition-colors border ${isDark ? 'bg-emerald-500 border-emerald-400 justify-end shadow-sm shadow-emerald-500/40' : 'bg-slate-700 border-slate-600 justify-start hover:border-slate-500'}"><span class="w-2.5 h-2.5 rounded-full bg-white shadow"></span></button>`;
+    const roleFooter = `<div class="flex items-center justify-between gap-1.5 px-2 py-1.5 text-[9.5px] text-slate-400"><span class="nav-label truncate font-medium" title="${escAttr(userPermissions.email || '')}">${esc(userPermissions.role || 'User')}</span>${darkSwitchBtn}</div>`;
     const settingsBtn = canAccessTab('Setting')
       ? `<button onclick="go('Setting')" title="Settings" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 ${tab === 'Setting' ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0">${TAB_ICONS.Setting}</span><span class="nav-label">Settings</span></button>`
       : '';
