@@ -1,4 +1,4 @@
-const COLLECTIONS = ['Orders', 'Sales', 'Products', 'Returns', 'PurchaseOrders', 'Payments', 'RateCards', 'BankDetails', 'PaymentAdvice', 'BankReco'];
+const COLLECTIONS = ['Orders', 'Sales', 'Products', 'Returns', 'PurchaseOrders', 'Payments', 'Expenses', 'RateCards', 'BankDetails', 'PaymentAdvice', 'BankReco'];
 const DEFAULT_CHANNELS = ['Amazon', 'Flipkart', 'Shopify', 'Myntra', 'AJIO', 'Meesho', 'Snapdeal', 'Manual'];
 const DB_PREFIX = '_db_';
 const STG_PREFIX = '_stg_';
@@ -13,13 +13,14 @@ const SESSION_SIGNING_KEY_PROP = 'LUAAK_SESSION_SIGNING_KEY';
 const API_SECRET_PROP = 'LUAAK_API_SECRET';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const USER_ROLES = ['Super Admin', 'Admin', 'User'];
-const APP_TABS = ['Dashboard', 'Reconciliation', 'Sales', 'Returns', 'Payment received', 'Bank VS Payment Advice', 'Rate Card', 'Inventory', 'Setting'];
+const APP_TABS = ['Dashboard', 'Sales', 'Returns', 'Reconciliation', 'Payment received', 'Expenses', 'Bank VS Payment Advice', 'Rate Card', 'Inventory', 'Setting'];
 const APP_ACTIONS = ['upload', 'clearData', 'bankReco', 'updateStatus', 'syncSheets', 'manageSettings'];
 const COLLECTION_VIEW_TABS = {
   Sales: ['Dashboard', 'Reconciliation', 'Sales'],
   Returns: ['Dashboard', 'Returns'],
   Products: ['Dashboard', 'Reconciliation', 'Inventory'],
   Payments: ['Payment received'],
+  Expenses: ['Dashboard', 'Expenses'],
   RateCards: ['Rate Card'],
   BankDetails: ['Bank VS Payment Advice'],
   PaymentAdvice: ['Bank VS Payment Advice'],
@@ -32,6 +33,7 @@ const KEY_FIELDS = {
   Sales: ['lineId', 'id', 'invoiceNumber', 'sku'],
   Returns: ['lineId', 'orderId', 'creditNoteNumber', 'sku'],
   Payments: ['orderLineId', 'sellerOrderId', 'neftRef'],
+  Expenses: ['channel', 'docNo', 'desc', 'total'],
   Products: ['sku', 'name'],
   RateCards: ['id', 'channel', 'category'],
   PurchaseOrders: ['id'],
@@ -47,6 +49,7 @@ const CHANNEL_TAB_SUFFIX = {
   Returns: ' - Returns',
   'Credit Notes': ' - Credit Notes',
   Payments: ' - Payments',
+  Expenses: ' - Expenses',
   PurchaseOrders: ' - Purchase',
   Products: ' - Inventory',
   RateCards: ' - Rate Card',
@@ -891,7 +894,8 @@ function assertAuthorizedForFn_(fn, a, perms) {
     return;
   }
   if (fn === 'syncDeletionsFromSheets' || fn === 'syncTabSheetNow' || fn === 'syncRawRowsToSheet' ||
-      fn === 'syncPaymentSheetChunk' || fn === 'syncRawPaymentsStage1' || fn === 'syncPaymentsFromSheetWithMapping') {
+      fn === 'syncPaymentSheetChunk' || fn === 'syncRawPaymentsStage1' || fn === 'syncPaymentsFromSheetWithMapping' ||
+      fn === 'uploadPdfToDrive' || fn === 'syncThreeBankSources') {
     if (!hasPermAction_(perms, 'syncSheets') && !hasPermAction_(perms, 'upload')) {
       throw new Error('Permission denied: Sync / Upload permission required.');
     }
@@ -994,7 +998,9 @@ function executeAuthorizedApi_(fn, args, token, apiSecret, isGasNative) {
       syncPaymentSheetChunk: function () { return syncPaymentSheetChunk(a[0], a[1], a[2], a[3]); },
       syncRawPaymentsStage1: function () { return syncRawPaymentsStage1(a[0], a[1], a[2], a[3]); },
       syncPaymentsFromSheetWithMapping: function () { return syncPaymentsFromSheetWithMapping(a[0], a[1]); },
-      getPaymentAdviceSummary: function () { return getPaymentAdviceSummary(); }
+      getPaymentAdviceSummary: function () { return getPaymentAdviceSummary(); },
+      uploadPdfToDrive: function () { return uploadPdfToDrive(a[0], a[1]); },
+      syncThreeBankSources: function () { return syncThreeBankSources(a[0]); }
     };
     if (!handlers[fn]) {
       throw new Error('Unknown API function: ' + fn);
@@ -1669,6 +1675,13 @@ const RATE_CARDS_COLUMNS = [
   ['Reverse Shipping', 'reverseFee'], ['GST %', 'gstPct'], ['Effective From', 'effectiveFrom']
 ];
 
+const EXPENSES_COLUMNS = [
+  ['Channel', 'channel'], ['Month', 'month'], ['Document Type', 'type'], ['Document No', 'docNo'],
+  ['Date', 'date'], ['Original Invoice No', 'origNo'], ['Description', 'desc'],
+  ['Base Price', 'base'], ['IGST Amount', 'igst'], ['CGST Amount', 'cgst'], ['SGST Amount', 'sgst'],
+  ['Total Amount', 'total'], ['PDF Link', 'pdfLink']
+];
+
 function parseJsonRows_(values) {
   const items = [];
   for (let i = 0; i < values.length; i++) {
@@ -1700,6 +1713,7 @@ function getColsForCollection_(name) {
   if (name === 'Returns') return RETURNS_COLUMNS;
   if (name === 'Products') return PRODUCTS_COLUMNS;
   if (name === 'RateCards') return RATE_CARDS_COLUMNS;
+  if (name === 'Expenses') return EXPENSES_COLUMNS;
   return null;
 }
 
@@ -1818,6 +1832,8 @@ function writeTableToSheet_(sh, name, items) {
     cols = PRODUCTS_COLUMNS.slice();
   } else if (name === 'RateCards') {
     cols = RATE_CARDS_COLUMNS.slice();
+  } else if (name === 'Expenses') {
+    cols = EXPENSES_COLUMNS.slice();
   } else {
     const keySet = {};
     const keys = [];
@@ -2338,6 +2354,303 @@ function saveCollectionChunk(name, items, isFirst, isLast) {
       try { syncCollectionToTabSheet_(name, allItems); } catch (e) {}
     }
     return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ============================================================
+// PDF DRIVE UPLOAD (EXPENSES) & 3-BANK SHEET AUTO-MERGE
+// ============================================================
+const PDF_DRIVE_FOLDER_NAME = 'Expenses PDFs';
+const PDF_SHARE_ANYONE_WITH_LINK = true;
+
+const THREE_BANK_DEFAULT_SOURCES = [
+  { name: 'Bank 1', id: '1czB1iieFXBi-bu_ovUKB9hYs9_VUM7cIOuuWpWcNUqM', gid: 1951151529, headerRow: 1 },
+  { name: 'Bank 2', id: '1PjYlwbXs4NprjsZE3M7Dlg5bmmNjwVe0K8gY0Ah1K2Q', gid: 0, headerRow: 1 },
+  { name: 'Bank 3', id: '1vazmYPlGuMF5CxC_3jyqY0E7dAn5z_oaZ2CMijJuSCc', gid: 55444123, headerRow: 1 }
+];
+const BANK_MONTH_NAMES_ = ['January', 'February', 'March', 'April', 'May', 'June',
+                           'July', 'August', 'September', 'October', 'November', 'December'];
+
+function getPdfFolder_() {
+  const it = DriveApp.getFoldersByName(PDF_DRIVE_FOLDER_NAME);
+  if (it.hasNext()) return it.next();
+  return DriveApp.createFolder(PDF_DRIVE_FOLDER_NAME);
+}
+
+function uploadPdfToDrive(name, base64) {
+  let safeName = String(name || 'file.pdf').replace(/[\\\/:*?"<>|]+/g, '__');
+  if (!/\.pdf$/i.test(safeName)) safeName += '.pdf';
+
+  const folder = getPdfFolder_();
+  const existing = folder.getFilesByName(safeName);
+  let file;
+  let reused = false;
+  if (existing.hasNext()) {
+    file = existing.next();
+    reused = true;
+  } else {
+    const bytes = Utilities.base64Decode(String(base64 || ''));
+    const blob = Utilities.newBlob(bytes, 'application/pdf', safeName);
+    file = folder.createFile(blob);
+  }
+
+  if (PDF_SHARE_ANYONE_WITH_LINK) {
+    try {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (e) {}
+  }
+
+  const id = file.getId();
+  return {
+    ok: true,
+    id: id,
+    reused: reused,
+    downloadUrl: 'https://drive.google.com/uc?export=download&id=' + id,
+    viewUrl: 'https://drive.google.com/file/d/' + id + '/view'
+  };
+}
+
+function validDate_(y, mo, d) {
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return { y: y, m: mo, d: d };
+}
+
+function parseBankDate_(v, dateOrder) {
+  if (v === null || v === undefined || v === '') return null;
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    if (isNaN(v.getTime())) return null;
+    return { y: v.getFullYear(), m: v.getMonth() + 1, d: v.getDate() };
+  }
+  if (typeof v === 'number') {
+    if (v > 20000 && v < 80000) {
+      const dt = new Date(Math.round((v - 25569) * 86400 * 1000));
+      return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() };
+    }
+    return null;
+  }
+  const s = String(v).trim();
+  const order = dateOrder || 'MDY';
+  let m = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+  if (m) return validDate_(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10));
+
+  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if (m) {
+    const a = parseInt(m[1], 10);
+    const b = parseInt(m[2], 10);
+    let yy = parseInt(m[3], 10);
+    if (yy < 100) yy += 2000;
+    let mon, day;
+    if (a > 12 && b <= 12) { day = a; mon = b; }
+    else if (b > 12 && a <= 12) { mon = a; day = b; }
+    else if (order === 'DMY') { day = a; mon = b; }
+    else { mon = a; day = b; }
+    return validDate_(yy, mon, day);
+  }
+
+  m = s.match(/^(\d{1,2})[ \-\/]([A-Za-z]{3,})[ \-\/,]*(\d{2,4})/);
+  if (m) {
+    const mi = BANK_MONTH_NAMES_.map(function (x) { return x.slice(0, 3).toLowerCase(); }).indexOf(m[2].slice(0, 3).toLowerCase());
+    if (mi >= 0) {
+      let y2 = parseInt(m[3], 10);
+      if (y2 < 100) y2 += 2000;
+      return validDate_(y2, mi + 1, parseInt(m[1], 10));
+    }
+  }
+  return null;
+}
+
+function findBankDateCol_(headers, targetHeader) {
+  function clean(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  const target = clean(targetHeader || 'Bank Entry Date');
+  for (let i = 0; i < headers.length; i++) if (clean(headers[i]) === target) return i;
+  for (let i = 0; i < headers.length; i++) {
+    const c = clean(headers[i]);
+    if (c.indexOf('entry') >= 0 && c.indexOf('date') >= 0) return i;
+  }
+  for (let i = 0; i < headers.length; i++) if (clean(headers[i]).indexOf('date') >= 0) return i;
+  return -1;
+}
+
+function numFromBankCell_(v) {
+  if (typeof v === 'number') return isNaN(v) ? 0 : v;
+  const s = String(v === undefined || v === null ? '' : v).replace(/[\u20B9,\s]/g, '').trim();
+  if (!s) return 0;
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+function findColIdx_(headers, patterns) {
+  const cleaned = headers.map(function (h) { return String(h).toLowerCase().replace(/[^a-z0-9]/g, ''); });
+  for (let p = 0; p < patterns.length; p++) {
+    const pat = patterns[p];
+    const exact = cleaned.indexOf(pat);
+    if (exact >= 0) return exact;
+  }
+  for (let p = 0; p < patterns.length; p++) {
+    const pat = patterns[p];
+    for (let i = 0; i < cleaned.length; i++) {
+      if (cleaned[i].indexOf(pat) >= 0) return i;
+    }
+  }
+  return -1;
+}
+
+function syncThreeBankSources(sourcesConfig) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    throw new Error('Another Bank Sync is already running, please try again shortly.');
+  }
+  try {
+    const opts = (sourcesConfig && !Array.isArray(sourcesConfig) && typeof sourcesConfig === 'object') ? sourcesConfig : {};
+    const sources = Array.isArray(sourcesConfig)
+      ? sourcesConfig
+      : (Array.isArray(opts.sources) && opts.sources.length ? opts.sources : THREE_BANK_DEFAULT_SOURCES);
+    const dateHeader = String(opts.dateHeader || 'Bank Entry Date');
+    const dateOrder = String(opts.dateOrder || 'MDY');
+    const monthWithYear = !!opts.monthWithYear;
+
+    const notes = [];
+    const allHeaders = [];
+    const perSource = [];
+
+    sources.forEach(function (src) {
+      if (!src || !src.id) return;
+      const srcName = String(src.name || 'Bank');
+      const headerRow = Math.max(1, parseInt(src.headerRow, 10) || 1);
+      let book;
+      try {
+        book = SpreadsheetApp.openById(extractSheetId_(src.id));
+      } catch (e) {
+        notes.push(srcName + ': sheet access failed (' + (e && e.message ? e.message : e) + ')');
+        return;
+      }
+      const targetGid = src.gid !== undefined && src.gid !== null && src.gid !== '' ? Number(src.gid) : null;
+      const sh = targetGid !== null
+        ? book.getSheets().filter(function (s) { return s.getSheetId() === targetGid; })[0]
+        : book.getSheets()[0];
+      if (!sh) {
+        notes.push(srcName + ': tab (gid ' + targetGid + ') not found');
+        return;
+      }
+
+      const vals = sh.getDataRange().getValues();
+      if (vals.length < headerRow) {
+        notes.push(srcName + ': no data rows found');
+        return;
+      }
+
+      const seen = {};
+      const hdr = vals[headerRow - 1].map(function (h, i) {
+        let n = String(h).trim();
+        if (n === '') n = 'Column ' + (i + 1);
+        if (seen[n]) { seen[n]++; n = n + ' (' + seen[n] + ')'; } else { seen[n] = 1; }
+        return n;
+      });
+      hdr.forEach(function (n) { if (allHeaders.indexOf(n) < 0) allHeaders.push(n); });
+
+      const rows = [];
+      for (let r = headerRow; r < vals.length; r++) {
+        const row = vals[r];
+        const empty = row.every(function (c) { return String(c).trim() === ''; });
+        if (!empty) rows.push(row);
+      }
+      perSource.push({ name: srcName, hdr: hdr, rows: rows });
+    });
+
+    if (!perSource.length) {
+      return { synced: false, rows: [], count: 0, notes: notes, summary: 'No bank data found. ' + notes.join('; ') };
+    }
+
+    const width = allHeaders.length;
+    const dateCol = findBankDateCol_(allHeaders, dateHeader);
+    if (dateCol < 0) notes.push('"' + dateHeader + '" column not found, Month could not be extracted');
+
+    const utrCol = findColIdx_(allHeaders, ['utr', 'utrno', 'utrnumber', 'neftref', 'refno', 'referenceno', 'chequerefno', 'transactionid']);
+    const descCol = findColIdx_(allHeaders, ['description', 'narration', 'particulars', 'remarks', 'details']);
+    const creditCol = findColIdx_(allHeaders, ['credit', 'creditamount', 'deposit', 'depositamount', 'cr', 'amount']);
+    const debitCol = findColIdx_(allHeaders, ['debit', 'debitamount', 'withdrawal', 'withdrawalamount', 'dr']);
+    const bankNameCol = findColIdx_(allHeaders, ['bankname', 'bank', 'accountno', 'account']);
+
+    const items = [];
+    let noDate = 0;
+    const tz = Session.getScriptTimeZone();
+
+    perSource.forEach(function (p) {
+      p.rows.forEach(function (row) {
+        const line = new Array(width);
+        for (let i = 0; i < width; i++) line[i] = '';
+        p.hdr.forEach(function (n, ci) {
+          line[allHeaders.indexOf(n)] = row[ci];
+        });
+
+        const dt = dateCol >= 0 ? parseBankDate_(line[dateCol], dateOrder) : null;
+        let monthName = '';
+        let key = 99999999;
+        let dateIso = dateCol >= 0 ? String(line[dateCol] || '').trim() : '';
+        if (dt) {
+          monthName = BANK_MONTH_NAMES_[dt.m - 1] + (monthWithYear ? ' ' + dt.y : '');
+          key = dt.y * 10000 + dt.m * 100 + dt.d;
+          dateIso = dt.y + '-' + ('0' + dt.m).slice(-2) + '-' + ('0' + dt.d).slice(-2);
+        } else if (dateCol >= 0) {
+          noDate++;
+          if (Object.prototype.toString.call(line[dateCol]) === '[object Date]' && !isNaN(line[dateCol].getTime())) {
+            dateIso = Utilities.formatDate(line[dateCol], tz, 'yyyy-MM-dd');
+          }
+        }
+
+        const mappedObj = {
+          channel: 'Manual',
+          date: dateIso,
+          month: monthName,
+          utr: utrCol >= 0 ? String(line[utrCol] || '').trim() : '',
+          description: descCol >= 0 ? String(line[descCol] || '').trim() : '',
+          credit: creditCol >= 0 ? numFromBankCell_(line[creditCol]) : 0,
+          debit: debitCol >= 0 ? numFromBankCell_(line[debitCol]) : 0,
+          bankName: bankNameCol >= 0 && String(line[bankNameCol] || '').trim() ? String(line[bankNameCol]).trim() : p.name
+        };
+
+        items.push({ line: line, month: monthName, key: key, idx: items.length, mapped: mappedObj });
+      });
+    });
+
+    items.sort(function (a, b) { return a.key - b.key || a.idx - b.idx; });
+
+    const insertAt = dateCol >= 0 ? dateCol + 1 : width;
+    const finalHeaders = allHeaders.slice();
+    finalHeaders.splice(insertAt, 0, 'Month');
+    const finalWidth = finalHeaders.length;
+
+    const out = items.map(function (it) {
+      const l = it.line.slice();
+      l.splice(insertAt, 0, it.month);
+      return l;
+    });
+
+    try {
+      const ss = getSpreadsheet_();
+      const tab = ss.getSheetByName('Bank Data') || ss.insertSheet('Bank Data');
+      tab.clearContents();
+      const maxR = tab.getMaxRows();
+      const maxC = tab.getMaxColumns();
+      if (maxR < out.length + 2) tab.insertRowsAfter(maxR, (out.length + 2) - maxR);
+      if (maxC < finalWidth + 2) tab.insertColumnsAfter(maxC, (finalWidth + 2) - maxC);
+      tab.getRange(1, 1, 1, finalWidth).setValues([finalHeaders]).setFontWeight('bold');
+      if (out.length) tab.getRange(2, 1, out.length, finalWidth).setValues(out);
+      tab.setFrozenRows(1);
+    } catch (e) {}
+
+    if (noDate) notes.push(noDate + ' rows had missing/unparsed dates');
+    const mappedRows = items.map(function (it) { return it.mapped; });
+    return {
+      synced: true,
+      count: mappedRows.length,
+      headers: finalHeaders,
+      rows: mappedRows,
+      notes: notes,
+      summary: mappedRows.length + ' rows synced across ' + perSource.length + ' bank sheet(s).' + (notes.length ? ' ' + notes.join('; ') : '')
+    };
   } finally {
     lock.releaseLock();
   }

@@ -7,6 +7,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { darkMode: 'class' }</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Outfit:wght@700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; scroll-behavior: smooth; }
@@ -291,8 +292,8 @@
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-slate-50 to-emerald-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-emerald-950/20 dark:text-slate-100">
 
-<!-- Animated Login Overlay -->
-<div id="loginOverlay" class="login-screen">
+<!-- Animated Login Overlay (disabled for now until final auth setup) -->
+<div id="loginOverlay" class="login-screen hidden">
   <canvas id="loginCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
   <div class="login-orb login-orb-1"></div>
   <div class="login-orb login-orb-2"></div>
@@ -465,10 +466,10 @@
             <button onclick="document.documentElement.classList.toggle('dark'); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">
               🌓 Toggle Theme
             </button>
-            <button id="changePassMenuBtn" onclick="openChangePassModal(); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">
+            <button id="changePassMenuBtn" style="display: none;" onclick="openChangePassModal(); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold items-center gap-2 text-slate-700 dark:text-slate-200">
               🔑 Change Password
             </button>
-            <button onclick="lockToLogin(); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">
+            <button id="lockLoginMenuBtn" style="display: none;" onclick="lockToLogin(); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold items-center gap-2 text-slate-700 dark:text-slate-200">
               🔒 Lock / Logout
             </button>
             <div id="clearTabMenuDivider" class="border-t border-slate-200 dark:border-slate-800 my-1"></div>
@@ -568,12 +569,143 @@
     </div>
     <div id="uploadSyncBadge" class="text-[11px] mb-2 hidden"></div>
     <p id="uploadNoteText" class="text-[11px] text-amber-600 dark:text-amber-400 font-medium mb-3">** Please upload Only Excel file</p>
-    <div id="uploadStep2" class="hidden flex-col h-[58vh] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-      <div class="bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-700 font-semibold flex justify-between items-center text-xs">
+    <div id="uploadStep2" class="hidden flex-col h-[64vh] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div class="bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-700 font-semibold flex flex-wrap justify-between items-center gap-2 text-xs">
         <span id="previewTitle">Data Preview</span>
-        <button id="confirmUploadBtn" onclick="confirmUpload()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg font-semibold shadow-sm transition-colors">Confirm & Add</button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex items-center gap-2 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-medium">
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input type="radio" name="excelImportMode" value="append" checked onchange="setExcelImportMode('append')"> Append
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-amber-700 dark:text-amber-300">
+              <input type="radio" name="excelImportMode" value="replace_channel" onchange="setExcelImportMode('replace_channel')"> Replace Channel
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-rose-700 dark:text-rose-300">
+              <input type="radio" name="excelImportMode" value="replace_all" onchange="setExcelImportMode('replace_all')"> Replace All
+            </label>
+          </div>
+          <select id="excelRoundMode" onchange="applyExcelTransformOptions()" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold">
+            <option value="none">Rounding: Off</option>
+            <option value="0">0 Decimals</option>
+            <option value="1">1 Decimal</option>
+            <option value="2">2 Decimals</option>
+          </select>
+          <button id="toggleColPickerBtn" type="button" onclick="toggleExcelColPicker()" class="bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-semibold">Columns ▾</button>
+          <button id="confirmUploadBtn" onclick="confirmUpload()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg font-semibold shadow-sm transition-colors">Confirm & Add</button>
+        </div>
+      </div>
+      <div id="excelColPickerBox" class="hidden px-3.5 py-2.5 bg-slate-50/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-700 text-[11px] space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="excelColSearch" type="text" oninput="filterExcelColPicker(this.value)" placeholder="🔍 Search columns…" class="flex-1 min-w-[160px] border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs bg-white dark:bg-slate-950">
+          <button type="button" onclick="resetDefaultExcelCols()" class="px-2.5 py-1 rounded-lg border border-emerald-300 text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-950 font-semibold">Default</button>
+          <button type="button" onclick="selectAllExcelCols(true)" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold">Select All</button>
+          <button type="button" onclick="selectAllExcelCols(false)" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold">Clear All</button>
+          <span id="excelColCountBadge" class="text-[11px] font-semibold text-slate-500"></span>
+        </div>
+        <div id="excelColPickerList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-28 overflow-y-auto p-1 bg-white dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800"></div>
       </div>
       <div class="overflow-auto flex-1 p-3" id="previewTableContainer"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Expenses PDF Upload Modal (Myntra & Flipkart Invoices / Credit Notes / Debit Notes) -->
+<div id="pdfUploadModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[125] hidden flex items-center justify-center p-2 sm:p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-6xl max-h-[94vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+    <div class="flex justify-between items-center pb-3 mb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+      <div>
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">📄 Upload Expense PDFs (Invoices / Credit Notes / Debit Notes)</h2>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Supports Myntra &amp; Flipkart commission/marketplace expense PDFs (individual files or entire folder with subfolders). Credit Notes auto-negate on save.</p>
+      </div>
+      <button onclick="closePdfUploadModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-2xl font-bold leading-none">&times;</button>
+    </div>
+
+    <div class="flex flex-wrap items-end gap-3 mb-3 shrink-0">
+      <div class="w-48">
+        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Channel</label>
+        <select id="expPdfChannel" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs bg-white dark:bg-slate-950 font-semibold"></select>
+      </div>
+      <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer">
+        <input type="checkbox" id="expPdfUploadDrive" class="accent-emerald-600">
+        <span>Upload PDF files to Google Drive (optional)</span>
+      </label>
+      <span id="expPdfDriveHint" class="text-[10.5px] text-slate-500 dark:text-slate-400"></span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3 shrink-0">
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/70 dark:bg-slate-950/50">
+        <label class="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">Option 1: Select PDF File(s)</label>
+        <input type="file" id="expPdfFiles" multiple accept=".pdf,application/pdf" class="w-full text-xs file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white file:text-xs file:font-semibold hover:file:bg-slate-700 cursor-pointer">
+        <div class="text-[10.5px] text-slate-500 mt-1">Ek saath ek ya kai PDF files select karein.</div>
+      </div>
+      <div class="border border-indigo-300 dark:border-indigo-700 rounded-xl p-3 bg-indigo-50/60 dark:bg-indigo-950/20">
+        <label class="block text-xs font-bold text-indigo-900 dark:text-indigo-200 mb-1">Option 2: Poora Folder Select Karein (Recommended)</label>
+        <input type="file" id="expPdfFolder" webkitdirectory directory multiple class="w-full text-xs file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:text-xs file:font-semibold hover:file:bg-indigo-500 cursor-pointer">
+        <div class="text-[10.5px] text-indigo-700 dark:text-indigo-300 mt-1">Folder aur uske sabhi subfolders se saari PDF apne aap load ho jayengi.</div>
+      </div>
+    </div>
+
+    <div id="expPdfStatus" class="hidden text-xs px-3 py-2 rounded-lg mb-2 font-medium shrink-0"></div>
+
+    <div id="expPdfPreviewWrap" class="hidden flex-col flex-1 min-h-0 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div class="bg-slate-50 dark:bg-slate-800/80 px-3 py-2 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <span class="text-slate-600 dark:text-slate-300 font-medium">Check &amp; edit rows below — <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Yellow</span> = Base+Tax ≠ Total, <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">Red</span> = Empty Document No</span>
+        <button id="expPdfSaveBtn" type="button" onclick="saveParsedExpensePdfs()" disabled class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white px-4 py-1.5 rounded-lg font-bold text-xs shadow-sm transition-colors">Save to Expenses</button>
+      </div>
+      <div class="overflow-auto flex-1">
+        <table class="w-full min-w-[1100px] border-collapse text-xs">
+          <thead class="sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">
+            <tr class="text-left text-[11px] font-bold text-slate-700 dark:text-slate-200">
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-9">On</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-40">File</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-28">Type</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-40">Document No</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-28">Date</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24">Month</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-40">Orig Invoice No</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 min-w-[180px]">Description</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">Base</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">IGST</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">CGST</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">SGST</th>
+              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody id="expPdfRowsBody"></tbody>
+        </table>
+      </div>
+      <details id="expPdfRawBox" class="hidden border-t border-slate-200 dark:border-slate-800 px-3 py-2 bg-slate-50 dark:bg-slate-950 text-xs shrink-0">
+        <summary class="cursor-pointer font-semibold text-slate-600 dark:text-slate-300">Extracted Raw Text (debug)</summary>
+        <textarea id="expPdfRawText" readonly class="mt-2 w-full h-24 font-mono text-[10px] p-2 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"></textarea>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- 3-Bank Sheet Auto-Merge Modal -->
+<div id="bankSyncModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[125] hidden flex items-center justify-center p-3">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+    <div class="flex justify-between items-center pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">🏦 Sync 3 Bank Sheets (Auto-Merge &amp; Sort)</h2>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Merges all 3 bank spreadsheets, extracts Month from Bank Entry Date, sorts chronologically, and saves into Bank Details.</p>
+      </div>
+      <button onclick="closeBankSourcesSyncModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-2xl font-bold">&times;</button>
+    </div>
+    <div id="bankSyncSourcesForm" class="space-y-2.5 max-h-[50vh] overflow-y-auto mb-3"></div>
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+      <div class="flex items-center gap-3 text-xs">
+        <label class="inline-flex items-center gap-1 cursor-pointer font-semibold">
+          <input type="radio" name="bankSyncMode" value="replace" checked> Replace Bank Details
+        </label>
+        <label class="inline-flex items-center gap-1 cursor-pointer font-semibold">
+          <input type="radio" name="bankSyncMode" value="append"> Append Rows
+        </label>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="resetThreeBankDefaults()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Reset Defaults</button>
+        <button type="button" onclick="runThreeBankSync()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Sync Now</button>
+      </div>
     </div>
   </div>
 </div>
@@ -618,11 +750,11 @@ const SEED = {
     {id:'RC-10001', channel:'Myntra', category:'Apparel (0-999)', minPrice:0, maxPrice:999, commissionPct:12, fixedFee:15, shippingFee:45, reverseFee:65, gstPct:18, effectiveFrom:'2026-01-01'},
     {id:'RC-10002', channel:'Flipkart', category:'Footwear (500-1500)', minPrice:500, maxPrice:1500, commissionPct:10, fixedFee:20, shippingFee:50, reverseFee:70, gstPct:18, effectiveFrom:'2026-01-01'}
   ],
-  Sales: [], Returns: [], PurchaseOrders: [], Payments: [],
+  Sales: [], Returns: [], PurchaseOrders: [], Payments: [], Expenses: [],
   BankDetails: [], PaymentAdvice: [], BankReco: []
 };
-let S = {Sales:[],Products:[],Returns:[],PurchaseOrders:[],Payments:[],RateCards:[],BankDetails:[],PaymentAdvice:[],BankReco:[]}, tab = 'Dashboard';
-const TABS = ['Dashboard','Reconciliation','Sales','Returns','Payment received','Bank VS Payment Advice','Rate Card','Inventory'];
+let S = {Sales:[],Products:[],Returns:[],PurchaseOrders:[],Payments:[],Expenses:[],RateCards:[],BankDetails:[],PaymentAdvice:[],BankReco:[]}, tab = 'Dashboard';
+const TABS = ['Dashboard','Sales','Returns','Reconciliation','Payment received','Expenses','Bank VS Payment Advice','Rate Card','Inventory'];
 const ALL_APP_TABS = [...TABS, 'Setting'];
 const ALL_APP_ACTIONS = [
   { key: 'upload', label: 'Upload Data / Files' },
@@ -643,7 +775,7 @@ const ROLE_PRESETS = {
     actions: ['upload', 'bankReco', 'updateStatus', 'syncSheets', 'manageSettings']
   },
   'User': {
-    tabs: ['Dashboard', 'Sales', 'Returns', 'Payment received', 'Inventory'],
+    tabs: ['Dashboard', 'Sales', 'Returns', 'Payment received', 'Expenses', 'Inventory'],
     actions: ['upload']
   }
 };
@@ -954,6 +1086,7 @@ function saveChannelSettingsToServer() {
 // tab -> primary collection name
 const TAB_COLLECTION = {
   Sales: 'Sales', Returns: 'Returns', 'Payment received': 'Payments',
+  Expenses: 'Expenses',
   Inventory: 'Products', 'Rate Card': 'RateCards', Reconciliation: 'Sales',
   Purchase: 'PurchaseOrders',
   'Bank VS Payment Advice': 'BankDetails'
@@ -965,6 +1098,7 @@ const TAB_COLLECTIONS = {
   Sales: ['Sales'],
   Returns: ['Returns'],
   'Payment received': ['Payments'],
+  Expenses: ['Expenses'],
   'Bank VS Payment Advice': ['BankDetails', 'PaymentAdvice', 'BankReco'],
   'Rate Card': ['RateCards'],
   Inventory: ['Products']
@@ -972,7 +1106,7 @@ const TAB_COLLECTIONS = {
 function tabCollection(t) { return TAB_COLLECTION[t] || ''; }
 
 // ---------- Load state (larger chunks + lazy loading) ----------
-const LOAD_ORDER = ['Sales', 'Returns', 'Products', 'Payments', 'RateCards', 'PurchaseOrders', 'BankDetails', 'PaymentAdvice', 'BankReco'];
+const LOAD_ORDER = ['Sales', 'Returns', 'Products', 'Payments', 'Expenses', 'RateCards', 'PurchaseOrders', 'BankDetails', 'PaymentAdvice', 'BankReco'];
 const LOAD_CHUNK = 2000;
 const SAVE_CHUNK = 2000;
 let dataLoaded = {};
@@ -1217,7 +1351,7 @@ const TAB_SCHEMAS = {
     { key: 'orderId',   label: 'Order / Item ID',      type: 'str', def: ['order id','order item id','order line id','sorder no'] },
     { key: 'billNo',    label: 'Bill / Debit Note No', type: 'str', def: ['invoice no','bill no','debit note no','purchase bill no','voucher no'] },
     { key: 'sku',       label: 'Item SKU',             type: 'str', def: ['item sku','sku','sku id','seller sku'] },
-    { key: 'amount',    label: 'Total Amount',         type: 'num', def: ['total amount','purchase amount','invoice amount','amount','invoice value','purchase value'] },
+    { key: 'amount',    label: 'Total Amount',         type: 'num', def: ['total amount','purchase amount','invoice amount','invoice','amount','invoice value','purchase value'] },
     { key: 'entryType', label: 'Type (Bill / Return)', type: 'str', def: ['entry type','bill type','type'] },
     { key: 'date',      label: 'Bill Date',            type: 'str', def: ['bill date','invoice date','date'] }
   ],
@@ -1526,6 +1660,7 @@ const TAB_SYNC_DEFS = [
   { collection: 'Sales', label: 'Sales', defaultTab: 'Sales' },
   { collection: 'Returns', label: 'Returns', defaultTab: 'Returns' },
   { collection: 'Payments', label: 'Payment received', defaultTab: 'Payments' },
+  { collection: 'Expenses', label: 'Expenses', defaultTab: 'Expenses' },
   { collection: 'BankDetails', label: 'Bank Details', defaultTab: 'Bank Details' },
   { collection: 'PaymentAdvice', label: 'Portal Payment / Advice', defaultTab: 'Payment Advice' },
   { collection: 'BankReco', label: 'Bank Reco Results', defaultTab: 'Bank Reco' },
@@ -1903,7 +2038,7 @@ function clearPaymentChannelData(ch) {
 
 // ---------- Pagination ----------
 let PAGE_SIZE = 10;
-let pageState = { Sales: 1, Returns: 1, 'Payment received': 1, Inventory: 1, 'Rate Card': 1, Reconciliation: 1, 'Bank VS Payment Advice': 1 };
+let pageState = { Sales: 1, Returns: 1, 'Payment received': 1, Expenses: 1, Inventory: 1, 'Rate Card': 1, Reconciliation: 1, 'Bank VS Payment Advice': 1 };
 
 // ---------- Filter State ----------
 let filterState = {};
@@ -3109,27 +3244,24 @@ function init() {
   } catch (e) {}
 
   const bootstrapAuthAndData = () => {
+    try { sessionStorage.setItem('luaak_unlocked', '1'); } catch (e) {}
+    if ($('loginOverlay')) $('loginOverlay').classList.add('hidden');
+
     if (!isBackendConnected()) {
       LOAD_ORDER.forEach(k => { dataLoaded[k] = true; });
-      const unlocked = (() => { try { return sessionStorage.getItem('luaak_unlocked') === '1'; } catch (e) { return false; } })();
-      if (unlocked && $('loginOverlay')) $('loginOverlay').classList.add('hidden');
-      else initLoginFX();
       render();
       return;
     }
 
     callServer('getAuthStatus', [], st => {
       updateLoginUIForAuthStatus(st);
-      const unlocked = (() => { try { return sessionStorage.getItem('luaak_unlocked') === '1'; } catch (e) { return false; } })();
-      const hasTok = !!getSessionToken();
-      const canAutoEnter = unlocked && (!st.authRequired || hasTok);
-      if (canAutoEnter && $('loginOverlay')) {
-        $('loginOverlay').classList.add('hidden');
-        showLoading('Data load ho raha hai…');
-        loadEverything(false, () => { hideLoading(); render(); });
-      } else {
+      if (st && st.authRequired && !getSessionToken()) {
         if ($('loginOverlay')) $('loginOverlay').classList.remove('hidden');
         initLoginFX();
+      } else {
+        if ($('loginOverlay')) $('loginOverlay').classList.add('hidden');
+        showLoading('Data load ho raha hai…');
+        loadEverything(false, () => { hideLoading(); render(); });
       }
       render();
     }, err => {
@@ -3138,16 +3270,12 @@ function init() {
         authStatus.legacyFallback = true;
         authStatus.authRequired = false;
         updateLoginUIForAuthStatus({ authRequired: false, hasUsers: false });
-        showLoginFeedback('Apps Script /exec URL needs New Version deploy (or update URL in Settings). Click "Enter Control Center" to continue.', false);
-      } else {
-        showLoginFeedback('Backend check error: ' + m, true);
       }
-      initLoginFX();
+      if ($('loginOverlay')) $('loginOverlay').classList.add('hidden');
       render();
     });
   };
 
-  initLoginFX();
   render();
 
   if (!hasGAS && location.protocol.startsWith('http')) {
@@ -3629,6 +3757,171 @@ let mappedObjectsList = [];
 let isSecondaryUploadMode = false;
 let currentWorkbook = null;
 let selectedWorkbookSheets = [];
+let baseExcelPreviewState = null;
+let excelImportMode = 'append';
+let excelPickerCols = [];
+
+function setExcelImportMode(mode) {
+  excelImportMode = mode || 'append';
+}
+
+function toggleExcelColPicker() {
+  const box = $('excelColPickerBox');
+  if (box) box.classList.toggle('hidden');
+}
+
+function roundExcelVal_(v, roundMode) {
+  if (!roundMode || roundMode === 'none') return v;
+  if (typeof v !== 'number' || !isFinite(v)) return v;
+  const d = parseInt(roundMode, 10);
+  if (isNaN(d)) return v;
+  const f = Math.pow(10, d);
+  const sign = v < 0 ? -1 : 1;
+  return sign * Math.round((Math.abs(v) + Number.EPSILON) * f) / f;
+}
+
+function renderExcelColPicker() {
+  const listEl = $('excelColPickerList');
+  const countEl = $('excelColCountBadge');
+  if (!listEl) return;
+  if (!excelPickerCols.length) {
+    listEl.innerHTML = '';
+    if (countEl) countEl.textContent = '';
+    return;
+  }
+  const searchEl = $('excelColSearch');
+  const q = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
+  listEl.innerHTML = excelPickerCols.map((col, idx) => {
+    const visible = !q || col.label.toLowerCase().indexOf(q) !== -1;
+    return `<label class="excel-col-item flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${visible ? '' : 'hidden'}" data-name="${escAttr(col.label.toLowerCase())}">
+      <input type="checkbox" ${col.checked ? 'checked' : ''} onchange="onExcelColToggle(${idx}, this.checked)" class="accent-emerald-600">
+      <span class="truncate" title="${escAttr(col.label)}">${esc(col.label)}</span>
+    </label>`;
+  }).join('');
+  const checkedCount = excelPickerCols.filter(c => c.checked).length;
+  if (countEl) countEl.textContent = checkedCount + ' / ' + excelPickerCols.length + ' selected';
+}
+
+function onExcelColToggle(idx, checked) {
+  if (!excelPickerCols[idx]) return;
+  excelPickerCols[idx].checked = !!checked;
+  const countEl = $('excelColCountBadge');
+  if (countEl) countEl.textContent = excelPickerCols.filter(c => c.checked).length + ' / ' + excelPickerCols.length + ' selected';
+  applyExcelTransformOptions();
+}
+
+function filterExcelColPicker(q) {
+  const term = String(q || '').trim().toLowerCase();
+  document.querySelectorAll('#excelColPickerList .excel-col-item').forEach(el => {
+    const name = el.getAttribute('data-name') || '';
+    el.classList.toggle('hidden', !(term === '' || name.indexOf(term) !== -1));
+  });
+}
+
+function selectAllExcelCols(state) {
+  excelPickerCols.forEach((col, i) => {
+    const el = document.querySelectorAll('#excelColPickerList .excel-col-item')[i];
+    if (!el || !el.classList.contains('hidden')) col.checked = !!state;
+  });
+  renderExcelColPicker();
+  applyExcelTransformOptions();
+}
+
+function resetDefaultExcelCols() {
+  excelPickerCols.forEach(col => { col.checked = !!col.defaultOn; });
+  renderExcelColPicker();
+  applyExcelTransformOptions();
+}
+
+function initExcelPreviewBaseState_(state) {
+  baseExcelPreviewState = state;
+  const toggleBtn = $('toggleColPickerBtn');
+  const box = $('excelColPickerBox');
+  if (!state) {
+    excelPickerCols = [];
+    if (toggleBtn) toggleBtn.classList.add('hidden');
+    if (box) box.classList.add('hidden');
+    return;
+  }
+  if (toggleBtn) toggleBtn.classList.remove('hidden');
+  if (box) box.classList.add('hidden');
+  excelPickerCols = state.cols.map(c => Object.assign({}, c));
+  if ($('excelColSearch')) $('excelColSearch').value = '';
+  renderExcelColPicker();
+  applyExcelTransformOptions(true);
+}
+
+function applyExcelTransformOptions(skipRender) {
+  const roundEl = $('excelRoundMode');
+  const roundMode = roundEl ? roundEl.value : 'none';
+  if (!baseExcelPreviewState) {
+    if (!skipRender && parsedExcelData.length) {
+      if (roundMode !== 'none') {
+        mappedObjectsList.forEach(obj => {
+          Object.keys(obj).forEach(k => {
+            if (typeof obj[k] === 'number' && isFinite(obj[k])) obj[k] = roundExcelVal_(obj[k], roundMode);
+          });
+        });
+        parsedExcelData = [parsedExcelData[0], ...parsedExcelData.slice(1).map(row => row.map(v => roundExcelVal_(v, roundMode)))];
+      }
+      renderExcelPreview();
+    }
+    return;
+  }
+
+  const st = baseExcelPreviewState;
+  const selectedCols = excelPickerCols.filter(c => c.checked);
+  const activeCols = selectedCols.length ? selectedCols : excelPickerCols.slice(0, 1);
+  const keepIndices = new Set(activeCols.map(c => c.previewIdx));
+  if (st.includeChannelInPreview) keepIndices.add(0);
+  if (st.includeSheetInPreview) keepIndices.add(1);
+
+  const sortedPreviewIdxs = [];
+  for (let i = 0; i < st.headers.length; i++) {
+    if (keepIndices.has(i)) sortedPreviewIdxs.push(i);
+  }
+
+  const newPreviewHeaders = sortedPreviewIdxs.map(i => st.headers[i]);
+  const newPreviewRows = st.rows.map(r => sortedPreviewIdxs.map(i => roundExcelVal_(r[i], roundMode)));
+  parsedExcelData = [newPreviewHeaders, ...newPreviewRows];
+
+  const keptKeys = new Set(activeCols.map(c => c.key));
+  mappedObjectsList = st.mappedObjects.map(orig => {
+    const o = { channel: orig.channel };
+    if (orig._sheetName !== undefined) o._sheetName = orig._sheetName;
+    if (orig._rawKeys !== undefined) o._rawKeys = orig._rawKeys;
+    Object.keys(orig).forEach(k => {
+      if (k === 'channel' || k === '_sheetName' || k === '_rawKeys') return;
+      if (keptKeys.has(k)) {
+        o[k] = roundExcelVal_(orig[k], roundMode);
+      }
+    });
+    return o;
+  });
+
+  if (st.isRawMode && st.rawData2D && st.rawData2D.length) {
+    const rawHeaderNames = st.rawData2D[0] || [];
+    const keptRawIdxs = [];
+    for (let i = 0; i < rawHeaderNames.length; i++) {
+      if (keptKeys.has(rawHeaderNames[i])) keptRawIdxs.push(i);
+    }
+    lastRawExcelData = st.rawData2D.map((r, ri) => keptRawIdxs.map(idx => ri === 0 ? r[idx] : roundExcelVal_(r[idx], roundMode)));
+  } else if (st.rawData2D && st.rawData2D.length) {
+    lastRawExcelData = st.rawData2D.map((r, ri) => ri === 0 ? r.slice() : r.map(v => roundExcelVal_(v, roundMode)));
+  }
+
+  if (!skipRender) renderExcelPreview();
+}
+
+function applyImportModeToCollection_(coll, chosenChannel, isSecondary) {
+  if (!S[coll]) return;
+  if (isSecondary) return;
+  if (excelImportMode === 'replace_all') {
+    S[coll] = [];
+  } else if (excelImportMode === 'replace_channel') {
+    S[coll] = S[coll].filter(item => item && String(item.channel || '') !== String(chosenChannel));
+  }
+}
 
 function uploadTargetCollection(t, secondary) {
   if (t === 'Bank VS Payment Advice') return secondary ? 'PaymentAdvice' : 'BankDetails';
@@ -3650,6 +3943,10 @@ function updateUploadSyncBadge() {
 
 function openUploadModal(secondaryMode) {
   if (!canPerformAction('upload')) { alert('Permission denied: You do not have access to upload files.'); return; }
+  if (tab === 'Expenses') {
+    openPdfUploadModal();
+    return;
+  }
   const coll = uploadTargetCollection(tab, secondaryMode);
   if (isBackendConnected() && coll && !dataLoaded[coll]) {
     alert('"' + tab + '" ka data abhi server se load nahi hua. Menu → Refresh Data dabayein, phir upload karein.');
@@ -3660,6 +3957,13 @@ function openUploadModal(secondaryMode) {
   currentWorkbook = null;
   selectedWorkbookSheets = [];
   paymentSheetsPayload = [];
+  baseExcelPreviewState = null;
+  excelPickerCols = [];
+  excelImportMode = 'append';
+  document.querySelectorAll('input[name="excelImportMode"]').forEach(el => { el.checked = (el.value === 'append'); });
+  if ($('excelRoundMode')) $('excelRoundMode').value = 'none';
+  if ($('excelColPickerBox')) $('excelColPickerBox').classList.add('hidden');
+  if ($('toggleColPickerBtn')) $('toggleColPickerBtn').classList.add('hidden');
   $('uploadModal').classList.remove('hidden');
   $('uploadStep1').classList.remove('hidden');
   $('uploadStep1').classList.add('flex');
@@ -4748,6 +5052,10 @@ function processFlipkartPaymentWorkbook_(workbook, sheetsToRead) {
     rawColumnCount: FK_CONSOLIDATED_HEADERS.length
   };
   parsedExcelData = [FK_CONSOLIDATED_HEADERS, ...consolidatedRows2D];
+  baseExcelPreviewState = null;
+  excelPickerCols = [];
+  if ($('toggleColPickerBtn')) $('toggleColPickerBtn').classList.add('hidden');
+  if ($('excelColPickerBox')) $('excelColPickerBox').classList.add('hidden');
 
   hideLoading();
   $('uploadStep1').classList.add('hidden');
@@ -4908,6 +5216,23 @@ function processWorkbookData_(workbook) {
       ...unionHeaders.map(h => (obj[h] !== undefined && obj[h] !== null ? obj[h] : ''))
     ]);
     parsedExcelData = [previewHeaders, ...previewRows];
+    const offset = sheetsToRead.length > 1 ? 2 : 1;
+    initExcelPreviewBaseState_({
+      isRawMode: true,
+      includeChannelInPreview: true,
+      includeSheetInPreview: sheetsToRead.length > 1,
+      headers: previewHeaders,
+      rows: previewRows,
+      mappedObjects: mappedObjectsList,
+      rawData2D: lastRawExcelData,
+      cols: unionHeaders.map((h, i) => ({
+        key: h,
+        label: h,
+        previewIdx: i + offset,
+        defaultOn: true,
+        checked: true
+      }))
+    });
 
     hideLoading();
     $('uploadStep1').classList.add('hidden');
@@ -5000,6 +5325,23 @@ function processWorkbookData_(workbook) {
 
   lastMapInfo = lastBestInfo;
   parsedExcelData = [mappedHeaders, ...mappedRows];
+  const mappedOffset = includeChannelInPreview ? 1 : 0;
+  initExcelPreviewBaseState_({
+    isRawMode: false,
+    includeChannelInPreview: includeChannelInPreview,
+    includeSheetInPreview: false,
+    headers: mappedHeaders,
+    rows: mappedRows,
+    mappedObjects: mappedObjectsList,
+    rawData2D: lastRawExcelData,
+    cols: schema.map((f, i) => ({
+      key: f.key,
+      label: f.label,
+      previewIdx: i + mappedOffset,
+      defaultOn: true,
+      checked: true
+    }))
+  });
 
   hideLoading();
   $('uploadStep1').classList.add('hidden');
@@ -5129,6 +5471,7 @@ function confirmUpload() {
       if (tab === 'Bank VS Payment Advice') {
         const newItems = [];
         if (isSecondaryUploadMode) {
+          applyImportModeToCollection_('PaymentAdvice', chosenChannel, false);
           mappedObjectsList.forEach(m => {
             const item = { channel: chosenChannel };
             Object.keys(m).forEach(k => {
@@ -5145,6 +5488,7 @@ function confirmUpload() {
           render(); closeUploadModal(); hideLoading();
           alert(`${mappedObjectsList.length} Portal Payment / Payment Advice rows imported (${selectedWorkbookSheets.length} sheet${selectedWorkbookSheets.length > 1 ? 's' : ''}) with exact raw columns.`);
         } else {
+          applyImportModeToCollection_('BankDetails', chosenChannel, false);
           mappedObjectsList.forEach(m => {
             const item = {
               channel: chosenChannel,
@@ -5171,6 +5515,7 @@ function confirmUpload() {
       }
 
       if (tab === 'Returns') {
+        applyImportModeToCollection_('Returns', chosenChannel, isSecondaryUploadMode);
         let updatedCount = 0, addedCount = 0, skippedCount = 0;
         const newItems = [];
         const returnIdxMap = new Map();
@@ -5262,6 +5607,7 @@ function confirmUpload() {
       }
 
       if (tab === 'Payment received') {
+        applyImportModeToCollection_('Payments', chosenChannel, false);
         const newItems = [];
         mappedObjectsList.forEach(m => {
           const item = { channel: chosenChannel };
@@ -5315,6 +5661,7 @@ function confirmUpload() {
       }
 
       if (tab === 'Reconciliation') {
+        applyImportModeToCollection_('PurchaseOrders', chosenChannel, false);
         const newItems = mappedObjectsList.map(m => {
           const po = {
             channel: chosenChannel,
@@ -5338,6 +5685,7 @@ function confirmUpload() {
       }
 
       if (tab === 'Rate Card') {
+        applyImportModeToCollection_('RateCards', chosenChannel, false);
         const newItems = mappedObjectsList.map(m => {
           const rc = {
             id: uid('RC'),
@@ -5365,6 +5713,7 @@ function confirmUpload() {
       }
 
       if (tab === 'Inventory') {
+        applyImportModeToCollection_('Products', chosenChannel, false);
         const newItems = mappedObjectsList.map((m, idx) => {
           const qtyVal = Number(m.qty || 0);
           const costVal = Number(m.cost || 0);
@@ -5393,6 +5742,7 @@ function confirmUpload() {
         return;
       }
 
+      applyImportModeToCollection_('Sales', chosenChannel, isSecondaryUploadMode);
       let updatedCount = 0, addedCount = 0, skippedCount = 0;
       const newItems = [];
       const salesIdxMap = new Map();
@@ -7663,6 +8013,79 @@ const V = {
 
     return subNavHtml + filterTable('Payment received', head, items, getters, rows) + pager('Payment received', info);
   },
+  Expenses() {
+    const allExp = (S.Expenses || []).filter(e => e && (!e.channel || isChannelEnabled(e.channel)));
+    const activeCh = getActiveChannels();
+    const selCh = window.expensesChannelFilter || 'ALL';
+    const countsByCh = {};
+    allExp.forEach(e => {
+      const ch = e.channel || 'Manual';
+      countsByCh[ch] = (countsByCh[ch] || 0) + 1;
+    });
+    const visibleExp = selCh === 'ALL' ? allExp : allExp.filter(e => String(e.channel || 'Manual') === selCh);
+
+    const pill = (key, label, n) => `<button type="button" onclick="switchExpensesChannelFilter('${escAttr(key)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${selCh === key ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(label)} (${n})</button>`;
+    const channelTabsHtml = pill('ALL', 'All', allExp.length) + activeCh.map(c => pill(c, c, countsByCh[c] || 0)).join('');
+
+    const canUpload = canPerformAction('upload');
+    const canClear = canPerformAction('clearData');
+
+    const totalBase = visibleExp.reduce((s, r) => s + (Number(r.base) || 0), 0);
+    const totalGst = visibleExp.reduce((s, r) => s + (Number(r.igst) || 0) + (Number(r.cgst) || 0) + (Number(r.sgst) || 0), 0);
+    const totalAmt = visibleExp.reduce((s, r) => s + (Number(r.total) || 0), 0);
+    const cnCount = visibleExp.filter(r => String(r.type || '').toLowerCase() === 'credit note').length;
+
+    const subNavHtml = `
+      <div class="${card} mb-2 space-y-2.5 shrink-0">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">${channelTabsHtml}</div>
+          <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">Base: <b>${inr(totalBase)}</b></span>
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold">Input GST: <b>${inr(totalGst)}</b></span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">Net Expense: <b>${inr(totalAmt)}</b></span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[10.5px] font-semibold">CNs: ${cnCount}</span>
+            ${canClear && visibleExp.length ? `<button type="button" onclick="clearCurrentTabData()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-semibold">🗑️ Clear</button>` : ''}
+            ${canUpload ? `<button type="button" onclick="openPdfUploadModal()" class="${btn}">📄 Upload Expense PDFs</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+
+    const head = ['Channel', 'Month', 'Doc Type', 'Document No', 'Date', 'Orig Invoice No', 'Description', 'Base Price', 'IGST', 'CGST', 'SGST', 'Total Amount', 'PDF Link'];
+    const getters = [
+      r => r.channel || '', r => r.month || '', r => r.type || '', r => r.docNo || '',
+      r => r.date || '', r => r.origNo || '', r => r.desc || '',
+      r => Number(r.base) || 0, r => Number(r.igst) || 0, r => Number(r.cgst) || 0, r => Number(r.sgst) || 0,
+      r => Number(r.total) || 0, r => r.pdfLink || ''
+    ];
+    const filtered = applyFilters('Expenses', visibleExp, getters);
+    const filteredTotal = filtered.reduce((s, r) => s + (Number(r.total) || 0), 0);
+    const info = paginate('Expenses', filtered, filteredTotal, 'Net Total');
+    const fmtTypeBadge = t => {
+      const low = String(t || '').toLowerCase();
+      if (low === 'credit note') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">Credit Note</span>`;
+      if (low === 'debit note') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/60">Debit Note</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${esc(t || 'Invoice')}</span>`;
+    };
+    const rows = info.slice.map(r => ({
+      cells: [
+        chBadge(r.channel),
+        esc(r.month || '-'),
+        fmtTypeBadge(r.type),
+        `<span class="font-mono font-semibold">${esc(r.docNo || '-')}</span>`,
+        esc(r.date || '-'),
+        esc(r.origNo || '-'),
+        `<span title="${escAttr(r.desc || '')}">${esc(r.desc || '-')}</span>`,
+        inr(r.base || 0),
+        inr(r.igst || 0),
+        inr(r.cgst || 0),
+        inr(r.sgst || 0),
+        `<b class="${Number(r.total) < 0 ? 'text-emerald-600' : ''}">${inr(r.total || 0)}</b>`,
+        r.pdfLink ? `<a href="${escAttr(r.pdfLink)}" target="_blank" rel="noopener" class="text-indigo-600 dark:text-indigo-400 underline font-semibold text-[11px]">Download PDF</a>` : '-'
+      ]
+    }));
+
+    return subNavHtml + filterTable('Expenses', head, visibleExp, getters, rows) + pager('Expenses', info);
+  },
   Returns() {
     const fmtDate = v => { if (!v) return ''; const d = new Date(String(v).replace(' ', 'T')); return isNaN(d) ? String(v) : d.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'}); };
     const baseCols = ['Channel','Order Line ID','Order ID','Return date','SKU ID','SKU','state','Total Amount','Reason','Status','Credit note Number','Credit note date','Without Tax','IGST','CGST','SGST','Credit note value','Credit Note Status'];
@@ -7737,9 +8160,14 @@ const V = {
             <span class="font-bold text-xs text-slate-800 dark:text-slate-100">Bank Details Sheet</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${bankCount} rows</span>
           </div>
-          ${canUpload ? `<button type="button" onclick="openUploadModal(false)" class="${btn}">
-            ⬆ Upload Bank Details
-          </button>` : ''}
+          <div class="flex items-center gap-2 flex-wrap">
+            ${canUpload ? `<button type="button" onclick="openBankSourcesSyncModal()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold shadow-sm transition-colors">
+              🏦 Sync 3 Bank Sheets
+            </button>` : ''}
+            ${canUpload ? `<button type="button" onclick="openUploadModal(false)" class="${btn}">
+              ⬆ Upload Bank Details
+            </button>` : ''}
+          </div>
         </div>` : ''}
         ${bankRecoSubTab === 'advice' ? `
         <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -8316,6 +8744,860 @@ const V = {
   }
 };
 
+// =====================================================
+//  EXPENSES PDF IMPORTER & 3-BANK AUTO-MERGE
+// =====================================================
+window.expensesChannelFilter = 'ALL';
+function switchExpensesChannelFilter(ch) {
+  window.expensesChannelFilter = ch || 'ALL';
+  pageState.Expenses = 1;
+  render();
+}
+
+const EXP_MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
+                         'July', 'August', 'September', 'October', 'November', 'December'];
+let expPdfRows = [];
+let expPdfFileMap = {};
+let expPdfListenersBound = false;
+
+function expMonthFromDate(d) {
+  const m = String(d || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) {
+    const n = parseInt(m[2], 10);
+    if (n >= 1 && n <= 12) return EXP_MONTH_NAMES[n - 1];
+  }
+  return '';
+}
+
+function expToNum(s) {
+  const n = parseFloat(String(s || '').replace(/^(?:Rs\.?|\u20B9)\s*/i, '').replace(/,/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+
+function expR2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+
+function expNormDate(d) {
+  const m = String(d || '').match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return String(d || '');
+}
+
+function expGroupLines(items) {
+  const lines = [];
+  items.forEach(it => {
+    let line = null;
+    for (let k = 0; k < lines.length; k++) {
+      if (Math.abs(lines[k].y - it.y) < 3) { line = lines[k]; break; }
+    }
+    if (!line) { line = { y: it.y, items: [] }; lines.push(line); }
+    line.items.push(it);
+  });
+  lines.sort((a, b) => b.y - a.y);
+  lines.forEach(l => {
+    l.items.sort((a, b) => a.x - b.x);
+    l.text = l.items.map(i => i.s).join(' ');
+    let t = '';
+    l.items.forEach((it, idx) => {
+      if (idx === 0) { t = it.s; return; }
+      const prev = l.items[idx - 1];
+      const gap = it.x - (prev.x + (prev.w || 0));
+      t += (gap < 1 ? '' : ' ') + it.s;
+    });
+    l.tight = t;
+  });
+  return lines;
+}
+
+function expJoinWrapped(arr) {
+  let out = '';
+  let prevTxt = '';
+  arr.forEach(t => {
+    t = String(t).replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    if (!out) { out = t; prevTxt = t; return; }
+    const a = out.slice(-1);
+    const b = t.charAt(0);
+    const tight = /[_\-\/]/.test(a) || /[_\-]/.test(b) || (/\d/.test(a) && /\d/.test(b) && !/\s/.test(prevTxt));
+    out += (tight ? '' : ' ') + t;
+    prevTxt = t;
+  });
+  return out;
+}
+
+function expClusterLines(lines) {
+  if (!lines.length) return [];
+  if (lines.length < 2) return [expJoinWrapped([lines[0].tight])];
+  const gaps = [];
+  for (let i = 1; i < lines.length; i++) gaps.push(lines[i - 1].y - lines[i].y);
+  const minGap = Math.min.apply(null, gaps);
+  const maxGap = Math.max.apply(null, gaps);
+  const threshold = (maxGap > minGap * 1.4) ? (minGap + maxGap) / 2 : Infinity;
+  const clusters = [[lines[0].tight]];
+  for (let j = 1; j < lines.length; j++) {
+    if (gaps[j - 1] > threshold) clusters.push([]);
+    clusters[clusters.length - 1].push(lines[j].tight);
+  }
+  return clusters.map(expJoinWrapped);
+}
+
+function expAssignToAnchors(lines, anchorYs) {
+  if (!anchorYs.length) return expClusterLines(lines);
+  const ys = anchorYs.slice().sort((a, b) => b - a);
+  const anchors = [];
+  ys.forEach(y => {
+    if (!anchors.length || Math.abs(anchors[anchors.length - 1] - y) > 3) anchors.push(y);
+  });
+  const buckets = anchors.map(() => []);
+  lines.forEach(l => {
+    let best = 0, bestD = Infinity;
+    for (let a = 0; a < anchors.length; a++) {
+      const d = Math.abs(anchors[a] - l.y);
+      if (d < bestD) { bestD = d; best = a; }
+    }
+    buckets[best].push(l.tight);
+  });
+  return buckets.map(expJoinWrapped);
+}
+
+function expExtractFlipkartTable(items) {
+  const hd = items.filter(i => /^Description$/i.test(i.s))[0];
+  if (!hd) return [];
+  const hasNet = items.some(i => /Net\s*Taxable|Taxable\s*Value/i.test(i.s));
+  if (!hasNet) return [];
+
+  const below = items.filter(i => i.y < hd.y - 2);
+  const codes = below.filter(i => /^\d{6}$/.test(i.s) && i.x < hd.x);
+  if (!codes.length) return [];
+
+  const firstY = Math.max.apply(null, codes.map(i => i.y));
+  const totalYs = below.filter(i => /^Total$/i.test(i.s) && i.y < firstY - 3).map(i => i.y);
+  const totalY = totalYs.length ? Math.max.apply(null, totalYs) : -Infinity;
+
+  const ys = codes.filter(i => i.y > totalY + 2).map(i => i.y).sort((a, b) => b - a);
+  const anchors = [];
+  ys.forEach(y => {
+    if (!anchors.length || Math.abs(anchors[anchors.length - 1] - y) > 3) anchors.push(y);
+  });
+  if (!anchors.length) return [];
+
+  let order = [];
+  items
+    .filter(i => Math.abs(i.y - hd.y) < 20 && i.x >= hd.x && /IGST|CGST|SGST/i.test(i.s))
+    .sort((a, b) => a.x - b.x)
+    .forEach(i => {
+      const t = i.s.match(/IGST|CGST|SGST/i)[0].toUpperCase();
+      if (order.indexOf(t) === -1) order.push(t);
+    });
+  if (!order.length) order = ['IGST'];
+
+  const rowItems = below.filter(i => i.y > totalY + 2);
+  const numRe = /^-?[\d,]+(\.\d+)?%?$/;
+  const nums = rowItems.filter(i => numRe.test(i.s) && i.x > hd.x + 5);
+  const minNumX = nums.length ? Math.min.apply(null, nums.map(i => i.x)) : Infinity;
+  const boundary = isFinite(minNumX) ? minNumX - 2 : hd.x + 150;
+  const dItems = rowItems.filter(i => i.x >= hd.x - 10 && i.x < boundary);
+
+  const nearest = y => {
+    let best = 0, bestD = Infinity;
+    for (let a = 0; a < anchors.length; a++) {
+      const d = Math.abs(anchors[a] - y);
+      if (d < bestD) { bestD = d; best = a; }
+    }
+    return best;
+  };
+
+  const descB = anchors.map(() => []);
+  expGroupLines(dItems).forEach(l => descB[nearest(l.y)].push(l.tight));
+  const numB = anchors.map(() => []);
+  nums.forEach(i => numB[nearest(i.y)].push(i));
+
+  const out = [];
+  anchors.forEach((a, idx) => {
+    const vals = numB[idx]
+      .sort((p, q) => p.x - q.x)
+      .map(i => parseFloat(i.s.replace(/[,%]/g, '')))
+      .filter(v => !isNaN(v));
+
+    let base = 0, total = 0;
+    let tax = { IGST: 0, CGST: 0, SGST: 0 };
+
+    if (vals.length === 1) {
+      total = vals[0];
+    } else if (vals.length >= 2) {
+      base = vals[0];
+      total = vals[vals.length - 1];
+      const mid = vals.slice(1, -1);
+      if (mid.length === order.length * 2) {
+        order.forEach((t, k) => { tax[t] = mid[2 * k + 1]; });
+      } else if (mid.length === order.length) {
+        order.forEach((t, k) => { tax[t] = mid[k]; });
+      }
+    }
+
+    const sum = base + tax.IGST + tax.CGST + tax.SGST;
+    if (Math.abs(sum - total) > 1) {
+      const diff = total - base;
+      tax = { IGST: 0, CGST: 0, SGST: 0 };
+      if (order.length >= 2 && order.indexOf('IGST') === -1) {
+        tax.CGST = diff / 2;
+        tax.SGST = diff / 2;
+      } else {
+        tax[order[0]] = diff;
+      }
+    }
+
+    out.push({
+      desc: expJoinWrapped(descB[idx]),
+      base: expR2(base), igst: expR2(tax.IGST), cgst: expR2(tax.CGST), sgst: expR2(tax.SGST), total: expR2(total)
+    });
+  });
+  return out;
+}
+
+async function expPdfToText(file) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  let out = '';
+  let descRows = [];
+  let fkRows = [];
+  const idItems = [];
+
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const items = content.items
+      .filter(i => i.str.trim() !== '')
+      .map(i => ({ s: i.str.trim(), x: i.transform[4], y: i.transform[5], w: i.width || 0 }));
+
+    expGroupLines(items).forEach(l => { out += l.text + '\n'; });
+    fkRows = fkRows.concat(expExtractFlipkartTable(items));
+    items.forEach(it => {
+      const mm = it.s.match(/\b[A-Z]{2,6}\d{8,}\b/g);
+      if (mm) mm.forEach(s => idItems.push({ p, x: it.x, y: it.y, s }));
+    });
+
+    const hd = items.filter(i => /^Description$/i.test(i.s))[0] ||
+               items.filter(i => /Description/i.test(i.s) && i.s.length < 30)[0];
+    const hq = items.filter(i => /^Qty\.?$/i.test(i.s))[0] ||
+               items.filter(i => /^Qty/i.test(i.s) && i.s.length < 12)[0];
+
+    if (hd && hq && hq.x > hd.x) {
+      const x1 = hd.x - 25;
+      const x2 = hq.x - 2;
+      const below = items.filter(i => i.y < hd.y - 2);
+      const ends = below.filter(i => /^\d+(\.\d+)?\s*%$/.test(i.s) || /^Total$/i.test(i.s)).map(i => i.y);
+      const yEnd = ends.length ? Math.max.apply(null, ends) : -Infinity;
+      const rowItems = below.filter(i => i.y > yEnd + 2);
+      const dItems = rowItems.filter(i => i.x >= x1 && i.x < x2 && !/^\d{6,8}$/.test(i.s));
+
+      let anchorYs = rowItems.filter(i => i.x >= hq.x - 20 && i.x < hq.x + 25 && /^\d+(\.\d+)?$/.test(i.s)).map(i => i.y);
+      if (!anchorYs.length) {
+        anchorYs = rowItems.filter(i => i.x < x1 && /^\d{6,8}$/.test(i.s)).map(i => i.y);
+      }
+      descRows = descRows.concat(expAssignToAnchors(expGroupLines(dItems), anchorYs));
+    }
+  }
+
+  idItems.sort((a, b) => {
+    if (a.p !== b.p) return a.p - b.p;
+    if (Math.abs(a.y - b.y) > 2) return b.y - a.y;
+    return a.x - b.x;
+  });
+  const fkIds = [];
+  idItems.forEach(o => { if (fkIds.indexOf(o.s) === -1) fkIds.push(o.s); });
+
+  return { text: out, descRows, fkRows, fkIds };
+}
+
+function expMakeRow(file, type, docNo, date, origNo, desc, v) {
+  return {
+    file, type, docNo, date, month: expMonthFromDate(date),
+    origNo, desc,
+    base: v[1], igst: v[2], cgst: v[3], sgst: v[4], total: v[5], on: true
+  };
+}
+
+function expParseDoc(text, fileName, descRows, fkRows, fkIds) {
+  const head = text.slice(0, 400);
+  let type = 'Invoice';
+  if (/debit\s*note/i.test(head)) type = 'Debit Note';
+  else if (/credit\s*note/i.test(head)) type = 'Credit Note';
+  else if (/debit\s*note/i.test(text) && !/tax\s*invoice/i.test(head)) type = 'Debit Note';
+  else if (/credit\s*note/i.test(text) && !/tax\s*invoice/i.test(head)) type = 'Credit Note';
+
+  let docNo = '';
+  const re = /(?:Invoice|Credit\s*Note|Debit\s*Note)\s*No\.?\s*:?\s*([A-Z0-9][A-Z0-9\-\/]*)/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const before = text.slice(Math.max(0, m.index - 12), m.index);
+    if (/Original\s*$/i.test(before)) continue;
+    if (/\d/.test(m[1]) && m[1].length >= 5) { docNo = m[1]; break; }
+  }
+
+  let origNo = '';
+  const re2 = /Original\s*Invoice\s*No\.?\s*:?\s*([A-Z0-9][A-Z0-9\-\/]*)/gi;
+  while ((m = re2.exec(text)) !== null) {
+    if (/\d/.test(m[1]) && m[1].length >= 5) { origNo = m[1]; break; }
+  }
+
+  let date = '';
+  const dm = text.match(/(?:Invoice|Credit\s*Note|Debit\s*Note)\s*Date\s*:?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{4})/i);
+  if (dm) date = expNormDate(dm[1]);
+
+  const isFk = /flipkart/i.test(text) && /Net\s*Taxable/i.test(text);
+  if (isFk) {
+    if (/credit\s*note\s*(date|#|no)/i.test(text)) type = 'Credit Note';
+    else if (/debit\s*note\s*(date|#|no)/i.test(text)) type = 'Debit Note';
+    else type = 'Invoice';
+
+    if (fkIds && fkIds[0]) docNo = fkIds[0];
+    if (type === 'Invoice') origNo = '';
+    else if (fkIds && fkIds[1]) origNo = fkIds[1];
+
+    if (!date) {
+      const d2 = text.match(/(\d{1,2}-\d{1,2}-\d{4})/);
+      if (d2) date = expNormDate(d2[1]);
+    }
+
+    const frows = (fkRows || []).map(f => expMakeRow(fileName, type, docNo, date, origNo, f.desc, [0, f.base, f.igst, f.cgst, f.sgst, f.total]));
+    if (!frows.length) frows.push(expMakeRow(fileName, type, docNo, date, origNo, '', [0, 0, 0, 0, 0, 0]));
+    return frows;
+  }
+
+  const amtSrc = '(?:Rs\\.?|\\u20B9)[ \\t]*-?[\\d,]+(?:\\.\\d+)?';
+  const runRe = new RegExp('(?:' + amtSrc + '\\s*){5,6}', 'g');
+  const amtRe = new RegExp(amtSrc, 'g');
+  const runs = [];
+  while ((m = runRe.exec(text)) !== null) {
+    const nums = m[0].match(amtRe).map(expToNum);
+    const last5 = nums.slice(-5);
+    runs.push({ start: m.index, end: m.index + m[0].length, vals: [0].concat(last5) });
+  }
+  const items = runs.length >= 2 ? runs.slice(0, -1) : runs;
+
+  const rows = [];
+  const hdr = items.length ? text.lastIndexOf('(INR)', items[0].start) : -1;
+  let cursor = hdr >= 0 ? hdr + 5 : 0;
+
+  items.forEach((it, idx) => {
+    const after = text.slice(it.end);
+    const cut = after.search(/\d+(?:\.\d+)?\s*%|\bTotal\b|Amount in Words/i);
+    const nextStart = idx + 1 < items.length ? items[idx + 1].start - it.end : -1;
+    let limit = cut >= 0 ? cut : after.length;
+    if (nextStart >= 0 && nextStart < limit) limit = nextStart;
+    const afterTxt = after.slice(0, limit);
+
+    const desc = (text.slice(cursor, it.start) + ' ' + afterTxt)
+      .replace(new RegExp(amtSrc, 'g'), ' ')
+      .replace(/\d+(?:\.\d+)?\s*%/g, ' ')
+      .replace(/\b\d{6,8}\b/g, ' ')
+      .replace(/\b\d+\.\d+\b/g, ' ')
+      .replace(/\(INR\)|\bTotal\b/gi, ' ')
+      .replace(/\s+/g, ' ').trim();
+    cursor = it.end + limit;
+
+    rows.push(expMakeRow(fileName, type, docNo, date, origNo, desc, it.vals));
+  });
+
+  if (rows.length === 0) rows.push(expMakeRow(fileName, type, docNo, date, origNo, '', [0, 0, 0, 0, 0, 0]));
+
+  const cleanDesc = (descRows || []).map(d => String(d).replace(/\s+/g, ' ').trim());
+  const nonEmpty = cleanDesc.filter(d => d !== '');
+  if (nonEmpty.length) {
+    if (cleanDesc.length === rows.length) {
+      rows.forEach((r, i) => { if (cleanDesc[i] !== '') r.desc = cleanDesc[i]; });
+    } else if (rows.length === 1) {
+      rows[0].desc = nonEmpty.join(' ');
+    } else if (nonEmpty.length === rows.length) {
+      rows.forEach((r, i) => { r.desc = nonEmpty[i]; });
+    } else {
+      rows.forEach((r, i) => { if (cleanDesc[i] !== undefined && cleanDesc[i] !== '') r.desc = cleanDesc[i]; });
+    }
+  }
+  return rows;
+}
+
+function setExpPdfStatus(msg, kind) {
+  const box = $('expPdfStatus');
+  if (!box) return;
+  if (!msg) { box.classList.add('hidden'); return; }
+  box.className = 'text-xs px-3 py-2 rounded-lg mb-2 font-medium shrink-0 ' + (
+    kind === 'error'
+      ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+  );
+  box.textContent = msg;
+}
+
+function renderExpPdfRows() {
+  const body = $('expPdfRowsBody');
+  if (!body) return;
+  body.innerHTML = '';
+  expPdfRows.forEach((r, idx) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-i', idx);
+    const makeTd = el => { const td = document.createElement('td'); td.className = 'p-1 border-b border-slate-200 dark:border-slate-800'; td.appendChild(el); tr.appendChild(td); return td; };
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = r.on; cb.className = 'accent-emerald-600';
+    cb.setAttribute('data-k', 'on');
+    cb.addEventListener('change', updateExpPdfSaveBtn);
+    makeTd(cb).className += ' text-center';
+
+    const fDiv = document.createElement('div');
+    fDiv.className = 'text-[10.5px] text-slate-500 max-w-[160px] break-all';
+    fDiv.textContent = r.file;
+    fDiv.title = r.file;
+    makeTd(fDiv);
+
+    const sel = document.createElement('select');
+    sel.className = 'w-full border border-slate-200 dark:border-slate-700 rounded px-1.5 py-1 text-xs bg-white dark:bg-slate-950';
+    sel.setAttribute('data-k', 'type');
+    ['Invoice', 'Credit Note', 'Debit Note'].forEach(t => {
+      const o = document.createElement('option'); o.value = t; o.textContent = t;
+      if (t === r.type) o.selected = true;
+      sel.appendChild(o);
+    });
+    makeTd(sel);
+
+    const mkInp = (val, key, num) => {
+      const i = document.createElement('input');
+      i.type = 'text';
+      i.value = val === undefined || val === null ? '' : val;
+      i.setAttribute('data-k', key);
+      i.className = 'w-full border border-slate-200 dark:border-slate-700 rounded px-1.5 py-1 text-xs bg-white dark:bg-slate-950 ' + (num ? 'text-right font-mono' : '');
+      i.addEventListener('input', () => {
+        if (key === 'date') {
+          const mEl = tr.querySelector('[data-k="month"]');
+          if (mEl) mEl.value = expMonthFromDate(i.value);
+        }
+        refreshExpPdfWarn();
+      });
+      return i;
+    };
+
+    makeTd(mkInp(r.docNo, 'docNo'));
+    makeTd(mkInp(r.date, 'date'));
+    makeTd(mkInp(r.month, 'month'));
+    makeTd(mkInp(r.origNo, 'origNo'));
+    makeTd(mkInp(r.desc, 'desc'));
+    makeTd(mkInp(r.base, 'base', true));
+    makeTd(mkInp(r.igst, 'igst', true));
+    makeTd(mkInp(r.cgst, 'cgst', true));
+    makeTd(mkInp(r.sgst, 'sgst', true));
+    makeTd(mkInp(r.total, 'total', true));
+    body.appendChild(tr);
+  });
+  refreshExpPdfWarn();
+  updateExpPdfSaveBtn();
+}
+
+function readExpPdfRow(tr) {
+  const o = {};
+  tr.querySelectorAll('[data-k]').forEach(el => {
+    const k = el.getAttribute('data-k');
+    o[k] = k === 'on' ? el.checked : el.value;
+  });
+  o.file = expPdfRows[parseInt(tr.getAttribute('data-i'), 10)].file;
+  return o;
+}
+
+function refreshExpPdfWarn() {
+  document.querySelectorAll('#expPdfRowsBody tr').forEach(tr => {
+    const o = readExpPdfRow(tr);
+    const sum = expToNum(o.base) + expToNum(o.igst) + expToNum(o.cgst) + expToNum(o.sgst);
+    const bad = String(o.docNo).trim() === '';
+    const warn = Math.abs(sum - expToNum(o.total)) > 1;
+    tr.className = bad ? 'bg-rose-50 dark:bg-rose-950/30' : (warn ? 'bg-amber-50 dark:bg-amber-950/30' : '');
+  });
+}
+
+function updateExpPdfSaveBtn() {
+  const any = document.querySelectorAll('#expPdfRowsBody input[data-k="on"]:checked').length > 0;
+  if ($('expPdfSaveBtn')) $('expPdfSaveBtn').disabled = !any;
+}
+
+function expReadFileBase64(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const s = String(fr.result || '');
+      resolve(s.slice(s.indexOf(',') + 1));
+    };
+    fr.onerror = () => reject(new Error('File read failed'));
+    fr.readAsDataURL(file);
+  });
+}
+
+async function processExpensePdfFiles(files, sourceInfo) {
+  expPdfRows = [];
+  expPdfFileMap = {};
+  if ($('expPdfPreviewWrap')) { $('expPdfPreviewWrap').classList.add('hidden'); $('expPdfPreviewWrap').classList.remove('flex'); }
+  if ($('expPdfRawBox')) $('expPdfRawBox').classList.add('hidden');
+  setExpPdfStatus('', '');
+
+  if (!files.length) return;
+  if (typeof pdfjsLib === 'undefined') {
+    setExpPdfStatus('PDF library load nahi hui. Internet check karke page refresh karein.', 'error');
+    return;
+  }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+  showLoading('Parsing PDF files…');
+  let rawAll = '';
+  const failed = [];
+
+  for (let i = 0; i < files.length; i++) {
+    const label = files[i].webkitRelativePath || files[i].name;
+    expPdfFileMap[label] = files[i];
+    showLoading(`PDF ${i + 1} / ${files.length}: ${label}`);
+    try {
+      const res = await expPdfToText(files[i]);
+      const text = res.text;
+      rawAll += '===== ' + label + ' =====\n' + text +
+                '\n--- Description column ---\n' + res.descRows.join('\n') +
+                '\n--- Flipkart table ---\n' + res.fkRows.map(f => JSON.stringify(f)).join('\n') +
+                '\n--- Flipkart IDs ---\n' + res.fkIds.join(', ') + '\n\n';
+      if (text.trim() === '') {
+        failed.push(label + ' (empty text, possibly scanned image)');
+        expPdfRows.push(expMakeRow(label, 'Invoice', '', '', '', '', [0, 0, 0, 0, 0, 0]));
+      } else {
+        expPdfRows = expPdfRows.concat(expParseDoc(text, label, res.descRows, res.fkRows, res.fkIds));
+      }
+    } catch (err) {
+      failed.push(label + ' (' + (err && err.message ? err.message : err) + ')');
+      expPdfRows.push(expMakeRow(label, 'Invoice', '', '', '', '', [0, 0, 0, 0, 0, 0]));
+    }
+  }
+
+  hideLoading();
+  if ($('expPdfRawText')) $('expPdfRawText').value = rawAll;
+  if ($('expPdfRawBox')) $('expPdfRawBox').classList.remove('hidden');
+  renderExpPdfRows();
+  if ($('expPdfPreviewWrap')) {
+    $('expPdfPreviewWrap').classList.remove('hidden');
+    $('expPdfPreviewWrap').classList.add('flex');
+  }
+  const okMsg = (sourceInfo || '') + files.length + ' PDF se ' + expPdfRows.length + ' row(s) mili. Verify karke Save karein.';
+  if (failed.length) {
+    setExpPdfStatus('Kuch files me problem (' + failed.length + '): ' + failed.join('; '), 'error');
+  } else {
+    setExpPdfStatus(okMsg, 'success');
+  }
+}
+
+function bindExpensePdfListeners_() {
+  if (expPdfListenersBound) return;
+  expPdfListenersBound = true;
+  const fEl = $('expPdfFiles');
+  const dEl = $('expPdfFolder');
+  if (fEl) {
+    fEl.addEventListener('change', function () {
+      if (dEl) dEl.value = '';
+      const files = Array.prototype.slice.call(this.files || []).filter(f => /\.pdf$/i.test(f.name));
+      if (!files.length) {
+        if (this.files && this.files.length) setExpPdfStatus('Select ki gayi files me koi PDF nahi mili.', 'error');
+        return;
+      }
+      processExpensePdfFiles(files, '');
+    });
+  }
+  if (dEl) {
+    dEl.addEventListener('change', function () {
+      if (fEl) fEl.value = '';
+      const all = Array.prototype.slice.call(this.files || []);
+      if (!all.length) return;
+      const pdfs = all.filter(f => /\.pdf$/i.test(f.name));
+      if (!pdfs.length) {
+        if ($('expPdfPreviewWrap')) $('expPdfPreviewWrap').classList.add('hidden');
+        setExpPdfStatus('Is folder me koi PDF file nahi mili (total files: ' + all.length + ').', 'error');
+        return;
+      }
+      pdfs.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true, sensitivity: 'base' }));
+      const rootName = (pdfs[0].webkitRelativePath || '').split('/')[0] || 'Folder';
+      const folderSet = {};
+      pdfs.forEach(f => {
+        const parts = (f.webkitRelativePath || '').split('/');
+        parts.pop();
+        folderSet[parts.join('/')] = true;
+      });
+      const skippedOther = all.length - pdfs.length;
+      const info = `"${rootName}" me ${Object.keys(folderSet).length} folder se ${pdfs.length} PDF mili` + (skippedOther > 0 ? ` (${skippedOther} non-PDF chhod di)` : '') + '. ';
+      processExpensePdfFiles(pdfs, info);
+    });
+  }
+}
+
+function openPdfUploadModal() {
+  if (!canPerformAction('upload')) { alert('Permission denied: You do not have access to upload files.'); return; }
+  if (isBackendConnected() && !dataLoaded.Expenses) {
+    alert('"Expenses" ka data abhi server se load nahi hua. Refresh Data dabayein, phir upload karein.');
+    return;
+  }
+  bindExpensePdfListeners_();
+  expPdfRows = [];
+  expPdfFileMap = {};
+  if ($('expPdfFiles')) $('expPdfFiles').value = '';
+  if ($('expPdfFolder')) $('expPdfFolder').value = '';
+  if ($('expPdfPreviewWrap')) { $('expPdfPreviewWrap').classList.add('hidden'); $('expPdfPreviewWrap').classList.remove('flex'); }
+  if ($('expPdfRawBox')) $('expPdfRawBox').classList.add('hidden');
+  setExpPdfStatus('', '');
+
+  const chSel = $('expPdfChannel');
+  if (chSel) {
+    const chList = getActiveChannels();
+    chSel.innerHTML = chList.map(c => `<option value="${escAttr(c)}">${esc(c)}</option>`).join('');
+    if (chList.indexOf('Myntra') >= 0) chSel.value = 'Myntra';
+  }
+  const driveAvailable = !!(hasGAS || gasApiUrl || hasServerEnvGasUrl);
+  if ($('expPdfUploadDrive')) {
+    $('expPdfUploadDrive').checked = driveAvailable;
+    $('expPdfUploadDrive').disabled = !driveAvailable;
+  }
+  if ($('expPdfDriveHint')) {
+    $('expPdfDriveHint').textContent = driveAvailable
+      ? 'Google Drive upload active (Apps Script bridge connected).'
+      : 'Drive upload optional — connect Apps Script URL in Settings to also store PDF links.';
+  }
+  $('pdfUploadModal').classList.remove('hidden');
+}
+
+function closePdfUploadModal() {
+  $('pdfUploadModal').classList.add('hidden');
+}
+
+async function saveParsedExpensePdfs() {
+  const rows = [];
+  let missing = 0;
+  document.querySelectorAll('#expPdfRowsBody tr').forEach(tr => {
+    const o = readExpPdfRow(tr);
+    if (!o.on) return;
+    if (String(o.docNo).trim() === '') { missing++; return; }
+    rows.push({
+      type: o.type,
+      docNo: String(o.docNo).trim(),
+      date: String(o.date).trim(),
+      month: String(o.month).trim(),
+      origNo: String(o.origNo).trim(),
+      desc: String(o.desc).trim(),
+      base: expR2(expToNum(o.base)),
+      igst: expR2(expToNum(o.igst)),
+      cgst: expR2(expToNum(o.cgst)),
+      sgst: expR2(expToNum(o.sgst)),
+      total: expR2(expToNum(o.total)),
+      file: o.file,
+      pdfLink: ''
+    });
+  });
+
+  if (missing > 0) {
+    setExpPdfStatus(missing + ' row me Document No khali hai (red row). Use bharein ya checkbox uncheck karein.', 'error');
+    return;
+  }
+  if (!rows.length) {
+    setExpPdfStatus('Save karne ke liye kam se kam ek row select karein.', 'error');
+    return;
+  }
+
+  const chosenChannel = $('expPdfChannel') ? $('expPdfChannel').value : 'Myntra';
+  const useDrive = $('expPdfUploadDrive') && $('expPdfUploadDrive').checked && !!(hasGAS || gasApiUrl || hasServerEnvGasUrl);
+  const saveBtn = $('expPdfSaveBtn');
+  if (saveBtn) saveBtn.disabled = true;
+  setExpPdfStatus('', '');
+
+  const linkMap = {};
+  if (useDrive) {
+    const labels = [];
+    rows.forEach(r => { if (labels.indexOf(r.file) === -1) labels.push(r.file); });
+    for (let i = 0; i < labels.length; i++) {
+      const label = labels[i];
+      showLoading(`Uploading PDF to Google Drive (${i + 1}/${labels.length}): ${label}`);
+      try {
+        const fileObj = expPdfFileMap[label];
+        if (!fileObj) throw new Error('File memory me nahi mili, dobara select karein');
+        const b64 = await expReadFileBase64(fileObj);
+        const flatName = label.replace(/[\\\/]+/g, '__');
+        const up = await new Promise((resolve, reject) => {
+          callServer('uploadPdfToDrive', [flatName, b64], resolve, reject);
+        });
+        if (up && up.downloadUrl) linkMap[label] = up.downloadUrl;
+      } catch (err) {
+        hideLoading();
+        if (saveBtn) saveBtn.disabled = false;
+        setExpPdfStatus('Drive upload error (' + label + '): ' + (err && err.message ? err.message : err), 'error');
+        return;
+      }
+    }
+  }
+
+  const expKeyOf = (docNo, desc, total) => String(docNo || '').trim() + '|' + String(desc || '').trim() + '|' + Number(total || 0).toFixed(2);
+  const existingSet = new Set();
+  (S.Expenses || []).forEach(r => {
+    if (r) existingSet.add(expKeyOf(r.docNo, r.desc, r.total));
+  });
+
+  const newItems = [];
+  let skipped = 0;
+  rows.forEach(r => {
+    const isCredit = String(r.type || '').trim().toLowerCase() === 'credit note';
+    const signAmt = v => {
+      const n = Math.abs(Number(v) || 0);
+      return (isCredit && n !== 0) ? -n : n;
+    };
+    const base = signAmt(r.base);
+    const igst = signAmt(r.igst);
+    const cgst = signAmt(r.cgst);
+    const sgst = signAmt(r.sgst);
+    const total = signAmt(r.total);
+    const key = expKeyOf(r.docNo, r.desc, total);
+    if (existingSet.has(key)) { skipped++; return; }
+    existingSet.add(key);
+
+    newItems.push({
+      channel: chosenChannel,
+      month: r.month || expMonthFromDate(r.date),
+      type: r.type,
+      docNo: r.docNo,
+      date: r.date,
+      origNo: r.origNo,
+      desc: r.desc,
+      base, igst, cgst, sgst, total,
+      pdfLink: linkMap[r.file] || ''
+    });
+  });
+
+  if (!newItems.length) {
+    hideLoading();
+    if (saveBtn) saveBtn.disabled = false;
+    setExpPdfStatus(`Sabhi ${skipped} row(s) pehle se Expenses me maujood hain (duplicate skipped).`, 'error');
+    return;
+  }
+
+  showLoading(`Saving ${newItems.length} Expense rows…`);
+  S.Expenses = newItems.concat(S.Expenses || []);
+  pageState.Expenses = 1;
+  localVersion++;
+  syncBusy = true;
+  save('Expenses', true, () => {
+    syncBusy = false;
+    hideLoading();
+    if (saveBtn) saveBtn.disabled = false;
+    closePdfUploadModal();
+    render();
+    alert(`${newItems.length} row(s) "Expenses" me save ho gayi.${skipped ? ' ' + skipped + ' duplicate skip hui.' : ''}`);
+  });
+}
+
+// =====================================================
+//  3-BANK SHEET AUTO-MERGE
+// =====================================================
+const DEFAULT_THREE_BANK_SOURCES = [
+  { name: 'Bank 1', id: '1czB1iieFXBi-bu_ovUKB9hYs9_VUM7cIOuuWpWcNUqM', gid: 1951151529, headerRow: 1 },
+  { name: 'Bank 2', id: '1PjYlwbXs4NprjsZE3M7Dlg5bmmNjwVe0K8gY0Ah1K2Q', gid: 0, headerRow: 1 },
+  { name: 'Bank 3', id: '1vazmYPlGuMF5CxC_3jyqY0E7dAn5z_oaZ2CMijJuSCc', gid: 55444123, headerRow: 1 }
+];
+
+function getThreeBankSources() {
+  try {
+    const raw = localStorage.getItem('luaak_three_bank_sources');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch (e) {}
+  return DEFAULT_THREE_BANK_SOURCES.map(s => Object.assign({}, s));
+}
+
+function renderBankSyncSourcesForm(list) {
+  const wrap = $('bankSyncSourcesForm');
+  if (!wrap) return;
+  wrap.innerHTML = list.map((s, idx) => `
+    <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-2">
+      <div class="text-xs font-bold text-slate-800 dark:text-slate-100">Source ${idx + 1}</div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+        <input data-bs-i="${idx}" data-bs-k="name" value="${escAttr(s.name || '')}" placeholder="Name" class="border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900">
+        <input data-bs-i="${idx}" data-bs-k="id" value="${escAttr(s.id || '')}" placeholder="Sheet ID or URL" class="sm:col-span-2 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 font-mono text-[11px]">
+        <div class="grid grid-cols-2 gap-1.5">
+          <input data-bs-i="${idx}" data-bs-k="gid" value="${escAttr(s.gid !== undefined ? s.gid : 0)}" placeholder="GID" class="border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-900 font-mono text-[11px]" title="Sheet tab GID">
+          <input data-bs-i="${idx}" data-bs-k="headerRow" type="number" min="1" value="${escAttr(s.headerRow || 1)}" placeholder="Hdr Row" class="border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-900 text-[11px]" title="Header row number">
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openBankSourcesSyncModal() {
+  if (!canPerformAction('upload')) { alert('Permission denied.'); return; }
+  renderBankSyncSourcesForm(getThreeBankSources());
+  $('bankSyncModal').classList.remove('hidden');
+}
+
+function closeBankSourcesSyncModal() {
+  $('bankSyncModal').classList.add('hidden');
+}
+
+function resetThreeBankDefaults() {
+  const defs = DEFAULT_THREE_BANK_SOURCES.map(s => Object.assign({}, s));
+  try { localStorage.setItem('luaak_three_bank_sources', JSON.stringify(defs)); } catch (e) {}
+  renderBankSyncSourcesForm(defs);
+}
+
+function runThreeBankSync() {
+  if (!(hasGAS || gasApiUrl || hasServerEnvGasUrl)) {
+    alert('3-Bank Google Sheet auto-merge ke liye Settings → Apps Script URL (GAS bridge) connected hona zaroori hai.');
+    return;
+  }
+  const sources = [];
+  const cards = document.querySelectorAll('#bankSyncSourcesForm > div');
+  for (let i = 0; i < cards.length; i++) {
+    const getVal = k => {
+      const el = cards[i].querySelector(`[data-bs-k="${k}"]`);
+      return el ? String(el.value || '').trim() : '';
+    };
+    const id = getVal('id');
+    if (!id) continue;
+    sources.push({
+      name: getVal('name') || ('Bank ' + (i + 1)),
+      id,
+      gid: parseInt(getVal('gid'), 10) || 0,
+      headerRow: Math.max(1, parseInt(getVal('headerRow'), 10) || 1)
+    });
+  }
+  if (!sources.length) {
+    alert('Please provide at least one Google Sheet ID.');
+    return;
+  }
+  try { localStorage.setItem('luaak_three_bank_sources', JSON.stringify(sources)); } catch (e) {}
+  const modeEl = document.querySelector('input[name="bankSyncMode"]:checked');
+  const syncMode = modeEl ? modeEl.value : 'replace';
+
+  showLoading('Syncing 3 Bank Sheets…');
+  callServer('syncThreeBankSources', [{ sources }], res => {
+    if (!res || res.skipped) {
+      hideLoading();
+      alert((res && res.reason) || 'Apps Script URL configure karein taaki 3 Bank Google Sheets read ho sakein.');
+      return;
+    }
+    const newRows = Array.isArray(res.rows) ? res.rows : [];
+    if (syncMode === 'replace') S.BankDetails = newRows;
+    else S.BankDetails = newRows.concat(S.BankDetails || []);
+    bankRecoSubTab = 'bank';
+    pageState['Bank VS Payment Advice'] = 1;
+    localVersion++;
+    syncBusy = true;
+    save('BankDetails', true, () => {
+      syncBusy = false;
+      hideLoading();
+      closeBankSourcesSyncModal();
+      render();
+      alert(res.summary || `${newRows.length} Bank rows synced successfully.`);
+    });
+  }, err => {
+    hideLoading();
+    alert('Bank sync failed: ' + (err && err.message ? err.message : err));
+  });
+}
+
 const navSvg = d => `<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
 const TAB_ICONS = {
   Dashboard: navSvg('M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 12a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z'),
@@ -8323,6 +9605,7 @@ const TAB_ICONS = {
   Sales: navSvg('M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z'),
   Returns: navSvg('M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6'),
   'Payment received': navSvg('M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'),
+  Expenses: navSvg('M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z'),
   'Bank VS Payment Advice': navSvg('M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z'),
   'Rate Card': navSvg('M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z'),
   Inventory: navSvg('M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'),
@@ -8363,6 +9646,10 @@ function render(fromFit) {
     $('uploadBtnText').textContent = 'Upload Bank Details';
     $('uploadInvoiceBtn').style.display = 'flex';
     $('uploadInvoiceBtnText').textContent = 'Upload Portal Payment';
+  } else if (tab === 'Expenses') {
+    $('uploadBtn').style.display = 'flex';
+    $('uploadBtnText').textContent = 'Upload PDF Expenses';
+    $('uploadInvoiceBtn').style.display = 'none';
   } else if (tab === 'Payment received' || tab === 'Inventory' || tab === 'Rate Card' || tab === 'Reconciliation') {
     $('uploadBtn').style.display = 'flex';
     if (tab === 'Payment received') $('uploadBtnText').textContent = 'Upload Payment';
@@ -8377,7 +9664,7 @@ function render(fromFit) {
 
   const menuDivider = $('menuUploadDivider');
   if (menuDivider) {
-    if (canUpload && (tab === 'Sales' || tab === 'Returns' || tab === 'Payment received' || tab === 'Inventory' || tab === 'Rate Card' || tab === 'Reconciliation' || tab === 'Bank VS Payment Advice')) {
+    if (canUpload && (tab === 'Sales' || tab === 'Returns' || tab === 'Payment received' || tab === 'Expenses' || tab === 'Inventory' || tab === 'Rate Card' || tab === 'Reconciliation' || tab === 'Bank VS Payment Advice')) {
       menuDivider.classList.remove('hidden');
     } else {
       menuDivider.classList.add('hidden');

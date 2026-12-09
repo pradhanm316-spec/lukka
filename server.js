@@ -21,17 +21,18 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 const COLLECTIONS = [
   'Orders', 'Sales', 'Products', 'Returns', 'PurchaseOrders',
-  'Payments', 'RateCards', 'BankDetails', 'PaymentAdvice', 'BankReco'
+  'Payments', 'Expenses', 'RateCards', 'BankDetails', 'PaymentAdvice', 'BankReco'
 ];
 const DEFAULT_CHANNELS = ['Amazon', 'Flipkart', 'Shopify', 'Myntra', 'AJIO', 'Meesho', 'Snapdeal', 'Manual'];
 const USER_ROLES = ['Super Admin', 'Admin', 'User'];
-const APP_TABS = ['Dashboard', 'Reconciliation', 'Sales', 'Returns', 'Payment received', 'Bank VS Payment Advice', 'Rate Card', 'Inventory', 'Setting'];
+const APP_TABS = ['Dashboard', 'Sales', 'Returns', 'Reconciliation', 'Payment received', 'Expenses', 'Bank VS Payment Advice', 'Rate Card', 'Inventory', 'Setting'];
 const APP_ACTIONS = ['upload', 'clearData', 'bankReco', 'updateStatus', 'syncSheets', 'manageSettings'];
 const COLLECTION_VIEW_TABS = {
   Sales: ['Dashboard', 'Reconciliation', 'Sales'],
   Returns: ['Dashboard', 'Returns'],
   Products: ['Dashboard', 'Reconciliation', 'Inventory'],
   Payments: ['Payment received'],
+  Expenses: ['Dashboard', 'Expenses'],
   RateCards: ['Rate Card'],
   BankDetails: ['Bank VS Payment Advice'],
   PaymentAdvice: ['Bank VS Payment Advice'],
@@ -460,8 +461,8 @@ function assertAuthorizedForFn(fn, a, perms) {
   }
   if (fn === 'syncDeletionsFromSheets' || fn === 'syncTabSheetNow' || fn === 'syncRawRowsToSheet' ||
       fn === 'syncPaymentSheetChunk' || fn === 'syncRawPaymentsStage1' || fn === 'syncPaymentsFromSheetWithMapping' ||
-      fn === 'saveFlipkartReviewQueue') {
-    if (!hasPermAction(perms, 'syncSheets') && !hasPermAction(perms, 'upload')) {
+      fn === 'saveFlipkartReviewQueue' || fn === 'uploadPdfToDrive' || fn === 'syncThreeBankSources') {
+    if (!hasPermAction(perms, 'syncSheets') && !hasPermAction(perms, 'upload') && !hasPermAction(perms, 'bankReco')) {
       throw new Error('Permission denied: Sync / Upload permission required.');
     }
     return;
@@ -631,9 +632,18 @@ async function getActiveBatches() {
   return (val && typeof val === 'object') ? val : {};
 }
 
+function buildCollectionRestBase_(name, batchId) {
+  if (name === 'Expenses') {
+    return '/rest/v1/expenses?batch_id=eq.' + encodeURIComponent(batchId || '');
+  }
+  return '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
+    '&batch_id=eq.' + encodeURIComponent(batchId || '');
+}
+
 async function fetchCollectionSlice(name, batchId, offset, limit, knownTotal) {
   const startOffset = Number(offset) || 0;
   const target = Math.max(1, Number(limit) || 2000);
+  const baseQ = buildCollectionRestBase_(name, batchId);
 
   if (knownTotal !== undefined && knownTotal !== null) {
     const remaining = Math.max(0, Math.min(target, knownTotal - startOffset));
@@ -647,9 +657,7 @@ async function fetchCollectionSlice(name, batchId, offset, limit, knownTotal) {
       const batch = offsets.slice(i, i + 5);
       await Promise.all(batch.map(async (off, bIdx) => {
         const step = Math.min(POSTGREST_PAGE_LIMIT, startOffset + remaining - off);
-        const q = '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
-          '&batch_id=eq.' + encodeURIComponent(batchId || '') +
-          '&select=data&order=row_order.asc,id.asc&offset=' + off + '&limit=' + step;
+        const q = baseQ + '&select=data&order=row_order.asc,id.asc&offset=' + off + '&limit=' + step;
         const { data } = await sbRequest('GET', q);
         pageResults[i + bIdx] = Array.isArray(data) ? data.map(r => r && r.data).filter(Boolean) : [];
       }));
@@ -660,9 +668,7 @@ async function fetchCollectionSlice(name, batchId, offset, limit, knownTotal) {
 
   // Unknown total: fetch first page with exact count, then remaining pages in parallel
   const firstStep = Math.min(POSTGREST_PAGE_LIMIT, target);
-  const firstQ = '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
-    '&batch_id=eq.' + encodeURIComponent(batchId || '') +
-    '&select=data&order=row_order.asc,id.asc&offset=' + startOffset + '&limit=' + firstStep;
+  const firstQ = baseQ + '&select=data&order=row_order.asc,id.asc&offset=' + startOffset + '&limit=' + firstStep;
   const { data: firstData, totalCount } = await sbRequest('GET', firstQ, undefined, { 'Prefer': 'count=exact' });
   const firstItems = Array.isArray(firstData) ? firstData.map(r => r && r.data).filter(Boolean) : [];
   const total = totalCount !== null ? totalCount : (startOffset + firstItems.length);
@@ -681,9 +687,7 @@ async function fetchCollectionSlice(name, batchId, offset, limit, knownTotal) {
     const batch = offsets.slice(i, i + 5);
     await Promise.all(batch.map(async (off, bIdx) => {
       const step = Math.min(POSTGREST_PAGE_LIMIT, maxEnd - off);
-      const q = '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
-        '&batch_id=eq.' + encodeURIComponent(batchId || '') +
-        '&select=data&order=row_order.asc,id.asc&offset=' + off + '&limit=' + step;
+      const q = baseQ + '&select=data&order=row_order.asc,id.asc&offset=' + off + '&limit=' + step;
       const { data } = await sbRequest('GET', q);
       restPages[i + bIdx] = Array.isArray(data) ? data.map(r => r && r.data).filter(Boolean) : [];
     }));
@@ -735,7 +739,7 @@ async function loadInitialBundleForCaller(callerEmail) {
   const countMap = {};
   (countRows || []).forEach(r => { if (r && r.collection) countMap[r.collection] = Number(r.total || 0); });
 
-  const priorityOrder = ['Sales', 'Returns', 'Products', 'Payments', 'RateCards', 'PurchaseOrders', 'BankDetails', 'PaymentAdvice', 'BankReco'];
+  const priorityOrder = ['Sales', 'Returns', 'Products', 'Payments', 'Expenses', 'RateCards', 'PurchaseOrders', 'BankDetails', 'PaymentAdvice', 'BankReco'];
   const data = {};
   const complete = {};
   const totals = {};
@@ -778,10 +782,9 @@ async function getCollectionBounds(name) {
   if (COLLECTIONS.indexOf(name) < 0) throw new Error('Unknown collection: ' + name);
   const activeBatches = await getActiveBatches();
   const batchId = activeBatches[name] || '';
-  const { data } = await sbRequest('POST', '/rest/v1/rpc/get_collection_id_bounds', {
-    p_collection: name,
-    p_batch_id: batchId
-  });
+  const { data } = name === 'Expenses'
+    ? await sbRequest('POST', '/rest/v1/rpc/get_expenses_id_bounds', { p_batch_id: batchId })
+    : await sbRequest('POST', '/rest/v1/rpc/get_collection_id_bounds', { p_collection: name, p_batch_id: batchId });
   const row = Array.isArray(data) && data[0] ? data[0] : { min_id: null, max_id: null, total: 0 };
   return {
     collection: name,
@@ -800,13 +803,20 @@ async function loadCollectionCursor(name, batchId, afterId, maxId, limit) {
     resolvedBatch = activeBatches[name] || '';
   }
   const cleanLimit = Math.max(1, Math.min(Number(limit) || 10000, 10000));
-  const { data } = await sbRequest('POST', '/rest/v1/rpc/get_collection_cursor_page', {
-    p_collection: name,
-    p_batch_id: String(resolvedBatch || ''),
-    p_after_id: Number(afterId || 0),
-    p_max_id: (maxId !== undefined && maxId !== null && maxId !== '') ? Number(maxId) : null,
-    p_limit: cleanLimit
-  });
+  const { data } = name === 'Expenses'
+    ? await sbRequest('POST', '/rest/v1/rpc/get_expenses_cursor_page', {
+        p_batch_id: String(resolvedBatch || ''),
+        p_after_id: Number(afterId || 0),
+        p_max_id: (maxId !== undefined && maxId !== null && maxId !== '') ? Number(maxId) : null,
+        p_limit: cleanLimit
+      })
+    : await sbRequest('POST', '/rest/v1/rpc/get_collection_cursor_page', {
+        p_collection: name,
+        p_batch_id: String(resolvedBatch || ''),
+        p_after_id: Number(afterId || 0),
+        p_max_id: (maxId !== undefined && maxId !== null && maxId !== '') ? Number(maxId) : null,
+        p_limit: cleanLimit
+      });
   return {
     items: (data && Array.isArray(data.items)) ? data.items : [],
     lastId: Number((data && data.last_id) || afterId || 0),
@@ -829,24 +839,25 @@ async function loadCollectionChunk(name, offset, limit) {
 }
 
 async function cleanupOldBatchRows(name, keepBatchId) {
-  // Bounded cleanup in 10,000-row ID slices to avoid Postgres lock/statement timeouts on 5L+ rows
+  const table = name === 'Expenses' ? 'expenses' : 'collection_items';
+  const collFilter = name === 'Expenses' ? '' : ('collection=eq.' + encodeURIComponent(name) + '&');
   for (let round = 0; round < 100; round++) {
-    const q = '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
-      '&batch_id=neq.' + encodeURIComponent(keepBatchId) +
+    const q = '/rest/v1/' + table + '?' + collFilter +
+      'batch_id=neq.' + encodeURIComponent(keepBatchId) +
       '&select=id&order=id.asc&offset=9999&limit=1';
     const { data } = await sbRequest('GET', q);
     if (Array.isArray(data) && data.length > 0 && data[0].id) {
       await sbRequest(
         'DELETE',
-        '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
-        '&batch_id=neq.' + encodeURIComponent(keepBatchId) +
+        '/rest/v1/' + table + '?' + collFilter +
+        'batch_id=neq.' + encodeURIComponent(keepBatchId) +
         '&id=lte.' + Number(data[0].id)
       );
     } else {
       await sbRequest(
         'DELETE',
-        '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name) +
-        '&batch_id=neq.' + encodeURIComponent(keepBatchId)
+        '/rest/v1/' + table + '?' + collFilter +
+        'batch_id=neq.' + encodeURIComponent(keepBatchId)
       );
       break;
     }
@@ -856,6 +867,8 @@ async function cleanupOldBatchRows(name, keepBatchId) {
 async function saveCollectionChunk(name, items, isFirst, isLast, callerEmail) {
   if (COLLECTIONS.indexOf(name) < 0) throw new Error('Unknown collection: ' + name);
   const list = Array.isArray(items) ? items : [];
+  const isExp = (name === 'Expenses');
+  const tablePath = isExp ? '/rest/v1/expenses' : '/rest/v1/collection_items';
 
   let state = pendingUploadBatches.get(name);
   if (isFirst || !state) {
@@ -865,17 +878,20 @@ async function saveCollectionChunk(name, items, isFirst, isLast, callerEmail) {
 
   const subBatches = [];
   for (let i = 0; i < list.length; i += 1000) {
-    subBatches.push(list.slice(i, i + 1000).map((item, idx) => ({
-      collection: name,
-      channel: String((item && item.channel) || ''),
-      batch_id: state.batchId,
-      row_order: state.rowOffset + i + idx,
-      data: item || {}
-    })));
+    subBatches.push(list.slice(i, i + 1000).map((item, idx) => {
+      const rowObj = {
+        channel: String((item && item.channel) || ''),
+        batch_id: state.batchId,
+        row_order: state.rowOffset + i + idx,
+        data: item || {}
+      };
+      if (!isExp) rowObj.collection = name;
+      return rowObj;
+    }));
   }
   for (let i = 0; i < subBatches.length; i += 2) {
     await Promise.all(subBatches.slice(i, i + 2).map(batch =>
-      sbRequest('POST', '/rest/v1/collection_items', batch, { 'Prefer': 'return=minimal' })
+      sbRequest('POST', tablePath, batch, { 'Prefer': 'return=minimal' })
     ));
   }
   state.rowOffset += list.length;
@@ -895,13 +911,20 @@ async function clearCollectionDataCompletely(name, callerEmail) {
   const activeBatches = await getActiveBatches();
   activeBatches[name] = crypto.randomUUID();
   await setSettingValue('active_batches', activeBatches, callerEmail);
-  await sbRequest('DELETE', '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name));
+  if (name === 'Expenses') {
+    await sbRequest('DELETE', '/rest/v1/expenses?id=gt.0');
+  } else {
+    await sbRequest('DELETE', '/rest/v1/collection_items?collection=eq.' + encodeURIComponent(name));
+  }
   return { ok: true, cleared: name };
 }
 
 async function clearAllDataCompletely(callerEmail) {
   await setSettingValue('active_batches', {}, callerEmail);
-  await sbRequest('DELETE', '/rest/v1/collection_items?id=gt.0');
+  await Promise.all([
+    sbRequest('DELETE', '/rest/v1/collection_items?id=gt.0'),
+    sbRequest('DELETE', '/rest/v1/expenses?id=gt.0')
+  ]);
   return { ok: true };
 }
 
@@ -1234,15 +1257,25 @@ async function executeSupabaseApi(fn, args, token, targetGasUrl) {
       if (!rawUrl) {
         delete configs[ch];
         await setSettingValue('channel_sheets', configs, callerEmail);
+        if (isAllowedGasUrl(targetGasUrl)) {
+          try { await forwardToOptionalGas(targetGasUrl, fn, args, token); } catch (e) {}
+        }
         return { connected: false, channel: ch };
       }
       const m = rawUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
       const sheetId = m ? m[1] : (/^[a-zA-Z0-9-_]{20,}$/.test(rawUrl) ? rawUrl : '');
       if (!sheetId) throw new Error('Invalid Google Sheet URL.');
       const url = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/edit';
-      configs[ch] = { sheetId, url, title: ch + ' Google Sheet', connectedAt: new Date().toISOString() };
+      let title = ch + ' Google Sheet';
+      if (isAllowedGasUrl(targetGasUrl)) {
+        try {
+          const gasRes = await forwardToOptionalGas(targetGasUrl, fn, args, token);
+          if (gasRes && gasRes.result && gasRes.result.title) title = gasRes.result.title;
+        } catch (e) {}
+      }
+      configs[ch] = { sheetId, url, title, connectedAt: new Date().toISOString() };
       await setSettingValue('channel_sheets', configs, callerEmail);
-      return { connected: true, channel: ch, sheetId, url, title: configs[ch].title };
+      return { connected: true, channel: ch, sheetId, url, title };
     }
 
     case 'connectTabSheet': {
@@ -1253,15 +1286,25 @@ async function executeSupabaseApi(fn, args, token, targetGasUrl) {
       if (!rawUrl) {
         delete configs[coll];
         await setSettingValue('tab_sheets', configs, callerEmail);
+        if (isAllowedGasUrl(targetGasUrl)) {
+          try { await forwardToOptionalGas(targetGasUrl, fn, args, token); } catch (e) {}
+        }
         return { connected: false, collection: coll };
       }
       const m = rawUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
       const sheetId = m ? m[1] : (/^[a-zA-Z0-9-_]{20,}$/.test(rawUrl) ? rawUrl : '');
       if (!sheetId) throw new Error('Invalid Google Sheet URL.');
       const url = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/edit';
-      configs[coll] = { sheetId, url, tabName: tabName || coll, title: coll + ' Google Sheet', connectedAt: new Date().toISOString() };
+      let title = coll + ' Google Sheet';
+      if (isAllowedGasUrl(targetGasUrl)) {
+        try {
+          const gasRes = await forwardToOptionalGas(targetGasUrl, fn, args, token);
+          if (gasRes && gasRes.result && gasRes.result.title) title = gasRes.result.title;
+        } catch (e) {}
+      }
+      configs[coll] = { sheetId, url, tabName: tabName || coll, title, connectedAt: new Date().toISOString() };
       await setSettingValue('tab_sheets', configs, callerEmail);
-      return { connected: true, collection: coll, sheetId, url, tabName: configs[coll].tabName, title: configs[coll].title };
+      return { connected: true, collection: coll, sheetId, url, tabName: configs[coll].tabName, title };
     }
 
     case 'saveSecuritySettings': {
@@ -1405,13 +1448,15 @@ async function executeSupabaseApi(fn, args, token, targetGasUrl) {
     case 'syncPaymentSheetChunk':
     case 'syncRawRowsToSheet':
     case 'syncTabSheetNow':
-    case 'syncDeletionsFromSheets': {
+    case 'syncDeletionsFromSheets':
+    case 'uploadPdfToDrive':
+    case 'syncThreeBankSources': {
       if (isAllowedGasUrl(targetGasUrl)) {
         const gasRes = await forwardToOptionalGas(targetGasUrl, fn, args, token);
         if (gasRes && gasRes.ok === false) throw new Error(gasRes.error || 'Apps Script sync error');
         return gasRes && gasRes.result !== undefined ? gasRes.result : gasRes;
       }
-      return { synced: false, skipped: true, reason: 'Saved in Supabase (Google Sheet bridge optional)' };
+      return { synced: false, skipped: true, reason: 'Saved in Supabase (Google Sheet/Drive bridge optional)' };
     }
 
     default:
