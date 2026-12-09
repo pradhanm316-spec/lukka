@@ -7859,12 +7859,12 @@ const V = {
       return { cells };
     });
 
-    const pill = (key, label, n) => `<button type="button" onclick="switchPaymentSubTab('${escAttr(key)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${paymentSubTab === key ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(label)} (${n})</button>`;
+    const pill = (key, label, n) => `<button type="button" onclick="switchPaymentSubTab('${escAttr(key)}')" class="px-2 py-1 rounded-md text-[10.5px] font-semibold transition-all ${paymentSubTab === key ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(label)} (${n})</button>`;
     const channelTabsHtml = pill('ALL', 'All', allRows.length) + activeCh.map(c => pill(c, c, countsByCh[c] || 0)).join('');
 
     const rawCount = (S.Payments || []).length;
     const hint = (rawCount && !cols.length)
-      ? `<div class="text-[11px] font-semibold text-amber-700 dark:text-amber-400">No uploaded columns match your Header Mapping. Check Settings → Header Mapping → Payment received.</div>` : '';
+      ? `<div class="text-[10.5px] font-semibold text-amber-700 dark:text-amber-400">No uploaded columns match your Header Mapping. Check Settings → Header Mapping → Payment received.</div>` : '';
 
     const fkSheetCounts = {};
     if (paymentSubTab === 'Flipkart') {
@@ -7873,21 +7873,20 @@ const V = {
       });
     }
     const fkSheetBar = (paymentSubTab === 'Flipkart' && fkSheets.length > 1)
-      ? `<div class="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-slate-100 dark:border-slate-800">
-          <span class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 mr-1">Flipkart Sheet:</span>
-          <button type="button" onclick="switchPaymentSheetFilter('ALL')" class="px-2 py-0.5 rounded text-[11px] font-semibold ${paymentSheetFilter === 'ALL' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">All (${channelItems.length})</button>
-          ${fkSheets.map(sn => `<button type="button" onclick="switchPaymentSheetFilter('${escAttr(sn)}')" class="px-2 py-0.5 rounded text-[11px] font-semibold ${paymentSheetFilter === sn ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${esc(sn)} (${fkSheetCounts[sn] || 0})</button>`).join('')}
+      ? `<div class="flex items-center gap-1 flex-wrap pt-1.5 border-t border-slate-100 dark:border-slate-800">
+          <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mr-1">Flipkart Sheet:</span>
+          <button type="button" onclick="switchPaymentSheetFilter('ALL')" class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${paymentSheetFilter === 'ALL' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">All (${channelItems.length})</button>
+          ${fkSheets.map(sn => `<button type="button" onclick="switchPaymentSheetFilter('${escAttr(sn)}')" class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${paymentSheetFilter === sn ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${esc(sn)} (${fkSheetCounts[sn] || 0})</button>`).join('')}
         </div>` : '';
 
-    const canClear = canPerformAction('clearData'), canUpload = canPerformAction('upload');
+    const canClear = canPerformAction('clearData');
     const subNavHtml = `
-      <div class="${card} mb-2 space-y-2 shrink-0">
+      <div class="${card} py-2 px-2.5 mb-2 space-y-1.5 shrink-0">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-1.5 flex-wrap">${channelTabsHtml}</div>
+          <div class="flex items-center gap-1 flex-wrap">${channelTabsHtml}</div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="text-[10.5px] text-slate-500 dark:text-slate-400">Mapped columns (${cols.length}) across all sheets</span>
-            ${canClear && paymentSubTab !== 'ALL' && channelItems.length ? `<button type="button" onclick="clearPaymentChannelData('${escAttr(paymentSubTab)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-semibold">🗑️ Clear ${esc(paymentSubTab)}</button>` : ''}
-            ${canUpload ? `<button type="button" onclick="openUploadModal(false)" class="${btn}">⬆ Upload Payment</button>` : ''}
+            <span class="text-[10px] text-slate-500 dark:text-slate-400">Mapped columns (${cols.length}) across all sheets</span>
+            ${canClear && paymentSubTab !== 'ALL' && channelItems.length ? `<button type="button" onclick="clearPaymentChannelData('${escAttr(paymentSubTab)}')" class="px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[10.5px] font-semibold">🗑️ Clear ${esc(paymentSubTab)}</button>` : ''}
           </div>
         </div>${fkSheetBar}${hint}
       </div>`;
@@ -7905,7 +7904,7 @@ const V = {
     });
     const visibleExp = selCh === 'ALL' ? allExp : allExp.filter(e => String(e.channel || 'Manual') === selCh);
 
-    const pill = (key, label, n) => `<button type="button" onclick="switchExpensesChannelFilter('${escAttr(key)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${selCh === key ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(label)} (${n})</button>`;
+    const pill = (key, label, n) => `<button type="button" onclick="switchExpensesChannelFilter('${escAttr(key)}')" class="px-2 py-1 rounded-md text-[10.5px] font-semibold transition-all ${selCh === key ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(label)} (${n})</button>`;
     const channelTabsHtml = pill('ALL', 'All', allExp.length) + activeCh.map(c => pill(c, c, countsByCh[c] || 0)).join('');
 
     const canUpload = canPerformAction('upload');
