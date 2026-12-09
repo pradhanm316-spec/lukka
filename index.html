@@ -1113,6 +1113,7 @@ const TAB_COLLECTIONS = {
   Inventory: ['Products']
 };
 function tabCollection(t) { return TAB_COLLECTION[t] || ''; }
+function tabLabel(t) { return t === 'Payment received' ? 'Payments' : (t === 'Setting' ? 'Settings' : t); }
 
 // ---------- Load state (larger chunks + lazy loading) ----------
 const LOAD_ORDER = ['Sales', 'Returns', 'Products', 'Payments', 'Expenses', 'RateCards', 'PurchaseOrders', 'BankDetails', 'PaymentAdvice', 'BankReco'];
@@ -1320,25 +1321,25 @@ const TAB_SCHEMAS = {
     { key: 'creditNoteStatus', label: 'Credit Note Status',   type: 'str', def: ['credit note status','cn status'] }
   ],
   'Payment received': [
-    { key: 'neftRef',                    label: 'NEFT_Ref',                         type: 'str', def: ['neft ref','neft id','utr','utr number','settlement ref','payout id','payment ref','clearingdoc'] },
+    { key: 'neftRef',                    label: 'NEFT Number',                      type: 'str', def: ['neft number','neft ref','neft id','utr','utr number','settlement ref','payout id','payment ref','clearingdoc'] },
+    { key: 'paymentDate',                label: 'Payment Date',                     type: 'str', def: ['payment date','settlement date','payout date','neft date','c payment date','clearingdocumentdate','date'] },
+    { key: 'orderLineId',                label: 'Order Line ID',                    type: 'str', def: ['order line id','order release id','line id','order item id','orderitemid','item id'] },
+    { key: 'sellerOrderId',              label: 'Sub ID',                           type: 'str', def: ['sub id','sub order id','seller order id','order id','orderid','order number'] },
+    { key: 'orderType',                  label: 'Order Type',                       type: 'str', def: ['order type','transaction type','payment type','neft type'] },
     { key: 'cPaymentNo',                 label: 'C Payment No',                     type: 'str', def: ['c payment number','c payment no','cpaymentno','c payment','payout number'] },
-    { key: 'paymentDate',                label: 'Payment_Date',                     type: 'str', def: ['payment date','settlement date','payout date','neft date','c payment date','clearingdocumentdate','date'] },
-    { key: 'orderLineId',                label: 'order_line_id',                    type: 'str', def: ['order line id','order release id','line id','order item id','orderitemid','item id'] },
-    { key: 'sellerOrderId',              label: 'seller_order_id',                  type: 'str', def: ['seller order id','order id','orderid','order number'] },
-    { key: 'orderType',                  label: 'Order_Type',                       type: 'str', def: ['order type','transaction type','payment type','neft type'] },
     { key: 'returnType',                 label: 'Return Type',                      type: 'str', def: ['return type'] },
-    { key: 'invoiceAmount',              label: 'invoice Amount',                   type: 'num', def: ['invoice amount','order amount','sale amount','customer paid amt','gross amount','total amount'] },
+    { key: 'invoiceAmount',              label: 'Invoice Amount',                   type: 'num', def: ['invoice amount','order amount','sale amount','customer paid amt','gross amount','total amount'] },
     { key: 'refund',                     label: 'Refund',                           type: 'num', def: ['refund','refund amount'] },
     { key: 'totalOfferAmount',           label: 'Total Offer Amount',               type: 'num', def: ['total offer amount','offer amount'] },
     { key: 'myShare',                    label: 'My Share',                         type: 'num', def: ['my share'] },
     { key: 'customerAddOns',             label: 'Customer Add-ons',                 type: 'num', def: ['customer add ons amount','customer add ons'] },
     { key: 'commission',                 label: 'Commission',                       type: 'num', def: ['commission','commission rs','marketplace commission','platform commission'] },
-    { key: 'shippingFee',                label: 'Shipping_Fee',                     type: 'num', def: ['shipping fee','forward shipping fee','delivery fee'] },
-    { key: 'pickAndPackFee',             label: 'pick_and_pack_fee',                type: 'num', def: ['pick and pack fee','pick pack fee','packaging fee'] },
-    { key: 'fixedFee',                   label: 'fixed_fee',                        type: 'num', def: ['fixed fee','closing fee'] },
-    { key: 'paymentGatewayFee',          label: 'Payment_Gateway_Fee',              type: 'num', def: ['payment gateway fee','pg fee','collection charges'] },
-    { key: 'logisticsCommission',        label: 'Logistics_Commission',             type: 'num', def: ['logistics commission','logistics fee'] },
-    { key: 'nodComment',                 label: 'NOD_Comment',                      type: 'str', def: ['nod comment','comment','remarks','notes'] },
+    { key: 'shippingFee',                label: 'Shipping Fee',                     type: 'num', def: ['shipping fee','forward shipping fee','delivery fee'] },
+    { key: 'pickAndPackFee',             label: 'Pick and Pack Fee',                type: 'num', def: ['pick and pack fee','pick pack fee','packaging fee'] },
+    { key: 'fixedFee',                   label: 'Fixed Fee',                        type: 'num', def: ['fixed fee','closing fee'] },
+    { key: 'paymentGatewayFee',          label: 'Payment Gateway Fee',              type: 'num', def: ['payment gateway fee','pg fee','collection charges'] },
+    { key: 'logisticsCommission',        label: 'Logistics Commission',             type: 'num', def: ['logistics commission','logistics fee'] },
+    { key: 'nodComment',                 label: 'NOD Comment',                      type: 'str', def: ['nod comment','comment','remarks','notes'] },
     { key: 'collectionFee',              label: 'Collection Fee',                   type: 'num', def: ['collection fee'] },
     { key: 'reverseShippingFee',         label: 'Reverse Shipping Fee',             type: 'num', def: ['reverse shipping fee','return shipping fee','rto fee'] },
     { key: 'noCostEmiFeeReimbursement',  label: 'No Cost Emi Fee Reimbursement',    type: 'num', def: ['no cost emi fee reimbursement','emi reimbursement'] },
@@ -1355,7 +1356,7 @@ const TAB_SCHEMAS = {
     { key: 'ads',                        label: 'Ads',                              type: 'num', def: ['ads','ads amount','ads fee'] },
     { key: 'fines',                      label: 'Fines',                            type: 'num', def: ['fines','fine','penalty'] },
     { key: 'reviewAccelerator',          label: 'Review Accelerator',               type: 'num', def: ['review accelerator','review accelerator services'] },
-    { key: 'settledAmount',              label: 'Settled_Amount',                   type: 'num', def: ['settled amount','settlement value','settlement value rs','net settlement','payout amount','bank settlement','total settled'] }
+    { key: 'settledAmount',              label: 'Settled Amount',                   type: 'num', def: ['settled amount','settlement value','settlement value rs','net settlement','payout amount','bank settlement','total settled'] }
   ],
   Purchase: [
     { key: 'orderId',   label: 'Order / Item ID',      type: 'str', def: ['order id','order item id','order line id','sorder no'] },
@@ -1689,7 +1690,7 @@ let channelSyncStatus = {};
 const TAB_SYNC_DEFS = [
   { collection: 'Sales', label: 'Sales', defaultTab: 'Sales' },
   { collection: 'Returns', label: 'Returns', defaultTab: 'Returns' },
-  { collection: 'Payments', label: 'Payment received', defaultTab: 'Payments' },
+  { collection: 'Payments', label: 'Payments', defaultTab: 'Payments' },
   { collection: 'Expenses', label: 'Expenses', defaultTab: 'Expenses' },
   { collection: 'BankDetails', label: 'Bank Details', defaultTab: 'Bank Details' },
   { collection: 'PaymentAdvice', label: 'Portal Payment / Advice', defaultTab: 'Payment Advice' },
@@ -4716,10 +4717,18 @@ function fkResolveCustomMapping_(fullSig, leafText, sheetName) {
   const normLeaf = normalizeHeader(leafText);
   if (!normSig && !normLeaf) return null;
 
-  const keys = Object.keys(fkMap).filter(k => k !== '__sheets');
+  const schemaKeys = (TAB_SCHEMAS['Payment received'] || []).map(f => f.key);
+  const keys = Array.from(new Set([...schemaKeys, ...Object.keys(fkMap), ...Object.keys(allMap)])).filter(k => k !== '__sheets');
   for (let pass = 0; pass < 2; pass++) {
     for (const k of keys) {
-      const kws = Array.isArray(fkMap[k]) ? fkMap[k] : (Array.isArray(allMap[k]) ? allMap[k] : []);
+      if (sheetName) {
+        const reqSheet = getFieldSourceSheet('Flipkart', 'Payment received', k);
+        if (reqSheet && reqSheet.toLowerCase() !== 'all' &&
+            String(sheetName).toLowerCase().indexOf(reqSheet.toLowerCase()) === -1) {
+          continue;
+        }
+      }
+      const kws = getFieldKeywords('Flipkart', 'Payment received', k);
       for (const kw of kws) {
         const nk = normalizeHeader(kw);
         if (!nk) continue;
@@ -4831,9 +4840,12 @@ function fkAlignAndGroupByNeft_(records, destColMap) {
   groups.forEach(g => {
     const combined = g.orderRecs.concat(g.otherRecs);
     combined.forEach(rec => {
-      if (!rec.outRow[typeIdx] && g.neftType) {
-        rec.outRow[typeIdx] = g.neftType;
-        rec.item.orderType = g.neftType;
+      if (!rec.outRow[typeIdx]) {
+        const fallbackType = g.neftType || rec.item._txnCategory || rec.item._sheetName || '';
+        if (fallbackType) {
+          rec.outRow[typeIdx] = fallbackType;
+          rec.item.orderType = fallbackType;
+        }
       }
       if (!rec.outRow[dateIdx] && g.paymentDate) {
         rec.outRow[dateIdx] = g.paymentDate;
@@ -4928,9 +4940,12 @@ function fkRecordToLuaakPayment_(outRow, destColMap, extraFields, sheetName, cle
   };
 
   Object.keys(extraFields).forEach(k => {
-    if (k.startsWith('custom_')) item[k] = extraFields[k];
+    if (k.startsWith('custom_') || item[k] === undefined) item[k] = extraFields[k];
   });
-  if (rawKeys && rawKeys.length) item._rawKeys = rawKeys;
+  Object.keys(item).forEach(k => {
+    if (k === 'channel' || k === '_fkEngine' || k === '_sheetName' || k === '_txnCategory') return;
+    if (item[k] === '' || item[k] === 0 || item[k] === null || item[k] === undefined) delete item[k];
+  });
   return item;
 }
 
@@ -5195,23 +5210,64 @@ function processWorkbookData_(workbook) {
       }
 
       const sheetRaw2D = [colNames];
+      const paySchema = isPaymentExactRaw ? (TAB_SCHEMAS['Payment received'] || []) : [];
+      const payKeyMap = isPaymentExactRaw ? matchPaymentKeys_(selectedChannel, colNames, paySchema, sheetName) : {};
+      const colNameToIdx = {};
+      if (isPaymentExactRaw) colNames.forEach((cn, idx) => { if (colNameToIdx[cn] === undefined) colNameToIdx[cn] = idx; });
+
       for (let r = dataStart; r < rawData.length; r++) {
         const row = rawData[r];
         if (!row || !row.some(c => c !== '' && c != null && String(c).trim() !== '')) continue;
 
-        const obj = { channel: selectedChannel, _sheetName: sheetName };
-        const rawKeys = [];
         const sheetRowArr = new Array(colNames.length);
         for (let c = 0; c < colNames.length; c++) {
-          const val = (row[c] !== undefined && row[c] !== null) ? row[c] : '';
-          obj[colNames[c]] = val;
-          sheetRowArr[c] = val;
-          const s = String(val).trim();
-          if (s && rawKeys.length < 6) rawKeys.push(s);
+          sheetRowArr[c] = (row[c] !== undefined && row[c] !== null) ? row[c] : '';
         }
-        if (rawKeys.length) obj._rawKeys = rawKeys;
-        rawObjects.push(obj);
         sheetRaw2D.push(sheetRowArr);
+
+        if (isPaymentExactRaw) {
+          const obj = { channel: selectedChannel, _sheetName: sheetName };
+          let hasMapped = false;
+          paySchema.forEach(f => {
+            const matchedCol = payKeyMap[f.key];
+            if (matchedCol === undefined) return;
+            const cIdx = colNameToIdx[matchedCol];
+            const rawVal = cIdx !== undefined ? sheetRowArr[cIdx] : '';
+            if (f.type === 'num') {
+              const nv = parseCleanNumber(rawVal);
+              if (nv !== 0) { obj[f.key] = nv; hasMapped = true; }
+            } else {
+              const sv = String(rawVal ?? '').trim();
+              if (sv !== '') { obj[f.key] = sv; hasMapped = true; }
+            }
+          });
+          const snLow = String(sheetName || '').toLowerCase();
+          if (colNames.length >= 2 && !obj.orderLineId && !obj.sellerOrderId) {
+            const col0 = String(sheetRowArr[0] ?? '').trim();
+            const colLast = parseCleanNumber(sheetRowArr[sheetRowArr.length - 1]);
+            if (!obj.cPaymentNo && !obj.neftRef && col0) { obj.cPaymentNo = col0; hasMapped = true; }
+            if (snLow.includes('ads') && !obj.ads && colLast) { obj.ads = colLast; hasMapped = true; }
+            else if (snLow.includes('fine') && !obj.fines && colLast) { obj.fines = colLast; hasMapped = true; }
+            else if ((snLow.includes('review') || snLow.includes('accelerator')) && !obj.reviewAccelerator && colLast) {
+              obj.reviewAccelerator = colLast; hasMapped = true;
+            }
+          }
+          if (!obj.orderType && sheetsToRead.length > 1 && hasMapped) {
+            obj.orderType = sheetName;
+          }
+          if (hasMapped) rawObjects.push(obj);
+        } else {
+          const obj = { channel: selectedChannel, _sheetName: sheetName };
+          const rawKeys = [];
+          for (let c = 0; c < colNames.length; c++) {
+            const val = sheetRowArr[c];
+            obj[colNames[c]] = val;
+            const s = String(val).trim();
+            if (s && rawKeys.length < 6) rawKeys.push(s);
+          }
+          if (rawKeys.length) obj._rawKeys = rawKeys;
+          rawObjects.push(obj);
+        }
       }
 
       if (sheetRaw2D.length > 1) {
@@ -5225,46 +5281,99 @@ function processWorkbookData_(workbook) {
 
     if (!rawObjects.length) {
       hideLoading();
-      alert('Selected worksheet(s) contain no data rows.');
+      alert(isPaymentExactRaw
+        ? 'No mapped header columns/data matched. Check Settings → Header Mapping → Payments.'
+        : 'Selected worksheet(s) contain no data rows.');
       return;
     }
 
-    const unifiedRows = rawObjects.map(obj => unionHeaders.map(h => (obj[h] !== undefined && obj[h] !== null ? obj[h] : '')));
-    lastRawExcelData = [unionHeaders, ...unifiedRows];
-    mappedObjectsList = rawObjects;
-    lastMapInfo = {
-      isRawMode: true,
-      isPaymentExact: isPaymentExactRaw,
-      targetTab: isPaymentExactRaw ? 'Payment received (Exact Raw)' : 'Portal Payment (Raw)',
-      channel: selectedChannel,
-      sheets: sheetsToRead,
-      rawColumnCount: unionHeaders.length
-    };
+    if (isPaymentExactRaw) {
+      const paySchema = TAB_SCHEMAS['Payment received'] || [];
+      const usedKeys = new Set();
+      rawObjects.forEach(o => {
+        paySchema.forEach(f => {
+          const v = o[f.key];
+          if (v !== undefined && v !== '' && v !== 0) usedKeys.add(f.key);
+        });
+      });
+      const usedSchema = paySchema.filter(f => usedKeys.has(f.key));
+      const colsToShow = usedSchema.length ? usedSchema : paySchema;
+      lastRawExcelData = [
+        colsToShow.map(f => f.label),
+        ...rawObjects.map(o => colsToShow.map(f => (o[f.key] !== undefined && o[f.key] !== null ? o[f.key] : '')))
+      ];
+      mappedObjectsList = rawObjects;
+      lastMapInfo = {
+        isRawMode: false,
+        isPaymentExact: true,
+        targetTab: 'Payments (Mapped Headers)',
+        channel: selectedChannel,
+        sheets: sheetsToRead,
+        mappedColumnCount: colsToShow.length,
+        rawColumnCount: unionHeaders.length
+      };
+      const previewHeaders = ['Channel', ...(sheetsToRead.length > 1 ? ['Sheet'] : []), ...colsToShow.map(f => f.label)];
+      const previewRows = rawObjects.map(o => [
+        selectedChannel,
+        ...(sheetsToRead.length > 1 ? [o._sheetName || ''] : []),
+        ...colsToShow.map(f => (o[f.key] !== undefined && o[f.key] !== null ? o[f.key] : ''))
+      ]);
+      parsedExcelData = [previewHeaders, ...previewRows];
+      const offset = sheetsToRead.length > 1 ? 2 : 1;
+      initExcelPreviewBaseState_({
+        isRawMode: false,
+        includeChannelInPreview: true,
+        includeSheetInPreview: sheetsToRead.length > 1,
+        headers: previewHeaders,
+        rows: previewRows,
+        mappedObjects: mappedObjectsList,
+        rawData2D: lastRawExcelData,
+        cols: colsToShow.map((f, i) => ({
+          key: f.key,
+          label: f.label,
+          previewIdx: i + offset,
+          defaultOn: true,
+          checked: true
+        }))
+      });
+    } else {
+      const unifiedRows = rawObjects.map(obj => unionHeaders.map(h => (obj[h] !== undefined && obj[h] !== null ? obj[h] : '')));
+      lastRawExcelData = [unionHeaders, ...unifiedRows];
+      mappedObjectsList = rawObjects;
+      lastMapInfo = {
+        isRawMode: true,
+        isPaymentExact: false,
+        targetTab: 'Portal Payment (Raw)',
+        channel: selectedChannel,
+        sheets: sheetsToRead,
+        rawColumnCount: unionHeaders.length
+      };
 
-    const previewHeaders = ['Channel', ...(sheetsToRead.length > 1 ? ['Sheet'] : []), ...unionHeaders];
-    const previewRows = rawObjects.map(obj => [
-      selectedChannel,
-      ...(sheetsToRead.length > 1 ? [obj._sheetName || ''] : []),
-      ...unionHeaders.map(h => (obj[h] !== undefined && obj[h] !== null ? obj[h] : ''))
-    ]);
-    parsedExcelData = [previewHeaders, ...previewRows];
-    const offset = sheetsToRead.length > 1 ? 2 : 1;
-    initExcelPreviewBaseState_({
-      isRawMode: true,
-      includeChannelInPreview: true,
-      includeSheetInPreview: sheetsToRead.length > 1,
-      headers: previewHeaders,
-      rows: previewRows,
-      mappedObjects: mappedObjectsList,
-      rawData2D: lastRawExcelData,
-      cols: unionHeaders.map((h, i) => ({
-        key: h,
-        label: h,
-        previewIdx: i + offset,
-        defaultOn: true,
-        checked: true
-      }))
-    });
+      const previewHeaders = ['Channel', ...(sheetsToRead.length > 1 ? ['Sheet'] : []), ...unionHeaders];
+      const previewRows = rawObjects.map(obj => [
+        selectedChannel,
+        ...(sheetsToRead.length > 1 ? [obj._sheetName || ''] : []),
+        ...unionHeaders.map(h => (obj[h] !== undefined && obj[h] !== null ? obj[h] : ''))
+      ]);
+      parsedExcelData = [previewHeaders, ...previewRows];
+      const offset = sheetsToRead.length > 1 ? 2 : 1;
+      initExcelPreviewBaseState_({
+        isRawMode: true,
+        includeChannelInPreview: true,
+        includeSheetInPreview: sheetsToRead.length > 1,
+        headers: previewHeaders,
+        rows: previewRows,
+        mappedObjects: mappedObjectsList,
+        rawData2D: lastRawExcelData,
+        cols: unionHeaders.map((h, i) => ({
+          key: h,
+          label: h,
+          previewIdx: i + offset,
+          defaultOn: true,
+          checked: true
+        }))
+      });
+    }
 
     hideLoading();
     $('uploadStep1').classList.add('hidden');
@@ -5448,7 +5557,7 @@ function renderExcelPreview() {
     </div>`;
   } else if (lastMapInfo && lastMapInfo.isPaymentExact) {
     html += `<div class="mb-2 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-[10.5px] leading-relaxed border border-indigo-200 dark:border-indigo-800">
-      <b>Exact Same-to-Same Mode:</b> Preserving all <b>${lastMapInfo.rawColumnCount}</b> raw columns &amp; exact Excel formatting for storage and Google Sheet sync. The <b>Payment received</b> tab will show only the columns mapped in <b>Settings → Header Mapping</b>, consolidated from all sheets and channels.
+      <b>Header-Mapped Server Storage:</b> Keeping only the <b>${lastMapInfo.mappedColumnCount || 0} mapped header columns</b> for server/Supabase storage (dropping unmapped raw columns to minimize server load), while sending all <b>${lastMapInfo.rawColumnCount || 0} raw columns</b> to Google Sheets backup when connected.
     </div>`;
   } else if (lastMapInfo && lastMapInfo.isRawMode) {
     html += `<div class="mb-2 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-[10.5px] leading-relaxed border border-indigo-200 dark:border-indigo-800">
@@ -5654,7 +5763,10 @@ function confirmUpload() {
         mappedObjectsList.forEach(m => {
           const item = { channel: chosenChannel };
           Object.keys(m).forEach(k => {
-            if (k !== 'channel') item[k] = m[k];
+            if (k === 'channel' || k === '_rawKeys') return;
+            const v = m[k];
+            if (v === '' || v === 0 || v === null || v === undefined) return;
+            item[k] = v;
           });
           newItems.push(item);
         });
@@ -5687,7 +5799,7 @@ function confirmUpload() {
               const revCnt = (lastFlipkartReviewRows || []).length;
               alert(`Flipkart Import Engine: ${newItems.length} rows imported across ${lastMapInfo.neftGroupCount || 0} NEFT IDs (${sheetsToSync.map(s => s.sheetName).join(' + ')}). Review Queue items: ${revCnt}.`);
             } else {
-              alert(`${newItems.length} Payment rows imported under "${chosenChannel}" (${sheetsToSync.length} sheet${sheetsToSync.length > 1 ? 's' : ''}). The Payment received tab shows the columns mapped in Header Mapping.`);
+              alert(`${newItems.length} Payment rows imported under "${chosenChannel}" (${sheetsToSync.length} sheet${sheetsToSync.length > 1 ? 's' : ''}). Only mapped Header Mapping columns were saved to the server.`);
             }
           });
         };
@@ -7864,7 +7976,7 @@ const V = {
 
     const rawCount = (S.Payments || []).length;
     const hint = (rawCount && !cols.length)
-      ? `<div class="text-[10.5px] font-semibold text-amber-700 dark:text-amber-400">No uploaded columns match your Header Mapping. Check Settings → Header Mapping → Payment received.</div>` : '';
+      ? `<div class="text-[10.5px] font-semibold text-amber-700 dark:text-amber-400">No uploaded columns match your Header Mapping. Check Settings → Header Mapping → Payments.</div>` : '';
 
     const fkSheetCounts = {};
     if (paymentSubTab === 'Flipkart') {
@@ -8408,7 +8520,7 @@ const V = {
       const tabPills = mTabs.map(t => `
         <button type="button" onclick="mappingEditTab='${escAttr(t)}'; syncTabSchemasWithCustomMappings(); mappingSaveStatus=''; render();"
           class="px-3 py-1 rounded-full text-[11px] font-semibold border transition-all ${mappingEditTab === t ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-400'}">
-          ${esc(t)} (${TAB_SCHEMAS[t].length})
+          ${esc(tabLabel(t))} (${TAB_SCHEMAS[t].length})
         </button>
       `).join('');
 
@@ -8458,7 +8570,7 @@ const V = {
           ${subNavHtml}
           <div class="${card} flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0">
             <div>
-              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Header Mapping — ${esc(mappingEditTab)} (${esc(mappingEditChannel)})</h2>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Header Mapping — ${esc(tabLabel(mappingEditTab))} (${esc(mappingEditChannel)})</h2>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Naya column add karne ke liye "+ Add Column" button dabayein. ${showSheetCol ? 'Flipkart jaisi multi-sheet files ke liye "Source Sheet" me specific sheet ka naam (e.g. Ads, Fines, Flipkart Advice) bhi de sakte hain.' : ''}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
@@ -8480,7 +8592,7 @@ const V = {
               <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 z-10">
                 <tr>
                   <th class="p-2.5 text-center text-[10px] uppercase text-slate-500 font-semibold">#</th>
-                  <th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold">Website Header (${esc(mappingEditTab)})</th>
+                  <th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold">Website Header (${esc(tabLabel(mappingEditTab))})</th>
                   <th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold">Excel Column Aliases / Keywords (Comma Separated)</th>
                   ${showSheetCol ? `<th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold w-48">Source Sheet (Optional)</th>` : ''}
                   <th class="p-2.5 text-center text-[10px] uppercase text-slate-500 font-semibold w-12">Del</th>
@@ -9574,7 +9686,7 @@ function render(fromFit) {
   if (clearTabDiv) clearTabDiv.style.display = canClear ? 'block' : 'none';
 
   const clearTabNameSpan = $('currentTabClearName');
-  if (clearTabNameSpan) clearTabNameSpan.textContent = tab;
+  if (clearTabNameSpan) clearTabNameSpan.textContent = tabLabel(tab);
 
   const brandHtml = `<div class="flex items-center justify-between gap-2 px-1.5 py-2 mb-4 border-b border-slate-800/80 pb-3.5">
     <div class="flex items-center gap-2.5 min-w-0">
@@ -9603,7 +9715,7 @@ function render(fromFit) {
   const navSig = `${tab}|${navPinned ? 1 : 0}|${userPermissions.role}|${userPermissions.email}|${visibleTabs.join(',')}|${canAccessTab('Setting')}`;
   if (navSig !== lastNavSig) {
     lastNavSig = navSig;
-    const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(t)}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 active:scale-[0.98] ${t === tab ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? 'text-emerald-400' : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(t)}</span></button>`).join('');
+    const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(tabLabel(t))}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 active:scale-[0.98] ${t === tab ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? 'text-emerald-400' : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(tabLabel(t))}</span></button>`).join('');
 
     const roleFooter = `<div class="px-2 py-1.5 text-[9.5px] text-slate-400 nav-label truncate">${esc(userPermissions.role || 'User')}${userPermissions.email ? ' · ' + esc(userPermissions.email) : ''}</div>`;
     const settingsBtn = canAccessTab('Setting')
@@ -9624,7 +9736,7 @@ function render(fromFit) {
     if (firstAllowed) tab = firstAllowed;
   }
 
-  $('title').textContent = tab;
+  $('title').textContent = tabLabel(tab);
   if ($('headerTabIcon')) $('headerTabIcon').innerHTML = TAB_ICONS[tab] || TAB_ICONS.Dashboard;
 
   const activeEl = document.activeElement;
@@ -9981,7 +10093,7 @@ function openTxHistory(seedGroup) {
       <span class="text-slate-300 dark:text-slate-700">→</span>
       ${stepChip('4. Credit Note', hasCN, 'amber')}
       <span class="text-slate-300 dark:text-slate-700">→</span>
-      ${stepChip('5. Payment Received', hasPayment, 'emerald')}
+      ${stepChip('5. Payments', hasPayment, 'emerald')}
     </div>
 
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
