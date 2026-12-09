@@ -11,9 +11,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Outfit:wght@700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; scroll-behavior: smooth; }
-  body { font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif; font-size: 11.5px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif; font-size: 10.5px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-  .table-text { font-size: 11.5px; }
+  .table-text { font-size: 10.5px; }
   @keyframes viewEnter {
     0% { opacity: 0; transform: translateY(7px); }
     100% { opacity: 1; transform: translateY(0); }
@@ -407,9 +407,9 @@
       <div class="flex items-center gap-3 min-w-0 shrink-0">
         <div class="flex items-center gap-2">
           <span id="headerTabIcon" class="w-7 h-7 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0"></span>
-          <h1 id="title" class="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate"></h1>
+          <h1 id="title" class="text-[14px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate"></h1>
         </div>
-        <span id="sync" class="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 empty:hidden"></span>
+        <span id="sync" class="hidden" aria-hidden="true"></span>
       </div>
 
       <div class="flex gap-1.5 items-center text-xs shrink-0">
@@ -442,6 +442,14 @@
             ☰
           </button>
           <div id="topMenuDropdown" class="hidden absolute right-0 mt-2 w-56 rounded-xl shadow-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 z-50 p-1.5 space-y-1">
+            <div id="recoMenuSection" class="hidden space-y-1">
+              <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Reconciliation Views</div>
+              <button type="button" data-reco-tab="orders" onclick="setRecoState({subTab:'orders'}); closeTopMenu();" class="reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">📦 Order Level Reco</button>
+              <button type="button" data-reco-tab="summary" onclick="setRecoState({subTab:'summary'}); closeTopMenu();" class="reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">📊 Summary</button>
+              <button type="button" data-reco-tab="mom" onclick="setRecoState({subTab:'mom'}); closeTopMenu();" class="reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">🗓️ Monthly</button>
+              <button type="button" data-reco-tab="channelPl" onclick="setRecoState({subTab:'channelPl'}); closeTopMenu();" class="reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">💹 Channel P&amp;L</button>
+              <div class="border-t border-slate-200 dark:border-slate-800 my-1"></div>
+            </div>
             <button id="uploadBtn" style="display: none;" onclick="openUploadModal(false); closeTopMenu();" class="w-full text-left px-3 py-2 rounded-lg text-xs bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-semibold items-center gap-2 transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -2187,10 +2195,10 @@ window.addEventListener('resize', positionFilterPanel);
 
 document.addEventListener('click', e => {
   if (!openFilter) return;
-  if (e.target && e.target.closest && (e.target.closest('.xl-filter') || e.target.closest('.hdr-icon'))) return;
+  if (e.target && e.target.closest && (e.target.closest('#xlPanel') || e.target.closest('.xl-filter') || e.target.closest('.hdr-icon'))) return;
   openFilter = null;
   render(true);
-});
+}, true);
 
 // ---------- Helpers ----------
 const $ = id => document.getElementById(id);
@@ -2198,9 +2206,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const escAttr = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const uid = p => p + '-' + Math.floor(10000 + Math.random() * 90000);
-const btn = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 active:scale-[0.98] transition-all shadow-sm shadow-emerald-600/20';
+const btn = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700 active:scale-[0.98] transition-all shadow-sm shadow-emerald-600/20';
 const card = 'bg-white/95 dark:bg-slate-900/95 rounded-xl border border-slate-200/80 dark:border-slate-800/90 shadow-sm shadow-slate-200/40 dark:shadow-none p-3';
-const th = 'text-center text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 px-2.5 py-2.5 whitespace-normal leading-tight', td = 'text-center px-2.5 py-2 border-t border-slate-100/90 dark:border-slate-800/80 whitespace-nowrap text-[11px] text-slate-700 dark:text-slate-200';
+const th = 'text-center text-[9.5px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 px-2 py-2 whitespace-normal leading-tight', td = 'text-center px-2 py-1.5 border-t border-slate-100/90 dark:border-slate-800/80 whitespace-nowrap text-[10.5px] text-slate-700 dark:text-slate-200';
 const badge = s => {
   const low = String(s || '').toLowerCase();
   const cls = /cancel|rto|loss|fail|missing|error|reject/.test(low)
@@ -2208,7 +2216,7 @@ const badge = s => {
     : /pend|new|request|open|hold|wait|return/.test(low)
       ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border-amber-200/70 dark:border-amber-500/30'
       : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-500/25';
-  return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${cls}">${esc(s)}</span>`;
+  return `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-semibold border ${cls}">${esc(s)}</span>`;
 };
 const chBadge = c => {
   if (!c) return '-';
@@ -2310,7 +2318,7 @@ function pager(name, info) {
     sumHtml = `<span class="font-semibold text-emerald-700 dark:text-emerald-400">${esc(extraLabel || 'Total Amount')}: <b class="tabular-nums">${inr(totalAmt)}</b></span>`;
   }
 
-  return `<div class="flex justify-between items-center mt-2 text-xs gap-2 flex-wrap pager-bar bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-4 py-2.5 rounded-xl shadow-sm">
+  return `<div class="flex justify-between items-center mt-2 text-[11px] gap-2 flex-wrap pager-bar bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2 rounded-xl shadow-sm">
     <div class="text-slate-500 dark:text-slate-400 flex gap-4 items-center">
       <span>Showing <b class="text-slate-800 dark:text-slate-200">${from}–${to}</b> of <b class="text-slate-800 dark:text-slate-200">${total}</b></span>
       ${sumHtml}
@@ -5586,6 +5594,10 @@ function confirmUpload() {
             if (m.reason) ex.reason = m.reason;
             if (m.status) ex.status = m.status;
             Object.keys(m).forEach(k => { if (k.startsWith('custom_') && m[k]) ex[k] = m[k]; });
+            if (!(Number(ex.amount) > 0)) {
+              const autoAmt = resolveReturnAmountFromSales_(ex);
+              if (autoAmt > 0) ex.amount = autoAmt;
+            }
             updatedCount++;
             return;
           }
@@ -5613,6 +5625,10 @@ function confirmUpload() {
             creditNoteValue: 0,
             creditNoteStatus: ''
           };
+          if (!(Number(newReturn.amount) > 0)) {
+            const autoAmt = resolveReturnAmountFromSales_(newReturn);
+            if (autoAmt > 0) newReturn.amount = autoAmt;
+          }
           Object.keys(m).forEach(k => { if (k.startsWith('custom_')) newReturn[k] = m[k]; });
           if (autoKeys.length) newReturn._autoKeys = autoKeys;
           newItems.push(newReturn);
@@ -5853,8 +5869,10 @@ function confirmUpload() {
       });
 
       if (newItems.length) S.Sales = newItems.concat(S.Sales);
+      const backfilledReturns = backfillReturnsAmountFromSales_();
       pageState.Sales = 1;
       persistWithSheet('Sales', chosenChannel, sheetTab, rawForPush);
+      if (backfilledReturns > 0 && dataLoaded.Returns && isBackendConnected()) save('Returns', true);
       render(); closeUploadModal(); hideLoading();
 
       if (isSecondaryUploadMode) {
@@ -6033,6 +6051,48 @@ function computeUnifiedFinalStatus_(r) {
   return 'In-Transit / Open';
 }
 
+function buildSalesLookupForReturns_() {
+  const byChLine = new Map();
+  const byLine = new Map();
+  (S.Sales || []).forEach(s => {
+    if (!s) return;
+    const lid = normRecoKey(s.lineId);
+    if (!lid) return;
+    const val = Number(s.amount) > 0 ? Number(s.amount) : (Number(s.invoiceValue) || 0);
+    if (!(val > 0)) return;
+    const ch = String(s.channel || '').trim().toLowerCase();
+    if (ch && !byChLine.has(ch + '||' + lid)) byChLine.set(ch + '||' + lid, val);
+    if (!byLine.has(lid)) byLine.set(lid, val);
+  });
+  return { byChLine, byLine };
+}
+
+function resolveReturnAmountFromSales_(retRow, lookup) {
+  if (!retRow) return 0;
+  const direct = Number(retRow.amount) || 0;
+  if (direct > 0) return direct;
+  const lid = normRecoKey(retRow.lineId);
+  if (!lid) return direct;
+  const mapObj = lookup || buildSalesLookupForReturns_();
+  const ch = String(retRow.channel || '').trim().toLowerCase();
+  const hit = (ch && mapObj.byChLine.get(ch + '||' + lid)) || mapObj.byLine.get(lid) || 0;
+  return hit > 0 ? hit : direct;
+}
+
+function backfillReturnsAmountFromSales_() {
+  const mapObj = buildSalesLookupForReturns_();
+  let changed = 0;
+  (S.Returns || []).forEach(r => {
+    if (!r || Number(r.amount) > 0) return;
+    const amt = resolveReturnAmountFromSales_(r, mapObj);
+    if (amt > 0) {
+      r.amount = amt;
+      changed++;
+    }
+  });
+  return changed;
+}
+
 function buildUnifiedRecoData() {
   const sLen = S.Sales.length, rLen = S.Returns.length, pLen = S.Payments.length;
   const poLen = S.PurchaseOrders.length, prLen = S.Products.length, bLen = S.BankDetails.length;
@@ -6184,7 +6244,7 @@ function buildUnifiedRecoData() {
       row.retRowCount++;
       if (!row.retReason && rt.reason) row.retReason = String(rt.reason);
       if (!row.retStatus && rt.status) row.retStatus = String(rt.status);
-      row.retAmount += Number(rt.amount) || 0;
+      row.retAmount += (Number(rt.amount) || 0) > 0 ? Number(rt.amount) : (row.saleAmount || row.invoiceValue || 0);
       if (!row.cnNo && rt.creditNoteNumber) row.cnNo = String(rt.creditNoteNumber);
       if (!row.cnDate && rt.creditNoteDate) row.cnDate = String(rt.creditNoteDate);
       if (!row.cnStatus && rt.creditNoteStatus) row.cnStatus = String(rt.creditNoteStatus);
@@ -7517,16 +7577,13 @@ const V = {
     const filteredOrders = applyFilters('Reconciliation', visibleRecoRows, getters);
     const sum = summarizeRecoRows_(filteredOrders, data.poolSummary);
 
-    const recoPill = (active, label, onclickJs) =>
-      `<button type="button" onclick="${onclickJs}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${active ? 'bg-slate-900 dark:bg-emerald-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'}">${label}</button>`;
-
     const statusBadgeHtml = st => {
       const cls = st === 'Sales' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-700/50'
         : st === 'C-Return' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-700/50'
         : st === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-700/50'
         : st === 'Cancelled' ? 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
         : 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-700/50';
-      return `<span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${cls}">${esc(st)}</span>`;
+      return `<span class="px-2 py-0.5 rounded-md border text-[9.5px] font-bold ${cls}">${esc(st)}</span>`;
     };
 
     const auditBadgeHtml = a => {
@@ -7534,32 +7591,19 @@ const V = {
         : (a === 'CN Missing' || a === 'Settlement Gap' || a === 'Missing in Sales')
           ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
           : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300';
-      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${cls}">${esc(a)}</span>`;
+      return `<span class="px-2 py-0.5 rounded-md text-[9.5px] font-semibold ${cls}">${esc(a)}</span>`;
     };
 
     const lineRow = (label, valHtml, toneClass) =>
-      `<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800/80 last:border-b-0 text-[11px]">
+      `<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800/80 last:border-b-0 text-[10.5px]">
         <span class="text-slate-500 dark:text-slate-400">${label}</span>
         <span class="font-semibold tabular-nums text-right ${toneClass || 'text-slate-800 dark:text-slate-100'}">${valHtml}</span>
       </div>`;
 
     const secCard = (title, accentCls, rowsHtml) =>
       `<div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 overflow-hidden">
-        <div class="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider border-b border-slate-200/80 dark:border-slate-800 ${accentCls}">${title}</div>
+        <div class="px-3 py-1.5 text-[9.5px] font-extrabold uppercase tracking-wider border-b border-slate-200/80 dark:border-slate-800 ${accentCls}">${title}</div>
         <div class="px-3 py-1.5">${rowsHtml}</div>
-      </div>`;
-
-    const subTabsHtml = [
-      ['orders', `📦 Order Level Reco (${filteredOrders.length})`],
-      ['summary', '📊 Summary'],
-      ['mom', '🗓️ Monthly'],
-      ['channelPl', '💹 Channel P&L']
-    ].map(([id, lbl]) => recoPill(recoSubTab === id, lbl, `setRecoState({subTab:'${id}'})`)).join('');
-
-    const subNavHtml = `
-      <div class="${card} mb-2 shrink-0 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">${subTabsHtml}</div>
-        <span class="text-[11px] text-slate-500 dark:text-slate-400">Base: <b>Sales</b> (${visibleRecoRows.length} rows)</span>
       </div>`;
 
     if (recoSubTab === 'orders') {
@@ -7573,7 +7617,7 @@ const V = {
           (rOk && data.saleRefByOrder && data.saleRefByOrder[`${r.channel}||${rOk}`]) || null;
         const flowIdx = saleObj ? FLOW.indexOf(saleObj.status) : -1;
         const nextStepBtn = (canUpdate && saleObj && flowIdx > 0 && saleObj.status !== 'Delivered')
-          ? `<button type="button" onclick="setStatus('${escAttr(saleObj.id)}','${escAttr(FLOW[flowIdx + 1])}')" class="px-2 py-0.5 rounded bg-slate-900 dark:bg-emerald-600 text-white text-[10px] font-semibold hover:opacity-90 whitespace-nowrap">${esc(FLOW[flowIdx + 1])}</button>`
+          ? `<button type="button" onclick="setStatus('${escAttr(saleObj.id)}','${escAttr(FLOW[flowIdx + 1])}')" class="px-2 py-0.5 rounded bg-slate-900 dark:bg-emerald-600 text-white text-[9.5px] font-semibold hover:opacity-90 whitespace-nowrap">${esc(FLOW[flowIdx + 1])}</button>`
           : '';
         return {
           cells: [
@@ -7581,18 +7625,18 @@ const V = {
             `<b>${esc(r.lineId || '-')}</b>`,
             esc(r.orderId || '-'),
             esc(r.monthLabel || '-'),
-            `<span class="font-mono text-[11px]" title="${escAttr(r.skuName || '')}">${esc(r.sku || '-')}</span>`,
+            `<span class="font-mono text-[10.5px]" title="${escAttr(r.skuName || '')}">${esc(r.sku || '-')}</span>`,
             statusBadgeHtml(r.finalStatus),
             `<b>${inr(r.netSales)}</b>`,
             r.effectiveCn > 0 ? `<span class="text-amber-600 dark:text-amber-400 font-semibold">${inr(r.effectiveCn)}</span>` : '-',
             `<span class="text-rose-600 dark:text-rose-400">${inr(r.totalDeductions)}</span>`,
             `<span class="font-bold text-teal-600 dark:text-teal-400">${inr(r.netSettled)}</span>`,
             auditBadgeHtml(r.auditRemark),
-            `<div class="inline-flex items-center gap-1">${nextStepBtn}<button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold">Details</button></div>`
+            `<div class="inline-flex items-center gap-1">${nextStepBtn}<button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold">Details</button></div>`
           ]
         };
       });
-      return subNavHtml + filterTable('Reconciliation', head, visibleRecoRows, getters, rows) + pager('Reconciliation', info);
+      return filterTable('Reconciliation', head, visibleRecoRows, getters, rows) + pager('Reconciliation', info);
     }
 
     let bodyHtml = '';
@@ -7771,7 +7815,7 @@ const V = {
       </div>`;
     }
 
-    return subNavHtml + `<div class="flex-1 min-h-0 overflow-y-auto">${bodyHtml}</div>`;
+    return `<div class="flex-1 min-h-0 overflow-y-auto">${bodyHtml}</div>`;
   },
   'Payment received'() {
     const activeCh = getActiveChannels();
@@ -7929,22 +7973,24 @@ const V = {
     const schema = TAB_SCHEMAS['Returns'] || [];
     const customCols = schema.filter(f => f.key.startsWith('custom_')).map(f => f.label);
     const head = [...baseCols, ...customCols];
+    const salesLookup = buildSalesLookupForReturns_();
 
-    const baseGetters = [r => r.channel || '', r => r.lineId || '', r => r.orderId || '', r => fmtDate(r.returnDate || r.date), r => r.sku || '', r => r.skuName || '', r => r.state || '', r => r.amount || 0, r => r.reason || '', r => r.status || '', r => r.creditNoteNumber || '', r => fmtDate(r.creditNoteDate), r => r.withoutTax || 0, r => r.igst || 0, r => r.cgst || 0, r => r.sgst || 0, r => r.creditNoteValue || 0, r => r.creditNoteStatus || ''];
+    const baseGetters = [r => r.channel || '', r => r.lineId || '', r => r.orderId || '', r => fmtDate(r.returnDate || r.date), r => r.sku || '', r => r.skuName || '', r => r.state || '', r => resolveReturnAmountFromSales_(r, salesLookup), r => r.reason || '', r => r.status || '', r => r.creditNoteNumber || '', r => fmtDate(r.creditNoteDate), r => r.withoutTax || 0, r => r.igst || 0, r => r.cgst || 0, r => r.sgst || 0, r => r.creditNoteValue || 0, r => r.creditNoteStatus || ''];
     const customGetters = schema.filter(f => f.key.startsWith('custom_')).map(f => (r => r[f.key] || ''));
     const getters = [...baseGetters, ...customGetters];
 
     const visibleReturns = S.Returns.filter(r => r && (!r.channel || isChannelEnabled(r.channel)));
     const filtered = applyFilters('Returns', visibleReturns, getters);
-    const totalAmt = filtered.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    const totalAmt = filtered.reduce((sum, item) => sum + resolveReturnAmountFromSales_(item, salesLookup), 0);
     const info = paginate('Returns', filtered, totalAmt);
 
     const rows = info.slice.map(r => {
+      const resolvedAmt = resolveReturnAmountFromSales_(r, salesLookup);
       const baseCells = [
         chBadge(r.channel), esc(r.lineId || '-'), esc(r.orderId || '-'),
         esc(fmtDate(r.returnDate || r.date) || '-'),
         esc(r.sku || '-'), esc(r.skuName || '-'), esc(r.state || '-'),
-        `<b>${inr(r.amount || 0)}</b>`, esc(r.reason || '-'), r.status ? badge(r.status) : '-',
+        `<b>${inr(resolvedAmt)}</b>`, esc(r.reason || '-'), r.status ? badge(r.status) : '-',
         esc(r.creditNoteNumber || '-'), esc(fmtDate(r.creditNoteDate) || '-'),
         inr(r.withoutTax || 0), inr(r.igst || 0), inr(r.cgst || 0), inr(r.sgst || 0),
         inr(r.creditNoteValue || 0), r.creditNoteStatus ? badge(r.creditNoteStatus) : '-'
@@ -9465,8 +9511,18 @@ function render(fromFit) {
   const navEl = $('nav');
   if (navEl) navEl.classList.toggle('nav-pinned', !!navPinned);
   if (document.body) document.body.classList.toggle('nav-is-pinned', !!navPinned);
+  const isReco = (tab === 'Reconciliation');
+  const recoSec = $('recoMenuSection');
+  if (recoSec) {
+    recoSec.classList.toggle('hidden', !isReco);
+    recoSec.querySelectorAll('.reco-menu-btn').forEach(b => {
+      const active = b.getAttribute('data-reco-tab') === recoSubTab;
+      b.className = 'reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-2 transition-colors ' +
+        (active ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200');
+    });
+  }
   const canUpload = canPerformAction('upload');
-  if (!canUpload) {
+  if (!canUpload || isReco) {
     $('uploadBtn').style.display = 'none';
     $('uploadInvoiceBtn').style.display = 'none';
   } else if (tab === 'Sales') {
@@ -9488,11 +9544,10 @@ function render(fromFit) {
     $('uploadBtn').style.display = 'flex';
     $('uploadBtnText').textContent = 'Upload PDF Expenses';
     $('uploadInvoiceBtn').style.display = 'none';
-  } else if (tab === 'Payment received' || tab === 'Inventory' || tab === 'Rate Card' || tab === 'Reconciliation') {
+  } else if (tab === 'Payment received' || tab === 'Inventory' || tab === 'Rate Card') {
     $('uploadBtn').style.display = 'flex';
     if (tab === 'Payment received') $('uploadBtnText').textContent = 'Upload Payment';
     else if (tab === 'Inventory') $('uploadBtnText').textContent = 'Upload Inventory';
-    else if (tab === 'Reconciliation') $('uploadBtnText').textContent = 'Upload Purchase';
     else $('uploadBtnText').textContent = 'Upload Rate Card';
     $('uploadInvoiceBtn').style.display = 'none';
   } else {
@@ -9502,7 +9557,7 @@ function render(fromFit) {
 
   const menuDivider = $('menuUploadDivider');
   if (menuDivider) {
-    if (canUpload && (tab === 'Sales' || tab === 'Returns' || tab === 'Payment received' || tab === 'Expenses' || tab === 'Inventory' || tab === 'Rate Card' || tab === 'Reconciliation' || tab === 'Bank VS Payment Advice')) {
+    if (!isReco && canUpload && (tab === 'Sales' || tab === 'Returns' || tab === 'Payment received' || tab === 'Expenses' || tab === 'Inventory' || tab === 'Rate Card' || tab === 'Bank VS Payment Advice')) {
       menuDivider.classList.remove('hidden');
     } else {
       menuDivider.classList.add('hidden');
@@ -9510,10 +9565,12 @@ function render(fromFit) {
   }
 
   const syncDelBtn = $('syncDeletionsMenuBtn');
-  if (syncDelBtn) syncDelBtn.style.display = canPerformAction('syncSheets') ? 'flex' : 'none';
+  if (syncDelBtn) syncDelBtn.style.display = (!isReco && canPerformAction('syncSheets')) ? 'flex' : 'none';
+  const shLink = $('sheetLinkDropdown');
+  if (shLink) shLink.style.display = isReco ? 'none' : '';
   const clearTabBtn = $('clearTabMenuBtn');
   const clearTabDiv = $('clearTabMenuDivider');
-  const canClear = canPerformAction('clearData');
+  const canClear = !isReco && canPerformAction('clearData');
   if (clearTabBtn) clearTabBtn.style.display = canClear ? 'flex' : 'none';
   if (clearTabDiv) clearTabDiv.style.display = canClear ? 'block' : 'none';
 
@@ -9547,11 +9604,11 @@ function render(fromFit) {
   const navSig = `${tab}|${navPinned ? 1 : 0}|${userPermissions.role}|${userPermissions.email}|${visibleTabs.join(',')}|${canAccessTab('Setting')}`;
   if (navSig !== lastNavSig) {
     lastNavSig = navSig;
-    const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(t)}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl transition-all duration-150 active:scale-[0.98] ${t === tab ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? 'text-emerald-400' : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(t)}</span></button>`).join('');
+    const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(t)}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 active:scale-[0.98] ${t === tab ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? 'text-emerald-400' : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(t)}</span></button>`).join('');
 
-    const roleFooter = `<div class="px-2 py-1.5 text-[10px] text-slate-400 nav-label truncate">${esc(userPermissions.role || 'User')}${userPermissions.email ? ' · ' + esc(userPermissions.email) : ''}</div>`;
+    const roleFooter = `<div class="px-2 py-1.5 text-[9.5px] text-slate-400 nav-label truncate">${esc(userPermissions.role || 'User')}${userPermissions.email ? ' · ' + esc(userPermissions.email) : ''}</div>`;
     const settingsBtn = canAccessTab('Setting')
-      ? `<button onclick="go('Setting')" title="Settings" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl transition-all duration-150 ${tab === 'Setting' ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0">${TAB_ICONS.Setting}</span><span class="nav-label">Settings</span></button>`
+      ? `<button onclick="go('Setting')" title="Settings" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 ${tab === 'Setting' ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0">${TAB_ICONS.Setting}</span><span class="nav-label">Settings</span></button>`
       : '';
     const bottomNav = `<div class="pt-3 mt-3 border-t border-slate-800/80 space-y-1">${settingsBtn}${roleFooter}</div>`;
     $('nav').innerHTML = `<div class="space-y-1">${topNav}</div>${bottomNav}`;
