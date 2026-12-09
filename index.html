@@ -412,28 +412,29 @@
         <span id="sync" class="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 empty:hidden"></span>
       </div>
 
-      <!-- Universal Search Bar -->
-      <div id="globalSearchWrap" class="relative flex-1 max-w-md mx-2">
-        <div class="relative flex items-center">
-          <span class="absolute left-3 text-slate-400 text-xs pointer-events-none">🔍</span>
-          <input id="globalSearchInput" type="text" autocomplete="off"
-            placeholder="Search Order Line ID, Order ID, SKU, Invoice, CN, NEFT…"
-            oninput="onGlobalSearchInput(this.value)"
-            onfocus="onGlobalSearchFocus()"
-            onkeydown="onGlobalSearchKey(event)"
-            class="w-full pl-8 pr-16 py-1.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/80 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
-          <button id="globalSearchClear" type="button" onclick="clearGlobalSearch()" class="hidden absolute right-11 text-slate-400 hover:text-rose-500 text-xs font-bold px-1">✕</button>
-          <span class="absolute right-2.5 text-[9.5px] font-semibold text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 pointer-events-none">Ctrl+K</span>
-        </div>
-        <div id="globalSearchDropdown" class="hidden absolute left-0 right-0 mt-2 rounded-2xl shadow-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 z-50 max-h-[65vh] overflow-y-auto p-1.5 space-y-1"></div>
-      </div>
-
       <div class="flex gap-1.5 items-center text-xs shrink-0">
+        <!-- Compact Universal Search Icon + Floating Popover -->
+        <div id="globalSearchWrap" class="relative">
+          <button id="globalSearchToggleBtn" type="button" onclick="toggleGlobalSearchPopover(event)" title="Search (Ctrl+K)" class="w-8 h-8 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-emerald-50 hover:border-emerald-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all active:scale-95 shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </button>
+          <div id="globalSearchPopover" class="hidden fixed sm:absolute right-3 sm:right-0 top-14 sm:top-10 w-[92vw] sm:w-[420px] rounded-2xl shadow-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 z-50 p-2 space-y-1.5">
+            <div class="relative flex items-center">
+              <span class="absolute left-3 text-slate-400 text-xs pointer-events-none">🔍</span>
+              <input id="globalSearchInput" type="text" autocomplete="off"
+                placeholder="Search Order Line ID, Order ID, SKU, Invoice, CN, NEFT…"
+                oninput="onGlobalSearchInput(this.value)"
+                onfocus="onGlobalSearchFocus()"
+                onkeydown="onGlobalSearchKey(event)"
+                class="w-full pl-8 pr-16 py-2 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/80 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
+              <button id="globalSearchClear" type="button" onclick="clearGlobalSearch()" class="hidden absolute right-11 text-slate-400 hover:text-rose-500 text-xs font-bold px-1">✕</button>
+              <span class="absolute right-2.5 text-[9.5px] font-semibold text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 pointer-events-none">Ctrl+K</span>
+            </div>
+            <div id="globalSearchDropdown" class="hidden max-h-[60vh] overflow-y-auto space-y-1"></div>
+          </div>
+        </div>
         <button onclick="reloadFromSheet(false)" title="Refresh Data" class="w-8 h-8 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-emerald-50 hover:border-emerald-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all active:scale-95 shadow-sm">
           <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-        </button>
-        <button onclick="document.documentElement.classList.toggle('dark')" title="Toggle Dark/Light Theme" class="w-8 h-8 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-sm transition-all active:scale-95 shadow-sm">
-          🌓
         </button>
         <!-- 3-Line Hamburger Menu (Top Right) -->
         <div class="relative inline-block text-left" id="menuDropdownContainer" onmouseenter="cancelTopMenuAutoClose()" onmouseleave="scheduleTopMenuAutoClose()">
@@ -754,7 +755,7 @@ const SEED = {
   BankDetails: [], PaymentAdvice: [], BankReco: []
 };
 let S = {Sales:[],Products:[],Returns:[],PurchaseOrders:[],Payments:[],Expenses:[],RateCards:[],BankDetails:[],PaymentAdvice:[],BankReco:[]}, tab = 'Dashboard';
-const TABS = ['Dashboard','Sales','Returns','Reconciliation','Payment received','Expenses','Bank VS Payment Advice','Rate Card','Inventory'];
+const TABS = ['Dashboard','Sales','Returns','Payment received','Reconciliation','Expenses','Bank VS Payment Advice','Rate Card','Inventory'];
 const ALL_APP_TABS = [...TABS, 'Setting'];
 const ALL_APP_ACTIONS = [
   { key: 'upload', label: 'Upload Data / Files' },
@@ -1267,6 +1268,7 @@ document.addEventListener('click', e => {
 // ---------- Universal Header Mapping Schema & Defaults ----------
 const TAB_SCHEMAS = {
   Sales: [
+    { key: 'channel',       label: 'Channel',         type: 'str', required: true, def: ['channel','marketplace','sales channel','portal','platform','source','store','channel name'] },
     { key: 'lineId',        label: 'Order Line ID',   type: 'str', def: ['order line id','order release id','line id','sub order id'] },
     { key: 'orderId',       label: 'Order ID',        type: 'str', def: ['order id','seller order id','store order id','order number'] },
     { key: 'date',          label: 'Date',            type: 'str', def: ['order approved on','order created on','created on','order date','date'] },
@@ -1488,7 +1490,22 @@ function syncTabSchemasWithCustomMappings() {
     }
   });
 
-  if (mappingEditTab === 'Payment received') {
+  if (mappingEditTab === 'Sales') {
+    const chField = updatedSchema.find(f => f.key === 'channel') || {
+      key: 'channel', label: 'Channel', type: 'str', required: true,
+      def: ['channel','marketplace','sales channel','portal','platform','source','store','channel name']
+    };
+    chField.required = true;
+    const others = updatedSchema.filter(f => f.key !== 'channel');
+    TAB_SCHEMAS[mappingEditTab] = [chField, ...others];
+    ['ALL', ...CH].forEach(c => {
+      if (!customHeaderMappings[c]) customHeaderMappings[c] = {};
+      if (!customHeaderMappings[c].Sales) customHeaderMappings[c].Sales = {};
+      if (!Array.isArray(customHeaderMappings[c].Sales.channel) || !customHeaderMappings[c].Sales.channel.length) {
+        customHeaderMappings[c].Sales.channel = chField.def.slice();
+      }
+    });
+  } else if (mappingEditTab === 'Payment received') {
     const settled = updatedSchema.find(f => f.key === 'settledAmount');
     const others = updatedSchema.filter(f => f.key !== 'settledAmount');
     TAB_SCHEMAS[mappingEditTab] = settled ? [...others, settled] : updatedSchema;
@@ -1568,6 +1585,11 @@ function addNewColumnToMapping() {
 }
 
 function deleteColumnFromMapping(key) {
+  const targetField = (TAB_SCHEMAS[mappingEditTab] || []).find(f => f.key === key);
+  if (targetField && targetField.required) {
+    alert(`"${targetField.label}" column ${mappingEditTab} ke liye mandatory hai aur delete nahi kiya ja sakta.`);
+    return;
+  }
   if (!confirm('Are you sure you want to delete this column mapping?')) return;
   if (TAB_SCHEMAS[mappingEditTab]) {
     TAB_SCHEMAS[mappingEditTab] = TAB_SCHEMAS[mappingEditTab].filter(f => f.key !== key);
@@ -4244,9 +4266,10 @@ function downloadCreditNoteTemplate() {
 }
 function downloadSalesOnlyTemplate() {
   const schema = TAB_SCHEMAS['Sales'];
-  const headers = schema.map(f => f.label + (f.key === 'lineId' ? '*' : ''));
+  const headers = schema.map(f => f.label + ((f.key === 'lineId' || f.key === 'channel') ? '*' : ''));
   const sampleRow = schema.map(f => {
     switch (f.key) {
+      case 'channel': return 'Flipkart';
       case 'lineId': return 'LN-10001';
       case 'orderId': return 'ORD-50001';
       case 'date': return '2026-12-01';
@@ -5250,7 +5273,8 @@ function processWorkbookData_(workbook) {
   if (targetTab === 'Bank VS Payment Advice') effectiveMappingTab = isSecondaryUploadMode ? 'Payment Advice' : 'Bank Details';
 
   const schema = getSchemaForUpload(targetTab, isSecondaryUploadMode);
-  const includeChannelInPreview = (targetTab !== 'Inventory');
+  const schemaHasChannel = schema.some(f => f.key === 'channel');
+  const includeChannelInPreview = (targetTab !== 'Inventory' && !schemaHasChannel);
   const mappedHeaders = includeChannelInPreview ? ['Channel', ...schema.map(f => f.label)] : schema.map(f => f.label);
   const mappedRows = [];
   mappedObjectsList = [];
@@ -5299,7 +5323,8 @@ function processWorkbookData_(workbook) {
           obj[f.key] = numVal;
           previewRow.push(hasCol || (targetTab === 'Inventory' && f.key === 'slNo') ? numVal : '');
         } else {
-          const strVal = (hasCol && rawVal !== null && rawVal !== undefined) ? String(rawVal).trim() : '';
+          const rawStr = (hasCol && rawVal !== null && rawVal !== undefined) ? String(rawVal).trim() : '';
+          const strVal = f.key === 'channel' ? (rawStr || selectedChannel) : rawStr;
           obj[f.key] = strVal;
           previewRow.push(strVal);
         }
@@ -5749,14 +5774,16 @@ function confirmUpload() {
       S.Sales.forEach((s, idx) => {
         if (!s) return;
         const lid = String(s.lineId || '').trim();
-        if (lid && String(s.channel || '') === String(chosenChannel) && !salesIdxMap.has(lid)) {
-          salesIdxMap.set(lid, idx);
+        const sCh = String(s.channel || '').trim();
+        if (lid && !salesIdxMap.has(lid + '|' + sCh)) {
+          salesIdxMap.set(lid + '|' + sCh, idx);
         }
       });
 
       mappedObjectsList.forEach(m => {
+        const rowChannel = String(m.channel || chosenChannel || '').trim();
         const lineId = String(m.lineId || '').trim();
-        const existingIdx = (lineId && salesIdxMap.has(lineId)) ? salesIdxMap.get(lineId) : -1;
+        const existingIdx = (lineId && salesIdxMap.has(lineId + '|' + rowChannel)) ? salesIdxMap.get(lineId + '|' + rowChannel) : -1;
 
         if (isSecondaryUploadMode) {
           if (existingIdx >= 0) {
@@ -5778,6 +5805,7 @@ function confirmUpload() {
 
         if (existingIdx >= 0) {
           const ex = S.Sales[existingIdx];
+          if (rowChannel) ex.channel = rowChannel;
           if (m.orderId) ex.id = m.orderId;
           if (m.date) ex.date = m.date;
           if (m.sku) ex.sku = m.sku;
@@ -5795,7 +5823,7 @@ function confirmUpload() {
         if (!m.orderId) autoKeys.push('id');
 
         const newSale = {
-          channel: chosenChannel,
+          channel: rowChannel,
           lineId: m.lineId || uid('LN'),
           id: m.orderId || uid('ORD'),
           date: m.date || '',
@@ -7584,69 +7612,62 @@ const V = {
         <div class="px-3 py-1.5">${rowsHtml}</div>
       </div>`;
 
-    // Toolbar: Sub-tabs + Channel filter pills + GST toggle + CSV export
+    // Compact Toolbar: Sub-tabs + Channel Select + Filters
     const subTabsHtml = [
-      ['orders', `📦 Orders Reco (${filtered.length})`],
-      ['summary', '📊 Financial Summary'],
-      ['mom', '🗓️ Month-on-Month'],
+      ['orders', `📦 Order Level Reco (${filtered.length})`],
+      ['summary', '📊 Summary'],
+      ['mom', '🗓️ Monthly'],
       ['channelPl', '💹 Channel P&L']
     ].map(([id, lbl]) => recoPill(recoSubTab === id, lbl, `setRecoState({subTab:'${id}'})`)).join('');
 
-    const channelPillsHtml = recoPill(recoChannelFilter === 'ALL', 'All Channels', `setRecoState({channel:'ALL'})`) +
-      activeCh.map(c => recoPill(recoChannelFilter === c, esc(c), `setRecoState({channel:'${escAttr(c)}'})`)).join('');
+    const chOpts = `<option value="ALL">All Channels</option>` +
+      activeCh.map(c => `<option value="${escAttr(c)}" ${recoChannelFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
 
     const monthOpts = `<option value="ALL">All Months</option>` +
       data.months.map(m => `<option value="${escAttr(m.key)}" ${recoMonthFilter === m.key ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
     const statusOpts = ['ALL','Sales','C-Return','RTO','Cancelled','In-Transit / Open']
-      .map(s => `<option value="${escAttr(s)}" ${recoStatusFilter === s ? 'selected' : ''}>${s === 'ALL' ? 'All Final Status' : esc(s)}</option>`).join('');
+      .map(s => `<option value="${escAttr(s)}" ${recoStatusFilter === s ? 'selected' : ''}>${s === 'ALL' ? 'All Status' : esc(s)}</option>`).join('');
     const auditOpts = ['ALL','Matched','CN Missing','Payment Pending','Purchase Missing','Purchase Return Pending','Settlement Gap','Missing in Sales']
-      .map(a => `<option value="${escAttr(a)}" ${recoAuditFilter === a ? 'selected' : ''}>${a === 'ALL' ? 'All Audit Remarks' : esc(a)}</option>`).join('');
-    const plOpts = ['ALL','Profit','Loss','Neutral']
-      .map(p => `<option value="${escAttr(p)}" ${recoPlFilter === p ? 'selected' : ''}>${p === 'ALL' ? 'All P&L' : esc(p)}</option>`).join('');
+      .map(a => `<option value="${escAttr(a)}" ${recoAuditFilter === a ? 'selected' : ''}>${a === 'ALL' ? 'All Audit' : esc(a)}</option>`).join('');
 
     const headerBar = `
-      <div class="${card} p-3 space-y-2.5 shrink-0">
+      <div class="${card} p-2.5 space-y-2 shrink-0">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">${subTabsHtml}</div>
           <div class="flex flex-wrap items-center gap-2">
             <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer" title="Apply 1.18x GST multiplier on raw Myntra Shipping, Pick&Pack, Fixed, PG, Reverse Shipping fees">
               <input type="checkbox" ${recoUseGst18 ? 'checked' : ''} onchange="setRecoState({gst18:this.checked})" class="accent-emerald-600">
-              <span>+18% GST on MP Fees</span>
+              <span>+18% GST</span>
             </label>
-            <button type="button" onclick="exportRecoCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shadow-sm transition-colors">⬇️ Export Reco CSV</button>
+            <button type="button" onclick="exportRecoCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shadow-sm transition-colors">⬇️ Export CSV</button>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Channel:</span>
-          ${channelPillsHtml}
-        </div>
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
+        <div class="grid grid-cols-2 md:grid-cols-6 gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
+          <select onchange="setRecoState({channel:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">${chOpts}</select>
           <select onchange="setRecoState({month:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${monthOpts}</select>
           <select onchange="setRecoState({status:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${statusOpts}</select>
           <select onchange="setRecoState({audit:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${auditOpts}</select>
-          <select onchange="setRecoState({pl:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">${plOpts}</select>
-          <input id="recoSearchInput" type="text" value="${escAttr(recoSearch)}" placeholder="Search Line ID / Order / SKU / NEFT..." oninput="setRecoState({search:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px]">
-          <button type="button" onclick="clearRecoFilters()" class="w-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Reset Filters</button>
+          <input id="recoSearchInput" type="text" value="${escAttr(recoSearch)}" placeholder="Search Line ID / Order / SKU..." oninput="setRecoState({search:this.value})" class="w-full min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg px-2.5 py-1.5 text-[11px]">
+          <button type="button" onclick="clearRecoFilters()" class="w-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Reset</button>
         </div>
       </div>`;
 
-    const recoKpiBox = (lbl, amt, toneCls) => {
+    const recoKpiBox = (lbl, amt, subTxt, toneCls) => {
       const txt = inr(amt);
-      const szCls = txt.length > 13 ? 'text-[13px] xl:text-sm' : 'text-sm xl:text-[15px]';
-      return `<div class="${card} p-3 min-w-0 overflow-hidden flex flex-col justify-between">
+      const szCls = txt.length > 13 ? 'text-sm xl:text-[15px]' : 'text-[15px] xl:text-base';
+      return `<div class="${card} px-3.5 py-2.5 min-w-0 overflow-hidden flex flex-col justify-between">
         <div class="text-[10px] uppercase font-bold text-slate-400 truncate" title="${escAttr(lbl)}">${lbl}</div>
-        <div class="${szCls} font-extrabold ${toneCls} mt-1 tabular-nums tracking-tight leading-snug break-all" title="${escAttr(txt)}">${txt}</div>
+        <div class="${szCls} font-extrabold ${toneCls} mt-0.5 tabular-nums tracking-tight leading-snug break-all" title="${escAttr(txt)}">${txt}</div>
+        ${subTxt ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">${subTxt}</div>` : ''}
       </div>`;
     };
 
     const kpiStrip = `
-      <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 shrink-0">
-        ${recoKpiBox(`Net Sales (${sum.salesCount} Sales)`, sum.netSales, 'text-slate-900 dark:text-white')}
-        ${recoKpiBox(`Returns (C:${sum.cretCount} · RTO:${sum.rtoCount})`, sum.cretAmt + sum.rtoAmt, 'text-amber-600 dark:text-amber-400')}
-        ${recoKpiBox('Total Deductions', sum.totalDeductions, 'text-rose-600 dark:text-rose-400')}
-        ${recoKpiBox('Net Bank Settled', sum.netSettled, 'text-teal-600 dark:text-teal-400')}
-        ${recoKpiBox('Outstanding / Gap', sum.outstanding, Math.abs(sum.outstanding) > 2 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}
-        ${recoKpiBox(`Net P&amp;L (${sum.marginPct.toFixed(1)}%)`, sum.totalPl, sum.totalPl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
+        ${recoKpiBox(`Net Book Sales (${sum.salesCount} Sales)`, sum.netSales, `Gross: ${inr(sum.grossSales)} · Base: Sales`, 'text-slate-900 dark:text-white')}
+        ${recoKpiBox(`Returns & RTO (${sum.cretCount + sum.rtoCount})`, sum.cretAmt + sum.rtoAmt, `C-Ret: ${sum.cretCount} · RTO: ${sum.rtoCount}`, 'text-amber-600 dark:text-amber-400')}
+        ${recoKpiBox('Net Bank Settled', sum.netSettled, `Deductions: ${inr(sum.totalDeductions)} · Gap: ${inr(sum.outstanding)}`, 'text-teal-600 dark:text-teal-400')}
+        ${recoKpiBox(`Net P&amp;L (${sum.marginPct.toFixed(1)}%)`, sum.totalPl, `Purchase Cost: ${inr(sum.netPurchase)}`, sum.totalPl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}
       </div>`;
 
     let bodyHtml = '';
@@ -7660,96 +7681,56 @@ const V = {
       if (!filtered.length) {
         bodyHtml = `<div class="${card} p-8 text-center text-xs text-slate-400">${data.rows.length ? 'No orders match the current filters.' : emptyMsgFor('Reconciliation')}</div>`;
       } else {
-        const cardsHtml = slice.map(r => {
+        const tableRowsHtml = slice.map(r => {
           const rLk = normRecoKey(r.lineId);
           const rOk = normRecoKey(r.orderId);
           const saleObj = (rLk && data.saleRefByLine && data.saleRefByLine[`${r.channel}||${rLk}`]) ||
             (rOk && data.saleRefByOrder && data.saleRefByOrder[`${r.channel}||${rOk}`]) || null;
           const flowIdx = saleObj ? FLOW.indexOf(saleObj.status) : -1;
           const nextStepBtn = (canUpdate && saleObj && flowIdx > 0 && saleObj.status !== 'Delivered')
-            ? `<button type="button" onclick="setStatus('${escAttr(saleObj.id)}','${escAttr(FLOW[flowIdx + 1])}')" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-[10px] font-semibold hover:opacity-90">Mark ${esc(FLOW[flowIdx + 1])}</button>`
+            ? `<button type="button" onclick="setStatus('${escAttr(saleObj.id)}','${escAttr(FLOW[flowIdx + 1])}')" class="px-2 py-1 rounded bg-slate-900 dark:bg-emerald-600 text-white text-[10px] font-semibold hover:opacity-90 whitespace-nowrap">${esc(FLOW[flowIdx + 1])}</button>`
             : '';
-          const gstMult = recoUseGst18 ? 1.18 : 1;
-          const miscFwdFees = (Math.abs(r.pickAndPackFee) + Math.abs(r.fixedFee) + Math.abs(r.paymentGatewayFee)) * gstMult + Math.abs(r.collectionFee) + Math.abs(r.logisticsCommission);
-          const miscRevFees = Math.abs(r.installationFee) + Math.abs(r.techVisitFee) + Math.abs(r.uninstallationPackagingFee) + Math.abs(r.franchiseFee) + Math.abs(r.shopsyMarketingFee) + Math.abs(r.productCancellation) + Math.abs(r.customerAddonsRecovery);
-          const totAlloc = r.totalDirectCharge + r.totalAllocCharge;
 
-          const sec1 = secCard('1. ORDER DETAIL', 'bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200',
-            lineRow('Order Line ID', esc(r.lineId || '-')) +
-            lineRow('Order ID', esc(r.orderId || '-')) +
-            lineRow('SKU / Product', esc((r.sku || '-') + (r.skuName ? ' · ' + r.skuName : ''))) +
-            lineRow('Month / Order Date', esc(r.monthLabel + (r.orderDate ? ' (' + r.orderDate.slice(0, 10) + ')' : ''))) +
-            lineRow('Ship State / Qty', esc((r.state || '-') + ' · Qty ' + r.qty)) +
-            lineRow('Raw Portal Status', esc(r.rawStatus || '-'))
-          );
-
-          const sec2 = secCard('2. BOOK & CN DETAILS', 'bg-sky-50/90 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200',
-            lineRow('Invoice No / Date', esc((r.invoiceNo || '-') + (r.invoiceDate ? ' · ' + r.invoiceDate.slice(0, 10) : ''))) +
-            lineRow('Taxable + GST', `${inr(r.withoutTax)} + ${inr(r.taxTotal)}`) +
-            lineRow('Gross / Invoice Val', inr(r.grossSales)) +
-            lineRow('Credit Note No', r.cnNo ? esc(r.cnNo + (r.cnDate ? ' · ' + r.cnDate.slice(0, 10) : '')) : '<span class="text-slate-400">-</span>') +
-            lineRow('Credit Note / Return', inr(r.effectiveCn), r.effectiveCn > 0 ? 'text-rose-600 dark:text-rose-400' : '') +
-            lineRow('Net Book Sales', `<b>${inr(r.netSales)}</b>`, 'text-emerald-700 dark:text-emerald-400')
-          );
-
-          const sec3 = secCard('3. FORWARD DETAIL', 'bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200',
-            lineRow('Fwd Rows / Cust Paid', `${r.fwdCount} · ${inr(r.fwdInvoiceAmt)}`) +
-            lineRow('Add-ons / Seller Offer', `+${inr(r.customerAddOns)} / -${inr(Math.abs(r.myShare))}`) +
-            lineRow('Commission', inr(Math.abs(r.commission)), 'text-rose-600 dark:text-rose-400') +
-            lineRow('Forward Shipping', inr(Math.abs(r.shippingFee) * gstMult), 'text-rose-600 dark:text-rose-400') +
-            lineRow('Pick/Fixed/PG/Coll', inr(miscFwdFees), 'text-rose-600 dark:text-rose-400') +
-            lineRow('Forward Settled', `<b>${inr(r.fwdSettled)}</b>`, 'text-emerald-700 dark:text-emerald-400')
-          );
-
-          const sec4 = secCard('4. REVERSE / FEES & TAXES', 'bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200',
-            lineRow('Rev Rows / Return Type', `${r.revCount} · ${esc(r.returnTypes.join(', ') || '-')}`) +
-            lineRow('Refund / Rev Settled', `${inr(Math.abs(r.refundAmt))} / ${inr(r.revSettled)}`) +
-            lineRow('Reverse Shipping', inr(Math.abs(r.reverseShippingFee) * gstMult), 'text-rose-600 dark:text-rose-400') +
-            lineRow('Canc / Inst / Other Fees', inr(miscRevFees), 'text-rose-600 dark:text-rose-400') +
-            lineRow('TCS / TDS / GST on MP', `${inr(Math.abs(r.tcs))} / ${inr(Math.abs(r.tds))} / ${inr(Math.abs(r.gstOnMpFees))}`) +
-            lineRow('Ads / Fines / RA (Alloc)', inr(totAlloc), totAlloc > 0 ? 'text-rose-600 dark:text-rose-400' : '')
-          );
-
-          const sec5 = secCard('5. PAYMENT & PURCHASE P/L', 'bg-teal-50/90 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200',
-            lineRow('NEFT / C Payment Ref', esc([...r.cPaymentNos, ...r.neftRefs].slice(0, 2).join(', ') || '-')) +
-            lineRow('Bank Verified / Net Settled', `${r.bankMatched ? '<span class="text-emerald-600">Bank ✓</span>' : '<span class="text-slate-400">Unmatched</span>'} · <b>${inr(r.netSettled)}</b>`) +
-            lineRow('Purchase Source / Bill', esc(r.purBillNo || r.purSource)) +
-            lineRow('Purchase - Debit Note', `${inr(r.purAmt)} - ${inr(r.purRetAmt)}`) +
-            lineRow('Net Purchase Cost', inr(r.netPurchase)) +
-            lineRow('Net P&amp;L (Margin %)', `<b>${inr(r.pl)}</b> (${r.marginPct.toFixed(1)}%)`, r.pl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')
-          );
-
-          const sec6 = secCard('6. FINAL STATUS & AUDIT', 'bg-indigo-50/90 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200',
-            lineRow('Final Status', statusBadgeHtml(r.finalStatus)) +
-            lineRow('Audit Remark', auditBadgeHtml(r.auditRemark)) +
-            lineRow('Total Deductions', inr(r.totalDeductions), 'text-rose-600 dark:text-rose-400') +
-            lineRow('Expected Net (Order)', inr(r.expectedOrderNet)) +
-            lineRow('Outstanding / Gap', inr(r.outstanding), Math.abs(r.outstanding) > 2 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400') +
-            lineRow('NOD / Notes', esc(r.nodComments.join('; ') || '-'))
-          );
-
-          return `<div class="${card} p-3.5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-              <div class="flex flex-wrap items-center gap-2 text-xs">
-                ${chBadge(r.channel)}
-                <span class="font-extrabold text-slate-900 dark:text-white">${esc(r.lineId || r.orderId || '-')}</span>
-                ${r.orderId && r.orderId !== r.lineId ? `<span class="text-[11px] text-slate-500">Ord: ${esc(r.orderId)}</span>` : ''}
-                ${r.sku ? `<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-700 dark:text-slate-300">${esc(r.sku)}</span>` : ''}
-                ${statusBadgeHtml(r.finalStatus)}
-                ${auditBadgeHtml(r.auditRemark)}
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-extrabold tabular-nums ${r.pl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${r.pl >= 0 ? '+' : ''}${inr(r.pl)}</span>
+          return `<tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
+            <td class="p-2 whitespace-nowrap">${chBadge(r.channel)}</td>
+            <td class="p-2 whitespace-nowrap">
+              <div class="font-bold text-slate-900 dark:text-white">${esc(r.lineId || r.orderId || '-')}</div>
+              <div class="text-[10px] text-slate-400">${r.orderId && r.orderId !== r.lineId ? 'Ord: ' + esc(r.orderId) + ' · ' : ''}${esc(r.orderDate ? r.orderDate.slice(0, 10) : r.monthLabel)}</div>
+            </td>
+            <td class="p-2 max-w-[160px] truncate" title="${escAttr((r.sku || '') + ' ' + (r.skuName || ''))}">
+              <div class="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200 truncate">${esc(r.sku || '-')}</div>
+              <div class="text-[10px] text-slate-400 truncate">${esc(r.skuName || '')}</div>
+            </td>
+            <td class="p-2 whitespace-nowrap">${statusBadgeHtml(r.finalStatus)}</td>
+            <td class="p-2 text-right tabular-nums whitespace-nowrap">
+              <div class="font-bold text-slate-900 dark:text-white">${inr(r.netSales)}</div>
+              <div class="text-[10px] text-slate-400">Gross ${inr(r.grossSales)}</div>
+            </td>
+            <td class="p-2 text-right tabular-nums whitespace-nowrap ${r.effectiveCn > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">
+              ${r.effectiveCn > 0 ? inr(r.effectiveCn) : '-'}
+              ${r.cnNo ? `<div class="text-[9.5px] text-slate-400">${esc(r.cnNo)}</div>` : ''}
+            </td>
+            <td class="p-2 text-right tabular-nums whitespace-nowrap text-rose-600 dark:text-rose-400">${inr(r.totalDeductions)}</td>
+            <td class="p-2 text-right tabular-nums whitespace-nowrap">
+              <div class="font-bold text-teal-600 dark:text-teal-400">${inr(r.netSettled)}</div>
+              <div class="text-[10px] ${Math.abs(r.outstanding) > 2 ? 'text-rose-500 font-semibold' : 'text-emerald-600'}">${r.bankMatched ? 'Bank ✓' : (Math.abs(r.outstanding) > 2 ? 'Gap ' + inr(r.outstanding) : '-')}</div>
+            </td>
+            <td class="p-2 text-right tabular-nums whitespace-nowrap">
+              <div class="font-extrabold ${r.pl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${r.pl >= 0 ? '+' : ''}${inr(r.pl)}</div>
+              <div class="text-[10px] text-slate-400">${r.marginPct.toFixed(1)}%</div>
+            </td>
+            <td class="p-2 whitespace-nowrap">${auditBadgeHtml(r.auditRemark)}</td>
+            <td class="p-2 whitespace-nowrap text-right">
+              <div class="inline-flex items-center gap-1">
                 ${nextStepBtn}
-                <button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-semibold text-slate-700 dark:text-slate-200">Timeline</button>
+                <button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200">Details</button>
               </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">${sec1}${sec2}${sec3}${sec4}${sec5}${sec6}</div>
-          </div>`;
+            </td>
+          </tr>`;
         }).join('');
 
-        const pagerBar = `<div class="${card} px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-          <span class="text-slate-500 dark:text-slate-400">Showing ${(curPage - 1) * recoPageSize + 1}–${Math.min(filtered.length, curPage * recoPageSize)} of <b>${filtered.length}</b> orders</span>
+        const pagerBar = `<div class="${card} px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          <span class="text-slate-500 dark:text-slate-400">Showing ${(curPage - 1) * recoPageSize + 1}–${Math.min(filtered.length, curPage * recoPageSize)} of <b>${filtered.length}</b> orders (Base: Sales)</span>
           <div class="flex items-center gap-1.5">
             <button type="button" ${curPage <= 1 ? 'disabled' : ''} onclick="setRecoState({page:${curPage - 1}})" class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 font-semibold">Prev</button>
             <span class="px-2 font-semibold">Page ${curPage} / ${totalPages}</span>
@@ -7757,7 +7738,29 @@ const V = {
           </div>
         </div>`;
 
-        bodyHtml = `<div class="space-y-3">${cardsHtml}${pagerBar}</div>`;
+        bodyHtml = `<div class="space-y-2.5">
+          <div class="${card} p-0 overflow-auto max-h-[60vh]">
+            <table class="w-full text-left table-text border-collapse">
+              <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase text-slate-500 z-10">
+                <tr>
+                  <th class="p-2">Channel</th>
+                  <th class="p-2">Order Line / Order ID</th>
+                  <th class="p-2">SKU</th>
+                  <th class="p-2">Status</th>
+                  <th class="p-2 text-right">Book Net</th>
+                  <th class="p-2 text-right">Return / CN</th>
+                  <th class="p-2 text-right">Fees &amp; Tax</th>
+                  <th class="p-2 text-right">Bank Settled</th>
+                  <th class="p-2 text-right">Net P&amp;L</th>
+                  <th class="p-2">Audit</th>
+                  <th class="p-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${tableRowsHtml}</tbody>
+            </table>
+          </div>
+          ${pagerBar}
+        </div>`;
       }
     } else if (recoSubTab === 'summary') {
       const box1 = secCard('1. NET SALES FLOW (LINE-BY-LINE)', 'bg-sky-50/90 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200',
@@ -8547,12 +8550,13 @@ const V = {
             <td class="p-2.5 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap w-56">
               ${esc(f.label)}
               <span class="ml-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${f.type === 'num' ? 'Number' : 'Text'}</span>
+              ${f.required ? `<span class="ml-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">Mandatory</span>` : ''}
             </td>
             <td class="p-2.5">
               <input id="map-inp-${escAttr(mappingEditChannel)}-${escAttr(mappingEditTab)}-${escAttr(f.key)}" type="text"
                 value="${escAttr(currentKws)}"
                 oninput="updateMappingInput('${escAttr(mappingEditChannel)}', '${escAttr(mappingEditTab)}', '${escAttr(f.key)}', this.value)"
-                placeholder="Blank chhodenge toh upload par is column mein kuch nahi aayega"
+                placeholder="${f.required ? 'Channel column keywords (auto-falls back to selected channel)' : 'Blank chhodenge toh upload par is column mein kuch nahi aayega'}"
                 class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-[11px] bg-slate-50/60 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500 transition-colors" />
             </td>
             ${showSheetCol ? `
@@ -8564,7 +8568,7 @@ const V = {
                 class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] bg-slate-50/60 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500 transition-colors" />
             </td>` : ''}
             <td class="p-2.5 text-center w-12">
-              ${canEditSettings ? `<button type="button" onclick="deleteColumnFromMapping('${escAttr(f.key)}')" title="Delete column" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold">✕</button>` : ''}
+              ${(canEditSettings && !f.required) ? `<button type="button" onclick="deleteColumnFromMapping('${escAttr(f.key)}')" title="Delete column" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold">✕</button>` : ''}
             </td>
           </tr>
         `;
@@ -9962,6 +9966,19 @@ function renderGlobalSearchDropdown() {
   dd.classList.remove('hidden');
 }
 
+function toggleGlobalSearchPopover(e) {
+  if (e) e.stopPropagation();
+  const pop = $('globalSearchPopover');
+  if (!pop) return;
+  const opening = pop.classList.contains('hidden');
+  pop.classList.toggle('hidden');
+  if (opening) {
+    const inp = $('globalSearchInput');
+    if (inp) { inp.focus(); inp.select(); }
+    if (inp && inp.value.trim()) renderGlobalSearchDropdown();
+  }
+}
+
 function onGlobalSearchInput() { renderGlobalSearchDropdown(); }
 function onGlobalSearchFocus() {
   if ($('globalSearchInput') && $('globalSearchInput').value.trim()) renderGlobalSearchDropdown();
@@ -9972,7 +9989,9 @@ function onGlobalSearchKey(e) {
     selectGlobalSearchMatch(0);
   } else if (e.key === 'Escape') {
     const dd = $('globalSearchDropdown');
+    const pop = $('globalSearchPopover');
     if (dd) dd.classList.add('hidden');
+    if (pop) pop.classList.add('hidden');
   }
 }
 function clearGlobalSearch() {
@@ -9989,7 +10008,9 @@ function selectGlobalSearchMatch(idx) {
   const g = globalSearchMatches[idx];
   if (!g) return;
   const dd = $('globalSearchDropdown');
+  const pop = $('globalSearchPopover');
   if (dd) dd.classList.add('hidden');
+  if (pop) pop.classList.add('hidden');
   openTxHistory(g);
 }
 
@@ -10204,7 +10225,9 @@ function jumpToTabWithFilter(targetTab) {
 document.addEventListener('click', e => {
   if (e.target && e.target.closest && e.target.closest('#globalSearchWrap')) return;
   const dd = $('globalSearchDropdown');
+  const pop = $('globalSearchPopover');
   if (dd) dd.classList.add('hidden');
+  if (pop) pop.classList.add('hidden');
 });
 
 document.addEventListener('keydown', e => {
@@ -10212,6 +10235,8 @@ document.addEventListener('keydown', e => {
     const loginOv = $('loginOverlay');
     if (loginOv && !loginOv.classList.contains('hidden')) return;
     e.preventDefault();
+    const pop = $('globalSearchPopover');
+    if (pop) pop.classList.remove('hidden');
     const inp = $('globalSearchInput');
     if (inp) { inp.focus(); inp.select(); }
   } else if (e.key === 'Escape') {
@@ -10220,7 +10245,9 @@ document.addEventListener('keydown', e => {
     }
     closeTxHistory();
     const dd = $('globalSearchDropdown');
+    const pop = $('globalSearchPopover');
     if (dd) dd.classList.add('hidden');
+    if (pop) pop.classList.add('hidden');
   }
 });
 

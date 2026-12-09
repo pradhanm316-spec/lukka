@@ -13,7 +13,7 @@ const SESSION_SIGNING_KEY_PROP = 'LUAAK_SESSION_SIGNING_KEY';
 const API_SECRET_PROP = 'LUAAK_API_SECRET';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const USER_ROLES = ['Super Admin', 'Admin', 'User'];
-const APP_TABS = ['Dashboard', 'Sales', 'Returns', 'Reconciliation', 'Payment received', 'Expenses', 'Bank VS Payment Advice', 'Rate Card', 'Inventory', 'Setting'];
+const APP_TABS = ['Dashboard', 'Sales', 'Returns', 'Payment received', 'Reconciliation', 'Expenses', 'Bank VS Payment Advice', 'Rate Card', 'Inventory', 'Setting'];
 const APP_ACTIONS = ['upload', 'clearData', 'bankReco', 'updateStatus', 'syncSheets', 'manageSettings'];
 const COLLECTION_VIEW_TABS = {
   Sales: ['Dashboard', 'Reconciliation', 'Sales'],

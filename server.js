@@ -25,7 +25,7 @@ const COLLECTIONS = [
 ];
 const DEFAULT_CHANNELS = ['Amazon', 'Flipkart', 'Shopify', 'Myntra', 'AJIO', 'Meesho', 'Snapdeal', 'Manual'];
 const USER_ROLES = ['Super Admin', 'Admin', 'User'];
-const APP_TABS = ['Dashboard', 'Sales', 'Returns', 'Reconciliation', 'Payment received', 'Expenses', 'Bank VS Payment Advice', 'Rate Card', 'Inventory', 'Setting'];
+const APP_TABS = ['Dashboard', 'Sales', 'Returns', 'Payment received', 'Reconciliation', 'Expenses', 'Bank VS Payment Advice', 'Rate Card', 'Inventory', 'Setting'];
 const APP_ACTIONS = ['upload', 'clearData', 'bankReco', 'updateStatus', 'syncSheets', 'manageSettings'];
 const COLLECTION_VIEW_TABS = {
   Sales: ['Dashboard', 'Reconciliation', 'Sales'],
