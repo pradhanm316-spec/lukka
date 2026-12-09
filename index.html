@@ -7652,24 +7652,6 @@ const V = {
         </div>
       </div>`;
 
-    const recoKpiBox = (lbl, amt, subTxt, toneCls) => {
-      const txt = inr(amt);
-      const szCls = txt.length > 13 ? 'text-sm xl:text-[15px]' : 'text-[15px] xl:text-base';
-      return `<div class="${card} px-3.5 py-2.5 min-w-0 overflow-hidden flex flex-col justify-between">
-        <div class="text-[10px] uppercase font-bold text-slate-400 truncate" title="${escAttr(lbl)}">${lbl}</div>
-        <div class="${szCls} font-extrabold ${toneCls} mt-0.5 tabular-nums tracking-tight leading-snug break-all" title="${escAttr(txt)}">${txt}</div>
-        ${subTxt ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">${subTxt}</div>` : ''}
-      </div>`;
-    };
-
-    const kpiStrip = `
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-        ${recoKpiBox(`Net Book Sales (${sum.salesCount} Sales)`, sum.netSales, `Gross: ${inr(sum.grossSales)} · Base: Sales`, 'text-slate-900 dark:text-white')}
-        ${recoKpiBox(`Returns & RTO (${sum.cretCount + sum.rtoCount})`, sum.cretAmt + sum.rtoAmt, `C-Ret: ${sum.cretCount} · RTO: ${sum.rtoCount}`, 'text-amber-600 dark:text-amber-400')}
-        ${recoKpiBox('Net Bank Settled', sum.netSettled, `Deductions: ${inr(sum.totalDeductions)} · Gap: ${inr(sum.outstanding)}`, 'text-teal-600 dark:text-teal-400')}
-        ${recoKpiBox(`Net P&amp;L (${sum.marginPct.toFixed(1)}%)`, sum.totalPl, `Purchase Cost: ${inr(sum.netPurchase)}`, sum.totalPl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}
-      </div>`;
-
     let bodyHtml = '';
 
     if (recoSubTab === 'orders') {
@@ -7715,10 +7697,6 @@ const V = {
               <div class="font-bold text-teal-600 dark:text-teal-400">${inr(r.netSettled)}</div>
               <div class="text-[10px] ${Math.abs(r.outstanding) > 2 ? 'text-rose-500 font-semibold' : 'text-emerald-600'}">${r.bankMatched ? 'Bank ✓' : (Math.abs(r.outstanding) > 2 ? 'Gap ' + inr(r.outstanding) : '-')}</div>
             </td>
-            <td class="p-2 text-right tabular-nums whitespace-nowrap">
-              <div class="font-extrabold ${r.pl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${r.pl >= 0 ? '+' : ''}${inr(r.pl)}</div>
-              <div class="text-[10px] text-slate-400">${r.marginPct.toFixed(1)}%</div>
-            </td>
             <td class="p-2 whitespace-nowrap">${auditBadgeHtml(r.auditRemark)}</td>
             <td class="p-2 whitespace-nowrap text-right">
               <div class="inline-flex items-center gap-1">
@@ -7739,7 +7717,7 @@ const V = {
         </div>`;
 
         bodyHtml = `<div class="space-y-2.5">
-          <div class="${card} p-0 overflow-auto max-h-[60vh]">
+          <div class="${card} p-0 overflow-auto max-h-[68vh]">
             <table class="w-full text-left table-text border-collapse">
               <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase text-slate-500 z-10">
                 <tr>
@@ -7751,7 +7729,6 @@ const V = {
                   <th class="p-2 text-right">Return / CN</th>
                   <th class="p-2 text-right">Fees &amp; Tax</th>
                   <th class="p-2 text-right">Bank Settled</th>
-                  <th class="p-2 text-right">Net P&amp;L</th>
                   <th class="p-2">Audit</th>
                   <th class="p-2 text-right">Action</th>
                 </tr>
@@ -7937,7 +7914,7 @@ const V = {
       </div>`;
     }
 
-    return `<div class="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto">${headerBar}${kpiStrip}${bodyHtml}</div>`;
+    return `<div class="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto">${headerBar}${bodyHtml}</div>`;
   },
   'Payment received'() {
     const activeCh = getActiveChannels();
