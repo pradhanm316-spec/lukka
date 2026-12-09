@@ -1515,9 +1515,17 @@ function syncTabSchemasWithCustomMappings() {
       }
     });
   } else if (mappingEditTab === 'Payment received') {
-    const settled = updatedSchema.find(f => f.key === 'settledAmount');
-    const others = updatedSchema.filter(f => f.key !== 'settledAmount');
-    TAB_SCHEMAS[mappingEditTab] = settled ? [...others, settled] : updatedSchema;
+    const priorityOrder = ['neftRef', 'paymentDate', 'orderLineId', 'sellerOrderId', 'orderType'];
+    const byKey = {};
+    updatedSchema.forEach(f => { byKey[f.key] = f; });
+    const ordered = [];
+    priorityOrder.forEach(k => { if (byKey[k]) { ordered.push(byKey[k]); delete byKey[k]; } });
+    const settled = byKey.settledAmount || null;
+    if (settled) delete byKey.settledAmount;
+    updatedSchema.forEach(f => { if (byKey[f.key]) { ordered.push(byKey[f.key]); delete byKey[f.key]; } });
+    if (settled) ordered.push(settled);
+    TAB_SCHEMAS[mappingEditTab] = ordered;
+    invalidatePaymentMapCache();
   } else {
     TAB_SCHEMAS[mappingEditTab] = updatedSchema;
   }
@@ -6101,8 +6109,29 @@ function getMappedPayments() {
     if (has) rows.push(o);
   });
 
+  const usedSchema = (() => {
+    const base = (TAB_SCHEMAS['Payment received'] || []).slice();
+    const seen = new Set(base.map(f => f.key));
+    const addExtras = mp => {
+      if (!mp) return;
+      Object.keys(mp).forEach(k => {
+        if (k === '__sheets' || seen.has(k)) return;
+        seen.add(k);
+        const labelName = k.replace(/^custom_/, '').replace(/_/g, ' ');
+        base.push({ key: k, label: labelName.charAt(0).toUpperCase() + labelName.slice(1), type: 'str', def: [labelName.toLowerCase()] });
+      });
+    };
+    if (typeof customHeaderMappings === 'object' && customHeaderMappings) {
+      addExtras(customHeaderMappings.ALL && customHeaderMappings.ALL['Payment received']);
+      Object.keys(customHeaderMappings).forEach(ch => {
+        if (ch !== 'ALL' && customHeaderMappings[ch]) addExtras(customHeaderMappings[ch]['Payment received']);
+      });
+    }
+    return base;
+  })();
+
   payMapCache = { src, len: src.length, ver: payMapVersion, lv: localVersion,
-                  rows, cols: schema.filter(f => usedFields.has(f.key)) };
+                  rows, cols: usedSchema, usedCols: usedSchema.filter(f => usedFields.has(f.key)) };
   return payMapCache;
 }
 
@@ -7966,7 +7995,11 @@ const V = {
       if (showChannelCol || !cols.length) cells.push(chBadge(r.channel));
       cols.forEach(f => {
         const v = r[f.key];
-        cells.push(f.type === 'num' ? inr(v) : esc(v !== '' && v != null ? v : '-'));
+        if (f.type === 'num') {
+          cells.push((v !== '' && v !== null && v !== undefined) ? inr(v) : '-');
+        } else {
+          cells.push(esc(v !== '' && v != null ? v : '-'));
+        }
       });
       return { cells };
     });
@@ -7975,7 +8008,7 @@ const V = {
     const channelTabsHtml = pill('ALL', 'All', allRows.length) + activeCh.map(c => pill(c, c, countsByCh[c] || 0)).join('');
 
     const rawCount = (S.Payments || []).length;
-    const hint = (rawCount && !cols.length)
+    const hint = (rawCount && !(m.usedCols && m.usedCols.length))
       ? `<div class="text-[10.5px] font-semibold text-amber-700 dark:text-amber-400">No uploaded columns match your Header Mapping. Check Settings → Header Mapping → Payments.</div>` : '';
 
     const fkSheetCounts = {};
