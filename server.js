@@ -13,6 +13,14 @@ const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY |
 const RESEND_API_KEY = String(process.env.RESEND_API_KEY || '').trim();
 const RESEND_FROM_EMAIL = String(process.env.RESEND_FROM_EMAIL || 'Luaak Control Center <onboarding@resend.dev>').trim();
 
+const TIDB_URL = String(process.env.TIDB_URL || process.env.TIDB_CONNECTION_URL || '').trim();
+const TIDB_HOST = String(process.env.TIDB_HOST || '').trim();
+const TIDB_PORT = Number(process.env.TIDB_PORT || 4000) || 4000;
+const TIDB_USER = String(process.env.TIDB_USER || '').trim();
+const TIDB_PASSWORD = String(process.env.TIDB_PASSWORD || '').trim();
+const TIDB_DATABASE = String(process.env.TIDB_DATABASE || 'test').trim();
+const MAX_PDF_BYTES = 12 * 1024 * 1024; // 12 MB safe limit per PDF binary in TiDB LONGBLOB
+
 const MAX_BODY_BYTES = 25 * 1024 * 1024; // 25 MB for chunked uploads
 const MAX_BUNDLE_ROWS = 25000;
 const POSTGREST_PAGE_LIMIT = 1000;
@@ -54,6 +62,111 @@ let cachedSigningKey = String(process.env.SESSION_SIGNING_KEY || '').trim();
 
 function hasSupabaseBackend() {
   return !!(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function hasTidbBackend() {
+  return !!(TIDB_URL || (TIDB_HOST && TIDB_USER && TIDB_PASSWORD));
+}
+
+let tidbPool = null;
+let tidbSchemaReady = false;
+function getTidbPool() {
+  if (!hasTidbBackend()) return null;
+  if (tidbPool) return tidbPool;
+  const mysql = require('mysql2/promise');
+  let cfg;
+  if (TIDB_URL) {
+    const u = new URL(TIDB_URL);
+    const sslParam = u.searchParams.get('ssl');
+    const disableSsl = sslParam === 'false' || sslParam === '0' || process.env.TIDB_SSL === 'false';
+    cfg = {
+      host: u.hostname,
+      port: Number(u.port || 4000),
+      user: decodeURIComponent(u.username || ''),
+      password: decodeURIComponent(u.password || ''),
+      database: (u.pathname || '/test').replace(/^\//, '') || 'test',
+      waitForConnections: true,
+      connectionLimit: 5,
+      maxAllowedPacket: 16 * 1024 * 1024,
+      ssl: disableSsl ? undefined : { minVersion: 'TLSv1.2', rejectUnauthorized: true }
+    };
+  } else {
+    const disableSsl = process.env.TIDB_SSL === 'false';
+    cfg = {
+      host: TIDB_HOST,
+      port: TIDB_PORT,
+      user: TIDB_USER,
+      password: TIDB_PASSWORD,
+      database: TIDB_DATABASE || 'test',
+      waitForConnections: true,
+      connectionLimit: 5,
+      maxAllowedPacket: 16 * 1024 * 1024,
+      ssl: disableSsl ? undefined : { minVersion: 'TLSv1.2', rejectUnauthorized: true }
+    };
+  }
+  tidbPool = mysql.createPool(cfg);
+  return tidbPool;
+}
+
+async function ensureTidbPdfTable() {
+  const pool = getTidbPool();
+  if (!pool) throw new Error('TiDB Cloud is not configured (set TIDB_URL or TIDB_HOST/TIDB_USER/TIDB_PASSWORD).');
+  if (tidbSchemaReady) return pool;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS expense_pdfs (
+      id VARCHAR(64) PRIMARY KEY,
+      sha256 VARCHAR(64) NOT NULL,
+      file_name VARCHAR(255) NOT NULL,
+      channel VARCHAR(64) NOT NULL DEFAULT '',
+      mime_type VARCHAR(100) NOT NULL DEFAULT 'application/pdf',
+      size_bytes INT NOT NULL DEFAULT 0,
+      pdf_data LONGBLOB NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uk_expense_pdf_sha256 (sha256)
+    )
+  `);
+  tidbSchemaReady = true;
+  return pool;
+}
+
+async function saveExpensePdfToTidb({ fileName, channel, base64 }) {
+  const cleanB64 = String(base64 || '').replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+  if (!cleanB64) throw new Error('Empty PDF payload.');
+  const buf = Buffer.from(cleanB64, 'base64');
+  if (!buf.length) throw new Error('Invalid PDF data.');
+  if (buf.length > MAX_PDF_BYTES) {
+    throw new Error('PDF file exceeds 12 MB storage limit (' + (buf.length / (1024 * 1024)).toFixed(1) + ' MB).');
+  }
+  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  const id = 'pdf_' + sha256.slice(0, 24);
+  const safeName = String(fileName || 'expense.pdf').replace(/[^\w.\-() ]+/g, '_').slice(0, 240) || 'expense.pdf';
+  const safeChannel = String(channel || '').trim().slice(0, 60);
+
+  const pool = await ensureTidbPdfTable();
+  await pool.query(
+    `INSERT INTO expense_pdfs (id, sha256, file_name, channel, mime_type, size_bytes, pdf_data)
+     VALUES (?, ?, ?, ?, 'application/pdf', ?, ?)
+     ON DUPLICATE KEY UPDATE file_name = VALUES(file_name), channel = VALUES(channel)`,
+    [id, sha256, safeName, safeChannel, buf.length, buf]
+  );
+  return {
+    ok: true,
+    id,
+    sha256,
+    fileName: safeName,
+    sizeBytes: buf.length,
+    viewUrl: '/api/expense-pdf/' + id,
+    downloadUrl: '/api/expense-pdf/' + id + '?download=1'
+  };
+}
+
+async function getExpensePdfFromTidb(id) {
+  const pool = await ensureTidbPdfTable();
+  const [rows] = await pool.query(
+    'SELECT id, file_name, mime_type, size_bytes, pdf_data FROM expense_pdfs WHERE id = ? LIMIT 1',
+    [id]
+  );
+  return Array.isArray(rows) && rows.length ? rows[0] : null;
 }
 
 function getClientIp(req) {
@@ -1479,7 +1592,8 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, 200, {
       ok: true,
       status: 'healthy',
-      backend: hasSupabaseBackend() ? 'supabase' : (isAllowedGasUrl(ENV_GAS_URL) ? 'gas' : 'unconfigured')
+      backend: hasSupabaseBackend() ? 'supabase' : (isAllowedGasUrl(ENV_GAS_URL) ? 'gas' : 'unconfigured'),
+      pdfStorage: hasTidbBackend() ? 'tidb' : 'none'
     }, req);
     return;
   }
@@ -1488,10 +1602,70 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, 200, {
       ok: true,
       hasSupabase: hasSupabaseBackend(),
+      hasTidb: hasTidbBackend(),
       supabaseUrl: hasSupabaseBackend() ? SUPABASE_URL : '',
       hasEnvGasUrl: isAllowedGasUrl(ENV_GAS_URL),
       hasApiSecret: !!ENV_GAS_SECRET
     }, req);
+    return;
+  }
+
+  if (req.method === 'POST' && reqUrl === '/api/expense-pdf') {
+    try {
+      const ip = getClientIp(req);
+      if (!checkRateLimit(ip, 'pdf_upload', 240, 60 * 1000)) {
+        sendJson(res, 429, { ok: false, error: 'Too many PDF uploads. Please wait a moment.' }, req);
+        return;
+      }
+      if (!hasTidbBackend()) {
+        sendJson(res, 400, { ok: false, error: 'TiDB Cloud PDF storage is not configured. Set TIDB_URL (or TIDB_HOST, TIDB_USER, TIDB_PASSWORD) on Render.' }, req);
+        return;
+      }
+      const raw = await readRequestBody(req);
+      const body = raw ? JSON.parse(raw) : {};
+      const saved = await saveExpensePdfToTidb({
+        fileName: body.fileName,
+        channel: body.channel,
+        base64: body.base64
+      });
+      sendJson(res, 200, saved, req);
+    } catch (err) {
+      sendJson(res, 500, { ok: false, error: err && err.message ? err.message : 'PDF save failed' }, req);
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && reqUrl.startsWith('/api/expense-pdf/')) {
+    try {
+      const id = decodeURIComponent(reqUrl.slice('/api/expense-pdf/'.length)).trim();
+      if (!/^[a-zA-Z0-9_-]{8,64}$/.test(id)) {
+        sendJson(res, 400, { ok: false, error: 'Invalid PDF id.' }, req);
+        return;
+      }
+      if (!hasTidbBackend()) {
+        sendJson(res, 404, { ok: false, error: 'TiDB Cloud PDF storage is not configured.' }, req);
+        return;
+      }
+      const rec = await getExpensePdfFromTidb(id);
+      if (!rec || !rec.pdf_data) {
+        sendJson(res, 404, { ok: false, error: 'PDF not found in TiDB Cloud.' }, req);
+        return;
+      }
+      const queryPart = (req.url || '').split('?')[1] || '';
+      const isDownload = /(?:^|&)download=(?:1|true)(?:&|$)/i.test(queryPart);
+      const safeFile = String(rec.file_name || (id + '.pdf')).replace(/["\r\n]/g, '_');
+      const bin = Buffer.isBuffer(rec.pdf_data) ? rec.pdf_data : Buffer.from(rec.pdf_data);
+      const headers = Object.assign({}, SECURITY_HEADERS, {
+        'Content-Type': rec.mime_type || 'application/pdf',
+        'Content-Length': String(bin.length),
+        'Content-Disposition': (isDownload ? 'attachment' : 'inline') + '; filename="' + safeFile + '"',
+        'Cache-Control': 'private, max-age=86400'
+      });
+      res.writeHead(200, headers);
+      res.end(bin);
+    } catch (err) {
+      sendJson(res, 500, { ok: false, error: err && err.message ? err.message : 'PDF fetch failed' }, req);
+    }
     return;
   }
 

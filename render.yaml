@@ -3,7 +3,7 @@ services:
     name: luaak-control-center
     runtime: node
     plan: starter
-    buildCommand: ""
+    buildCommand: npm install
     startCommand: node server.js
     healthCheckPath: /healthz
     autoDeploy: true
@@ -14,6 +14,18 @@ services:
         value: https://ilkresscykajtaulifhj.supabase.co
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: TIDB_URL
+        sync: false
+      - key: TIDB_HOST
+        sync: false
+      - key: TIDB_PORT
+        value: "4000"
+      - key: TIDB_USER
+        sync: false
+      - key: TIDB_PASSWORD
+        sync: false
+      - key: TIDB_DATABASE
+        value: test
       - key: GAS_WEBAPP_URL
         sync: false
       - key: GAS_API_SECRET
