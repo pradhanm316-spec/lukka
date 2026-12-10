@@ -847,77 +847,72 @@
 </div>
 
 <!-- Expenses PDF Upload Modal (Myntra & Flipkart Invoices / Credit Notes / Debit Notes) -->
-<div id="pdfUploadModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[200] hidden flex items-center justify-center p-2 sm:p-4">
-  <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-6xl max-h-[94vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
-    <div class="flex justify-between items-center pb-3 mb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
-      <div>
-        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">📄 Upload Expense PDFs (Invoices / Credit Notes / Debit Notes)</h2>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400">Supports Myntra &amp; Flipkart commission/marketplace expense PDFs (individual files or entire folder with subfolders). Credit Notes auto-negate on save.</p>
+<div id="pdfUploadModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[200] hidden flex items-center justify-center p-1 sm:p-2">
+  <div class="bg-white dark:bg-slate-900 rounded-xl w-full h-full max-w-none flex flex-col p-2.5 sm:p-3 shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+    <div class="flex justify-between items-center pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800 shrink-0 gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">📄 Expense PDF Scraper &amp; TiDB Upload</h2>
+        <span class="hidden md:inline text-[10px] text-slate-500 dark:text-slate-400 truncate">Myntra &amp; Flipkart Invoices / Credit Notes / Debit Notes (auto-negates CN)</span>
       </div>
-      <button onclick="closePdfUploadModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-2xl font-bold leading-none">&times;</button>
+      <button onclick="closePdfUploadModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl font-bold leading-none px-1">&times;</button>
     </div>
 
-    <div class="flex flex-wrap items-center gap-3 mb-3 shrink-0">
-      <div class="w-48">
-        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Channel</label>
-        <select id="expPdfChannel" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs bg-white dark:bg-slate-950 font-semibold"></select>
+    <div class="flex flex-wrap items-center gap-1.5 mb-2 p-1.5 rounded-lg bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 shrink-0">
+      <div class="flex items-center gap-1">
+        <label class="text-[10px] font-bold text-slate-600 dark:text-slate-300">Channel</label>
+        <select id="expPdfChannel" class="border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-[10.5px] bg-white dark:bg-slate-900 font-semibold"></select>
       </div>
-      <label class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/40 px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-700/60 cursor-pointer mt-4">
-        <input type="checkbox" id="expPdfUploadTidb" class="accent-emerald-600">
-        <span>Save PDF to TiDB Cloud (View &amp; Download Backup)</span>
+      <label class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50/80 dark:bg-emerald-950/40 px-2 py-1 rounded-md border border-emerald-200 dark:border-emerald-700/60 cursor-pointer">
+        <input type="checkbox" id="expPdfUploadTidb" class="accent-emerald-600 w-3 h-3">
+        <span>TiDB Cloud PDF</span>
       </label>
-      <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer mt-4">
-        <input type="checkbox" id="expPdfUploadDrive" class="accent-emerald-600">
-        <span>Also Backup to Google Drive (optional)</span>
+      <label class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 cursor-pointer">
+        <input type="checkbox" id="expPdfUploadDrive" class="accent-emerald-600 w-3 h-3">
+        <span>Drive Backup</span>
       </label>
-      <span id="expPdfDriveHint" class="text-[10.5px] text-slate-500 dark:text-slate-400 mt-4"></span>
+      <label class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-md text-[10.5px] font-semibold cursor-pointer">
+        <span>📄 PDF Files</span>
+        <input type="file" id="expPdfFiles" multiple accept=".pdf,application/pdf" class="hidden">
+      </label>
+      <label class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-md text-[10.5px] font-semibold cursor-pointer">
+        <span>📁 Folder</span>
+        <input type="file" id="expPdfFolder" webkitdirectory directory multiple class="hidden">
+      </label>
+      <span id="expPdfDriveHint" class="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[260px]"></span>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3 shrink-0">
-      <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/70 dark:bg-slate-950/50">
-        <label class="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">Option 1: Select PDF File(s)</label>
-        <input type="file" id="expPdfFiles" multiple accept=".pdf,application/pdf" class="w-full text-xs file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white file:text-xs file:font-semibold hover:file:bg-slate-700 cursor-pointer">
-        <div class="text-[10.5px] text-slate-500 mt-1">Ek saath ek ya kai PDF files select karein.</div>
-      </div>
-      <div class="border border-indigo-300 dark:border-indigo-700 rounded-xl p-3 bg-indigo-50/60 dark:bg-indigo-950/20">
-        <label class="block text-xs font-bold text-indigo-900 dark:text-indigo-200 mb-1">Option 2: Poora Folder Select Karein (Recommended)</label>
-        <input type="file" id="expPdfFolder" webkitdirectory directory multiple class="w-full text-xs file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:text-xs file:font-semibold hover:file:bg-indigo-500 cursor-pointer">
-        <div class="text-[10.5px] text-indigo-700 dark:text-indigo-300 mt-1">Folder aur uske sabhi subfolders se saari PDF apne aap load ho jayengi.</div>
-      </div>
-    </div>
+    <div id="expPdfStatus" class="hidden text-[11px] px-2.5 py-1 rounded-md mb-1.5 font-medium shrink-0"></div>
 
-    <div id="expPdfStatus" class="hidden text-xs px-3 py-2 rounded-lg mb-2 font-medium shrink-0"></div>
-
-    <div id="expPdfPreviewWrap" class="hidden flex-col flex-1 min-h-0 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-      <div class="bg-slate-50 dark:bg-slate-800/80 px-3 py-2 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-        <span class="text-slate-600 dark:text-slate-300 font-medium">Check &amp; edit rows below — <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Yellow</span> = Base+Tax ≠ Total, <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">Red</span> = Empty Document No</span>
-        <button id="expPdfSaveBtn" type="button" onclick="saveParsedExpensePdfs()" disabled class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white px-4 py-1.5 rounded-lg font-bold text-xs shadow-sm transition-colors">Save to Expenses</button>
+    <div id="expPdfPreviewWrap" class="hidden flex-col flex-1 min-h-0 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+      <div class="bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-[10.5px] shrink-0">
+        <span class="text-slate-600 dark:text-slate-300 font-medium">Review scraped rows — <span class="px-1 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Yellow</span> Base+Tax ≠ Total, <span class="px-1 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">Red</span> Missing Doc No</span>
+        <button id="expPdfSaveBtn" type="button" onclick="saveParsedExpensePdfs()" disabled class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white px-3 py-1 rounded-md font-bold text-[11px] shadow-sm transition-colors">Save to Expenses</button>
       </div>
       <div class="overflow-auto flex-1">
-        <table class="w-full min-w-[1100px] border-collapse text-xs">
+        <table class="w-full min-w-[1040px] border-collapse text-[11px]">
           <thead class="sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">
-            <tr class="text-left text-[11px] font-bold text-slate-700 dark:text-slate-200">
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-9">On</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-40">File</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-28">Type</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-40">Document No</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-28">Date</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24">Month</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-40">Orig Invoice No</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 min-w-[180px]">Description</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">Base</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">IGST</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">CGST</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">SGST</th>
-              <th class="p-2 border-b border-slate-200 dark:border-slate-700 w-24 text-right">Total</th>
+            <tr class="text-left text-[10.5px] font-bold text-slate-700 dark:text-slate-200">
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-8 text-center">On</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-36">File</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-24">Type</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-36">Document No</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-24">Date</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20">Month</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-36">Orig Invoice No</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 min-w-[160px]">Description</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">Base</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">IGST</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">CGST</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">SGST</th>
+              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">Total</th>
             </tr>
           </thead>
           <tbody id="expPdfRowsBody"></tbody>
         </table>
       </div>
-      <details id="expPdfRawBox" class="hidden border-t border-slate-200 dark:border-slate-800 px-3 py-2 bg-slate-50 dark:bg-slate-950 text-xs shrink-0">
+      <details id="expPdfRawBox" class="hidden border-t border-slate-200 dark:border-slate-800 px-2.5 py-1 bg-slate-50 dark:bg-slate-950 text-[10.5px] shrink-0">
         <summary class="cursor-pointer font-semibold text-slate-600 dark:text-slate-300">Extracted Raw Text (debug)</summary>
-        <textarea id="expPdfRawText" readonly class="mt-2 w-full h-24 font-mono text-[10px] p-2 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"></textarea>
+        <textarea id="expPdfRawText" readonly class="mt-1.5 w-full h-20 font-mono text-[10px] p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"></textarea>
       </details>
     </div>
   </div>
@@ -9428,22 +9423,22 @@ function renderExpPdfRows() {
   expPdfRows.forEach((r, idx) => {
     const tr = document.createElement('tr');
     tr.setAttribute('data-i', idx);
-    const makeTd = el => { const td = document.createElement('td'); td.className = 'p-1 border-b border-slate-200 dark:border-slate-800'; td.appendChild(el); tr.appendChild(td); return td; };
+    const makeTd = el => { const td = document.createElement('td'); td.className = 'px-1 py-0.5 border-b border-slate-200 dark:border-slate-800'; td.appendChild(el); tr.appendChild(td); return td; };
 
     const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.checked = r.on; cb.className = 'accent-emerald-600';
+    cb.type = 'checkbox'; cb.checked = r.on; cb.className = 'accent-emerald-600 w-3.5 h-3.5';
     cb.setAttribute('data-k', 'on');
     cb.addEventListener('change', updateExpPdfSaveBtn);
     makeTd(cb).className += ' text-center';
 
     const fDiv = document.createElement('div');
-    fDiv.className = 'text-[10.5px] text-slate-500 max-w-[160px] break-all';
+    fDiv.className = 'text-[10px] text-slate-500 max-w-[140px] truncate';
     fDiv.textContent = r.file;
     fDiv.title = r.file;
     makeTd(fDiv);
 
     const sel = document.createElement('select');
-    sel.className = 'w-full border border-slate-200 dark:border-slate-700 rounded px-1.5 py-1 text-xs bg-white dark:bg-slate-950';
+    sel.className = 'w-full border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 text-[11px] bg-white dark:bg-slate-950';
     sel.setAttribute('data-k', 'type');
     ['Invoice', 'Credit Note', 'Debit Note'].forEach(t => {
       const o = document.createElement('option'); o.value = t; o.textContent = t;
@@ -9457,7 +9452,7 @@ function renderExpPdfRows() {
       i.type = 'text';
       i.value = val === undefined || val === null ? '' : val;
       i.setAttribute('data-k', key);
-      i.className = 'w-full border border-slate-200 dark:border-slate-700 rounded px-1.5 py-1 text-xs bg-white dark:bg-slate-950 ' + (num ? 'text-right font-mono' : '');
+      i.className = 'w-full border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 text-[11px] bg-white dark:bg-slate-950 ' + (num ? 'text-right font-mono' : '');
       i.addEventListener('input', () => {
         if (key === 'date') {
           const mEl = tr.querySelector('[data-k="month"]');
