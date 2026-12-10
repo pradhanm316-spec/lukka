@@ -9377,7 +9377,7 @@ async function expPdfToText(file) {
 }
 
 function expShortDescription(rawDesc) {
-  const orig = String(rawDesc || '').replace(/\s+/g, ' ').trim();
+  const orig = String(rawDesc || '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (!orig) return '';
   if (/\bmarketing\b.*\b(?:claim|rebate|support|discount|campaign|offer|promo|incentive|spend)\b|\b(?:campaign|promo(?:tion)?|event|brand|co-?op)\s*(?:claim|marketing)\b/i.test(orig)) {
     return 'Marketing Claim';
@@ -9388,16 +9388,16 @@ function expShortDescription(rawDesc) {
   if (/\b(?:reverse|rto|return)\b.*\b(?:shipping|freight|logistics|delivery)\b/i.test(orig)) {
     return 'Reverse Shipping Fee';
   }
-  if (/\b(?:forward\s*shipping|shipping\s*(?:fee|charges?)|freight|logistics|courier)\b/i.test(orig)) {
+  if (/\b(?:forward\s*shipping|shipping\s*(?:fees?|charges?)?|freight|logistics|courier)\b/i.test(orig)) {
     return 'Shipping Fee';
   }
   if (/\bmarketplace\s*commission\b/i.test(orig)) return 'Marketplace Commission';
   if (/\bcommission\b/i.test(orig)) return 'Commission Fee';
-  if (/\b(?:fixed\s*closing|closing)\s*fee\b|\bfixed\s*fee\b/i.test(orig)) return 'Fixed Closing Fee';
-  if (/\b(?:collection|payment\s*(?:gateway|processing|collection)|\bpg\b)\s*fee\b/i.test(orig)) return 'Collection Fee';
+  if (/\b(?:fixed\s*closing|closing)\s*fees?\b|\bfixed\s*fees?\b/i.test(orig)) return 'Fixed Closing Fee';
+  if (/\b(?:collection|payment\s*(?:gateway|processing|collection)|\bpg\b)\s*fees?\b/i.test(orig)) return 'Collection Fee';
   if (/\bpick\s*(?:&|and)?\s*pack\b/i.test(orig)) return 'Pick & Pack Fee';
   if (/\b(?:fulfil?ment|storage|warehouse|handling)\b/i.test(orig)) return 'Fulfilment & Storage';
-  if (/\b(?:platform|tech(?:nology)?|portal|convenience|software)\s*(?:fee|charges?)\b/i.test(orig)) return 'Platform / Tech Fee';
+  if (/\b(?:platform|tech(?:nology)?|portal|convenience|software)\s*(?:fees?|charges?)\b/i.test(orig)) return 'Platform / Tech Fee';
   if (/\b(?:penalty|cancellation|\bsla\b|breach|non[- ]compliance)\b/i.test(orig)) return 'Penalty / Cancellation';
   if (/\b(?:discount|voucher|coupon|cashback|loyalty|royalty)\b/i.test(orig)) return 'Discount / Offer Share';
 
@@ -9907,7 +9907,12 @@ async function saveParsedExpensePdfs() {
       if (!dataLoaded.Expenses) {
         hideLoading();
         if (saveBtn) saveBtn.disabled = false;
-        setExpPdfStatus('Existing Expenses load nahi ho paye (' + (loadErrors.Expenses || 'timeout') + '). Ek baar Refresh Data karke dobara Save dabayein.', 'error');
+        const errMsg = String(loadErrors.Expenses || 'timeout');
+        if (/Unknown collection:\s*Expenses/i.test(errMsg)) {
+          setExpPdfStatus('Backend me Expenses connected nahi hai ("Unknown collection: Expenses"). Render Environment me SUPABASE_SERVICE_ROLE_KEY (+ TIDB_URL) add karein ya Google Apps Script par naya Code.gs Web App redeploy karein.', 'error');
+        } else {
+          setExpPdfStatus('Existing Expenses load nahi ho paye (' + errMsg + '). Ek baar Refresh Data karke dobara Save dabayein.', 'error');
+        }
         return;
       }
     }
