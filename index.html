@@ -400,6 +400,68 @@
     border-color: rgba(255,255,255,0.18) !important;
   }
   html.dark .xl-item:hover { background: rgba(255,255,255,0.1) !important; }
+  html.dark:not(.theme-gold) #nav button {
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 150ms ease, box-shadow 180ms ease !important;
+  }
+  html.dark:not(.theme-gold) #nav button:hover {
+    background: linear-gradient(90deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(255,255,255,0.22) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 14px rgba(0,0,0,0.55) !important;
+  }
+  html.dark:not(.theme-gold) .luaak-emblem {
+    background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(10,10,12,0.96)) !important;
+    border-color: rgba(255,255,255,0.34) !important;
+    box-shadow: 0 8px 22px -6px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.22) !important;
+  }
+  html.dark:not(.theme-gold) .luaak-tagline span { color: #e4e4e7 !important; }
+  html.dark:not(.theme-gold) #headerTabIcon {
+    background: rgba(255,255,255,0.1) !important;
+    color: #ffffff !important;
+    border-color: rgba(255,255,255,0.28) !important;
+    box-shadow: 0 0 12px rgba(255,255,255,0.08) !important;
+  }
+  html.dark:not(.theme-gold) .hdr-icon:hover {
+    background: rgba(255,255,255,0.18) !important;
+    color: #ffffff !important;
+  }
+  html.dark:not(.theme-gold) .hdr-icon.active {
+    background: linear-gradient(135deg, #27272a, #09090b) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255,255,255,0.35) !important;
+  }
+  html.dark:not(.theme-gold) .xl-actions button { color: #e4e4e7 !important; }
+  html.dark:not(.theme-gold) .xl-btn-ok {
+    background: linear-gradient(135deg, #fafafa, #d4d4d8) !important;
+    color: #09090b !important;
+  }
+  html.dark:not(.theme-gold) .xl-btn-ok:hover {
+    background: linear-gradient(135deg, #ffffff, #e4e4e7) !important;
+  }
+  html.dark:not(.theme-gold) .xl-search:focus { border-color: rgba(255,255,255,0.55) !important; }
+  html.dark:not(.theme-gold) .pager-bar button,
+  html.dark:not(.theme-gold) button.bg-emerald-600 {
+    background: linear-gradient(135deg, #27272a, #09090b) !important;
+    color: #ffffff !important;
+    border-color: rgba(255,255,255,0.32) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 12px rgba(0,0,0,0.6) !important;
+  }
+  html.dark:not(.theme-gold) button.bg-emerald-600:hover {
+    background: linear-gradient(135deg, #3f3f46, #18181b) !important;
+    border-color: rgba(255,255,255,0.48) !important;
+  }
+  html.dark:not(.theme-gold) #view button.dark\:text-emerald-400,
+  html.dark:not(.theme-gold) #recoMenuSection .dark\:text-emerald-300 {
+    color: #f4f4f5 !important;
+  }
+  html.dark:not(.theme-gold) #recoMenuSection .dark\:bg-emerald-950\/60 {
+    background: rgba(255,255,255,0.14) !important;
+    border: 1px solid rgba(255,255,255,0.3) !important;
+  }
+  html.dark:not(.theme-gold) header button:hover {
+    border-color: rgba(255,255,255,0.4) !important;
+    background: rgba(255,255,255,0.1) !important;
+  }
 
   /* --- 3RD THEME: LUXURY BLACK & GOLD BUSINESS GROWTH MODE --- */
   #goldGrowthCanvas {
@@ -9314,10 +9376,74 @@ async function expPdfToText(file) {
   return { text: out, descRows, fkRows, fkIds };
 }
 
+function expShortDescription(rawDesc) {
+  const orig = String(rawDesc || '').replace(/\s+/g, ' ').trim();
+  if (!orig) return '';
+  if (/\bmarketing\b.*\b(?:claim|rebate|support|discount|campaign|offer|promo|incentive|spend)\b|\b(?:campaign|promo(?:tion)?|event|brand|co-?op)\s*(?:claim|marketing)\b/i.test(orig)) {
+    return 'Marketing Claim';
+  }
+  if (/\b(?:marketing|advertis(?:ing|ement)|sponsored|visibility|listing\s*ads|\bpla\b|\bpca\b)\b/i.test(orig)) {
+    return 'Marketing & Ads';
+  }
+  if (/\b(?:reverse|rto|return)\b.*\b(?:shipping|freight|logistics|delivery)\b/i.test(orig)) {
+    return 'Reverse Shipping Fee';
+  }
+  if (/\b(?:forward\s*shipping|shipping\s*(?:fee|charges?)|freight|logistics|courier)\b/i.test(orig)) {
+    return 'Shipping Fee';
+  }
+  if (/\bmarketplace\s*commission\b/i.test(orig)) return 'Marketplace Commission';
+  if (/\bcommission\b/i.test(orig)) return 'Commission Fee';
+  if (/\b(?:fixed\s*closing|closing)\s*fee\b|\bfixed\s*fee\b/i.test(orig)) return 'Fixed Closing Fee';
+  if (/\b(?:collection|payment\s*(?:gateway|processing|collection)|\bpg\b)\s*fee\b/i.test(orig)) return 'Collection Fee';
+  if (/\bpick\s*(?:&|and)?\s*pack\b/i.test(orig)) return 'Pick & Pack Fee';
+  if (/\b(?:fulfil?ment|storage|warehouse|handling)\b/i.test(orig)) return 'Fulfilment & Storage';
+  if (/\b(?:platform|tech(?:nology)?|portal|convenience|software)\s*(?:fee|charges?)\b/i.test(orig)) return 'Platform / Tech Fee';
+  if (/\b(?:penalty|cancellation|\bsla\b|breach|non[- ]compliance)\b/i.test(orig)) return 'Penalty / Cancellation';
+  if (/\b(?:discount|voucher|coupon|cashback|loyalty|royalty)\b/i.test(orig)) return 'Discount / Offer Share';
+
+  let s = orig
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .replace(/\b(?:hsn|sac)\s*(?:code|no\.?)?\s*:?\s*\d+\b/gi, ' ')
+    .replace(/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s*[-',]?\s*\d{2,4}\b/gi, ' ')
+    .replace(/\b\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}\b/g, ' ')
+    .replace(/\b[A-Z0-9]*\d[A-Z0-9\-\/]{6,}\b/gi, ' ')
+    .replace(/\b(?:charges?\s*towards|fees?\s*for|reimbursement\s*of|recovery\s*of|for\s*the\s*(?:period|month)\s*(?:of)?)\b/gi, ' ')
+    .replace(/[|:,;/\-]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s) s = orig;
+  const words = s.split(/\s+/).filter(Boolean);
+  if (words.length > 4) s = words.slice(0, 4).join(' ');
+  if (s.length > 36) s = s.slice(0, 36).replace(/\s+\S*$/, '').trim() || s.slice(0, 36).trim();
+  return s;
+}
+
+function expNormalizeBatchDescriptions_(rows) {
+  if (!Array.isArray(rows) || !rows.length) return;
+  const stemCounts = {};
+  const stemBest = {};
+  const stemOf = d => String(d || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
+  rows.forEach(r => {
+    const clean = expShortDescription(r.rawDesc !== undefined ? r.rawDesc : r.desc);
+    if (r.rawDesc === undefined) r.rawDesc = r.desc;
+    r.desc = clean;
+    const st = stemOf(clean);
+    if (st && st.indexOf(' ') !== -1) {
+      stemCounts[st] = (stemCounts[st] || 0) + 1;
+      if (!stemBest[st] || clean.length < stemBest[st].length) stemBest[st] = clean;
+    }
+  });
+  rows.forEach(r => {
+    const st = stemOf(r.desc);
+    if (st && stemCounts[st] > 1 && stemBest[st]) r.desc = stemBest[st];
+  });
+}
+
 function expMakeRow(file, type, docNo, date, origNo, desc, v) {
+  const rawDesc = String(desc || '').replace(/\s+/g, ' ').trim();
   return {
     file, type, docNo, date, month: expMonthFromDate(date),
-    origNo, desc,
+    origNo, rawDesc, desc: expShortDescription(rawDesc),
     base: v[1], igst: v[2], cgst: v[3], sgst: v[4], total: v[5], on: true
   };
 }
@@ -9410,13 +9536,15 @@ function expParseDoc(text, fileName, descRows, fkRows, fkIds) {
   const nonEmpty = cleanDesc.filter(d => d !== '');
   if (nonEmpty.length) {
     if (cleanDesc.length === rows.length) {
-      rows.forEach((r, i) => { if (cleanDesc[i] !== '') r.desc = cleanDesc[i]; });
+      rows.forEach((r, i) => { if (cleanDesc[i] !== '') { r.rawDesc = cleanDesc[i]; r.desc = expShortDescription(cleanDesc[i]); } });
     } else if (rows.length === 1) {
-      rows[0].desc = nonEmpty.join(' ');
+      const joined = nonEmpty.join(' ');
+      rows[0].rawDesc = joined;
+      rows[0].desc = expShortDescription(joined);
     } else if (nonEmpty.length === rows.length) {
-      rows.forEach((r, i) => { r.desc = nonEmpty[i]; });
+      rows.forEach((r, i) => { r.rawDesc = nonEmpty[i]; r.desc = expShortDescription(nonEmpty[i]); });
     } else {
-      rows.forEach((r, i) => { if (cleanDesc[i] !== undefined && cleanDesc[i] !== '') r.desc = cleanDesc[i]; });
+      rows.forEach((r, i) => { if (cleanDesc[i] !== undefined && cleanDesc[i] !== '') { r.rawDesc = cleanDesc[i]; r.desc = expShortDescription(cleanDesc[i]); } });
     }
   }
   return rows;
@@ -9486,7 +9614,9 @@ function renderExpPdfRows() {
     makeTd(mkInp(r.date, 'date'));
     makeTd(mkInp(r.month, 'month'));
     makeTd(mkInp(r.origNo, 'origNo'));
-    makeTd(mkInp(r.desc, 'desc'));
+    const descInp = mkInp(r.desc, 'desc');
+    if (r.rawDesc && r.rawDesc !== r.desc) descInp.title = 'Original: ' + r.rawDesc;
+    makeTd(descInp);
     makeTd(mkInp(r.base, 'base', true));
     makeTd(mkInp(r.igst, 'igst', true));
     makeTd(mkInp(r.cgst, 'cgst', true));
@@ -9600,6 +9730,7 @@ async function processExpensePdfFiles(files, sourceInfo) {
   }
   if ($('expPdfRawText')) $('expPdfRawText').value = rawAll;
   if ($('expPdfRawBox')) $('expPdfRawBox').classList.remove('hidden');
+  expNormalizeBatchDescriptions_(expPdfRows);
   renderExpPdfRows();
   if ($('expPdfPreviewWrap')) {
     $('expPdfPreviewWrap').classList.remove('hidden');
@@ -10223,12 +10354,19 @@ function render(fromFit) {
   if (document.body) document.body.classList.toggle('nav-is-pinned', !!navPinned);
   const isReco = (tab === 'Reconciliation');
   const recoSec = $('recoMenuSection');
+  const curTheme = getThemeMode();
+  const isDark = curTheme !== 'light';
+  const isGold = curTheme === 'gold';
+  const isBlack = curTheme === 'dark';
   if (recoSec) {
     recoSec.classList.toggle('hidden', !isReco);
     recoSec.querySelectorAll('.reco-menu-btn').forEach(b => {
       const active = b.getAttribute('data-reco-tab') === recoSubTab;
+      const recoActCls = isGold
+        ? 'bg-amber-500/15 text-amber-300 border border-amber-400/40'
+        : (isBlack ? 'bg-white/15 text-white border border-white/35' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300');
       b.className = 'reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-2 transition-colors ' +
-        (active ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200');
+        (active ? recoActCls : 'hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200');
     });
   }
   const canUpload = canPerformAction('upload');
@@ -10287,13 +10425,12 @@ function render(fromFit) {
   const clearTabNameSpan = $('currentTabClearName');
   if (clearTabNameSpan) clearTabNameSpan.textContent = tabLabel(tab);
 
-  const curTheme = getThemeMode();
-  const isDark = curTheme !== 'light';
-  const isGold = curTheme === 'gold';
   const activeNavCls = isGold
     ? 'bg-gradient-to-r from-amber-500/25 via-yellow-500/15 to-amber-500/5 text-amber-300 border border-amber-400/50 font-semibold shadow-sm shadow-amber-950/50'
-    : 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40';
-  const activeIconCls = isGold ? 'text-amber-300' : 'text-emerald-400';
+    : (isBlack
+      ? 'bg-gradient-to-r from-white/18 via-zinc-400/10 to-black/30 text-white border border-white/40 font-semibold shadow-sm shadow-black/70'
+      : 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40');
+  const activeIconCls = isGold ? 'text-amber-300' : (isBlack ? 'text-white' : 'text-emerald-400');
 
   const brandHtml = `<div class="flex items-center justify-between gap-2 px-1.5 py-2 mb-4 border-b border-slate-800/80 pb-3.5">
     <div class="flex items-center gap-2.5 min-w-0">
@@ -10301,13 +10438,13 @@ function render(fromFit) {
         <svg width="20" height="20" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="luaakGradNav" x1="4" y1="3" x2="24" y2="25" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="${isGold ? '#fef08a' : '#6ee7b7'}"/>
-              <stop offset="55%" stop-color="${isGold ? '#fbbf24' : '#10b981'}"/>
-              <stop offset="100%" stop-color="${isGold ? '#d97706' : '#38bdf8'}"/>
+              <stop offset="0%" stop-color="${isGold ? '#fef08a' : (isBlack ? '#ffffff' : '#6ee7b7')}"/>
+              <stop offset="55%" stop-color="${isGold ? '#fbbf24' : (isBlack ? '#d4d4d8' : '#10b981')}"/>
+              <stop offset="100%" stop-color="${isGold ? '#d97706' : (isBlack ? '#71717a' : '#38bdf8')}"/>
             </linearGradient>
           </defs>
           <path d="M8 5V20.5C8 21.6 8.9 22.5 10 22.5H21.5" stroke="url(#luaakGradNav)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M15.5 7.5L21.5 7.5M21.5 7.5L21.5 13.5M21.5 7.5L14 15" stroke="${isGold ? '#fde68a' : '#a7f3d0'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15.5 7.5L21.5 7.5M21.5 7.5L21.5 13.5M21.5 7.5L14 15" stroke="${isGold ? '#fde68a' : (isBlack ? '#f4f4f5' : '#a7f3d0')}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
       <div class="nav-label">
@@ -10315,7 +10452,7 @@ function render(fromFit) {
         <div class="luaak-tagline mt-1" style="font-size:8px;letter-spacing:0.12em;">E-COMMERCE <span>•</span> SUITE</div>
       </div>
     </div>
-    <button type="button" onclick="toggleNavPin()" title="${navPinned ? 'Collapse Sidebar' : 'Pin Sidebar Open'}" class="nav-label w-6 h-6 rounded-lg text-slate-400 ${isGold ? 'hover:text-amber-300' : 'hover:text-emerald-300'} hover:bg-slate-800/80 flex items-center justify-center shrink-0 transition-colors">${navPinned ? '◀' : '📌'}</button>
+    <button type="button" onclick="toggleNavPin()" title="${navPinned ? 'Collapse Sidebar' : 'Pin Sidebar Open'}" class="nav-label w-6 h-6 rounded-lg text-slate-400 ${isGold ? 'hover:text-amber-300' : (isBlack ? 'hover:text-white' : 'hover:text-emerald-300')} hover:bg-slate-800/80 flex items-center justify-center shrink-0 transition-colors">${navPinned ? '◀' : '📌'}</button>
   </div>`;
 
   const visibleTabs = TABS.filter(t => canAccessTab(t));
@@ -10327,7 +10464,7 @@ function render(fromFit) {
     const themePillTitle = curTheme === 'gold' ? 'Theme: Gold Growth (Click to switch)' : (curTheme === 'dark' ? 'Theme: Dark Mode (Click for Gold Growth)' : 'Theme: Normal (Click for Dark Mode)');
     const themeSwitchCls = curTheme === 'gold'
       ? 'bg-gradient-to-r from-amber-500 to-yellow-400 border-amber-300 text-slate-950 justify-end shadow-sm shadow-amber-500/40'
-      : (isDark ? 'bg-emerald-500 border-emerald-400 text-white justify-center shadow-sm shadow-emerald-500/40' : 'bg-slate-700 border-slate-600 text-slate-200 justify-start hover:border-slate-500');
+      : (isDark ? 'bg-zinc-900 border-white/45 text-white justify-center shadow-sm shadow-white/10' : 'bg-slate-700 border-slate-600 text-slate-200 justify-start hover:border-slate-500');
     const themeIconMini = curTheme === 'gold' ? '✨' : (isDark ? '🌑' : '☀️');
     const darkSwitchBtn = `<button type="button" role="switch" aria-checked="${isDark ? 'true' : 'false'}" onclick="toggleDarkTheme()" title="${themePillTitle}" class="shrink-0 px-1.5 h-5 rounded-full flex items-center gap-1 text-[9.5px] font-bold transition-all border ${themeSwitchCls}"><span>${themeIconMini}</span></button>`;
     const roleFooter = `<div class="flex items-center justify-between gap-1.5 px-2 py-1.5 text-[9.5px] text-slate-400"><span class="nav-label truncate font-medium" title="${escAttr(userPermissions.email || '')}">${esc(userPermissions.role || 'User')}</span>${darkSwitchBtn}</div>`;
