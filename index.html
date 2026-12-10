@@ -8202,40 +8202,19 @@ const V = {
     return `<div class="flex-1 min-h-0 overflow-y-auto">${bodyHtml}</div>`;
   },
   'Payment received'() {
-    const activeCh = getActiveChannels();
-    if (paymentSubTab !== 'ALL' && !isChannelEnabled(paymentSubTab)) paymentSubTab = 'ALL';
-
     const m = getMappedPayments();
-    const allRows = m.rows.filter(r => isChannelEnabled(r.channel));
-    const countsByCh = {};
-    activeCh.forEach(c => { countsByCh[c] = 0; });
-    allRows.forEach(r => { countsByCh[r.channel] = (countsByCh[r.channel] || 0) + 1; });
-
-    const channelItems = paymentSubTab === 'ALL' ? allRows : allRows.filter(r => r.channel === paymentSubTab);
-    const fkSheets = paymentSubTab === 'Flipkart'
-      ? Array.from(new Set(channelItems.map(r => r._sheetName).filter(Boolean)))
-      : [];
-    if (paymentSubTab === 'Flipkart' && paymentSheetFilter !== 'ALL' && !fkSheets.includes(paymentSheetFilter)) {
-      paymentSheetFilter = 'ALL';
-    }
-    const items = (paymentSubTab === 'Flipkart' && paymentSheetFilter !== 'ALL')
-      ? channelItems.filter(r => r._sheetName === paymentSheetFilter)
-      : channelItems;
-    const showChannelCol = paymentSubTab === 'ALL';
+    const items = m.rows.filter(r => isChannelEnabled(r.channel));
     const cols = m.cols;
 
-    const head = [], getters = [];
-    if (showChannelCol) { head.push('Channel'); getters.push(r => r.channel || ''); }
+    const head = ['Channel'], getters = [r => r.channel || ''];
     cols.forEach(f => { head.push(f.label); getters.push(r => r[f.key] === undefined ? '' : r[f.key]); });
-    if (!head.length) { head.push('Channel'); getters.push(r => r.channel || ''); }
 
     const filtered = applyFilters('Payment received', items, getters);
     const totalSettled = filtered.reduce((sum, item) => sum + (Number(item.settledAmount) || 0), 0);
     const info = paginate('Payment received', filtered, cols.some(c => c.key === 'settledAmount') ? totalSettled : undefined, 'Total Settled');
 
     const rows = info.slice.map(r => {
-      const cells = [];
-      if (showChannelCol || !cols.length) cells.push(chBadge(r.channel));
+      const cells = [chBadge(r.channel)];
       cols.forEach(f => {
         const v = r[f.key];
         if (f.type === 'num') {
@@ -8247,39 +8226,7 @@ const V = {
       return { cells };
     });
 
-    const pill = (key, label, n) => `<button type="button" onclick="switchPaymentSubTab('${escAttr(key)}')" class="px-2 py-1 rounded-md text-[10.5px] font-semibold transition-all ${paymentSubTab === key ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(label)} (${n})</button>`;
-    const channelTabsHtml = pill('ALL', 'All', allRows.length) + activeCh.map(c => pill(c, c, countsByCh[c] || 0)).join('');
-
-    const rawCount = (S.Payments || []).length;
-    const hint = (rawCount && !(m.usedCols && m.usedCols.length))
-      ? `<div class="text-[10.5px] font-semibold text-amber-700 dark:text-amber-400">No uploaded columns match your Header Mapping. Check Settings → Header Mapping → Payments.</div>` : '';
-
-    const fkSheetCounts = {};
-    if (paymentSubTab === 'Flipkart') {
-      channelItems.forEach(r => {
-        if (r._sheetName) fkSheetCounts[r._sheetName] = (fkSheetCounts[r._sheetName] || 0) + 1;
-      });
-    }
-    const fkSheetBar = (paymentSubTab === 'Flipkart' && fkSheets.length > 1)
-      ? `<div class="flex items-center gap-1 flex-wrap pt-1.5 border-t border-slate-100 dark:border-slate-800">
-          <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mr-1">Flipkart Sheet:</span>
-          <button type="button" onclick="switchPaymentSheetFilter('ALL')" class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${paymentSheetFilter === 'ALL' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">All (${channelItems.length})</button>
-          ${fkSheets.map(sn => `<button type="button" onclick="switchPaymentSheetFilter('${escAttr(sn)}')" class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${paymentSheetFilter === sn ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${esc(sn)} (${fkSheetCounts[sn] || 0})</button>`).join('')}
-        </div>` : '';
-
-    const canClear = canPerformAction('clearData');
-    const subNavHtml = `
-      <div class="${card} py-2 px-2.5 mb-2 space-y-1.5 shrink-0">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-1 flex-wrap">${channelTabsHtml}</div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-[10px] text-slate-500 dark:text-slate-400">Mapped columns (${cols.length}) across all sheets</span>
-            ${canClear && paymentSubTab !== 'ALL' && channelItems.length ? `<button type="button" onclick="clearPaymentChannelData('${escAttr(paymentSubTab)}')" class="px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[10.5px] font-semibold">🗑️ Clear ${esc(paymentSubTab)}</button>` : ''}
-          </div>
-        </div>${fkSheetBar}${hint}
-      </div>`;
-
-    return subNavHtml + filterTable('Payment received', head, items, getters, rows) + pager('Payment received', info);
+    return filterTable('Payment received', head, items, getters, rows) + pager('Payment received', info);
   },
   Expenses() {
     const allExp = (S.Expenses || []).filter(e => e && (!e.channel || isChannelEnabled(e.channel)));
