@@ -401,6 +401,70 @@
     border-color: rgba(255,255,255,0.18) !important;
   }
   html.dark .xl-item:hover { background: rgba(255,255,255,0.1) !important; }
+
+  /* --- 3RD THEME: LUXURY BLACK & GOLD BUSINESS GROWTH MODE --- */
+  #goldGrowthCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    display: none;
+  }
+  html.theme-gold #goldGrowthCanvas { display: block; }
+  html.theme-gold .app-main {
+    background: radial-gradient(ellipse at 50% -10%, rgba(251,191,36,0.11) 0%, #050402 42%, #000000 100%) !important;
+  }
+  html.theme-gold .app-main::before {
+    background:
+      radial-gradient(640px circle at 84% 18%, rgba(251,191,36,0.14), transparent 62%),
+      radial-gradient(560px circle at 16% 84%, rgba(245,158,11,0.10), transparent 64%),
+      radial-gradient(460px circle at 50% 50%, rgba(253,230,138,0.05), transparent 68%) !important;
+  }
+  html.theme-gold .app-main::after {
+    background-image:
+      radial-gradient(circle at 76% 14%, rgba(251,191,36,0.13) 0%, transparent 40%),
+      radial-gradient(rgba(251,191,36,0.08) 1px, transparent 1px) !important;
+  }
+  html.theme-gold .app-main > header {
+    border-bottom-color: rgba(251,191,36,0.24) !important;
+    box-shadow: inset 0 1px 0 rgba(253,230,138,0.22), 0 8px 28px rgba(0,0,0,0.72) !important;
+  }
+  html.theme-gold #nav {
+    background: linear-gradient(180deg, rgba(12,10,6,0.97) 0%, rgba(0,0,0,0.99) 100%) !important;
+    border-right-color: rgba(251,191,36,0.24) !important;
+  }
+  html.theme-gold .data-card,
+  html.theme-gold .exec-card,
+  html.theme-gold .pager-bar,
+  html.theme-gold #view .rounded-xl.border {
+    background: linear-gradient(155deg, rgba(28,23,14,0.62) 0%, rgba(8,7,5,0.76) 100%) !important;
+    border-color: rgba(251,191,36,0.24) !important;
+    box-shadow: inset 0 1px 0 rgba(253,230,138,0.28), 0 12px 30px -8px rgba(0,0,0,0.85), 0 0 22px rgba(251,191,36,0.045) !important;
+  }
+  html.theme-gold .exec-card:hover {
+    border-color: rgba(251,191,36,0.52) !important;
+    box-shadow: inset 0 1px 0 rgba(253,230,138,0.42), 0 14px 34px rgba(0,0,0,0.9), 0 0 28px rgba(251,191,36,0.14) !important;
+  }
+  html.theme-gold #topMenuDropdown,
+  html.theme-gold #globalSearchPopover {
+    border-color: rgba(251,191,36,0.3) !important;
+    box-shadow: inset 0 1px 0 rgba(253,230,138,0.28), 0 18px 42px rgba(0,0,0,0.94), 0 0 26px rgba(251,191,36,0.1) !important;
+  }
+  html.theme-gold .table-container thead th {
+    background: rgba(18,15,9,0.93) !important;
+    color: #fde68a !important;
+    border-bottom-color: rgba(251,191,36,0.24) !important;
+  }
+  html.theme-gold .table-container tbody tr:hover { background: rgba(251,191,36,0.08) !important; }
+  html.theme-gold .xl-filter,
+  html.theme-gold .xl-search-wrap,
+  html.theme-gold .xl-list,
+  html.theme-gold .xl-item,
+  html.theme-gold .xl-empty {
+    border-color: rgba(251,191,36,0.26) !important;
+  }
 </style>
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-slate-50 to-emerald-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-emerald-950/20 dark:text-slate-100">
@@ -516,6 +580,7 @@
 <div class="app-shell">
   <nav id="nav" onmouseleave="this.classList.remove('nav-force-collapse')" class="shrink-0 bg-gradient-to-b from-slate-950 via-slate-950 to-slate-900 text-slate-300 border-r border-slate-800/90 p-2.5 flex flex-col justify-between text-xs overflow-y-auto shadow-xl shadow-slate-950/20"></nav>
   <main class="app-main">
+    <canvas id="goldGrowthCanvas" aria-hidden="true"></canvas>
     <header class="relative z-40 flex justify-between items-center gap-3 px-5 py-2.5 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shrink-0 shadow-sm shadow-slate-200/20 dark:shadow-none">
       <div class="flex items-center gap-3 min-w-0 shrink-0">
         <div class="flex items-center gap-2">
@@ -8542,7 +8607,9 @@ const V = {
       settingSubTab = 'sync';
     }
     const usersList = Array.isArray(userAccessSettings.users) ? userAccessSettings.users : [];
-    const darkActive = isDarkTheme();
+    const curTheme = getThemeMode();
+    const themeOptBtn = (m, lbl, activeCls) =>
+      `<button type="button" onclick="setThemeMode('${m}')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold transition-all ${curTheme === m ? activeCls : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}">${lbl}</button>`;
     const subNavHtml = `
       <div class="flex items-center justify-between gap-2 flex-wrap shrink-0">
         <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex-wrap">
@@ -8559,12 +8626,11 @@ const V = {
             User Access &amp; Roles (${usersList.length})
           </button>` : ''}
         </div>
-        <button type="button" role="switch" aria-checked="${darkActive ? 'true' : 'false'}" onclick="toggleDarkTheme()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[11px] font-semibold transition-all ${darkActive ? 'bg-black text-white border-white/25 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
-          <span>${darkActive ? '🌙' : '☀️'} Dark Mode</span>
-          <span class="w-7 h-4 rounded-full p-0.5 inline-flex items-center transition-colors ${darkActive ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'}">
-            <span class="w-3 h-3 rounded-full bg-white shadow"></span>
-          </span>
-        </button>
+        <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80" title="Theme Mode">
+          ${themeOptBtn('light', '☀️ Normal', 'bg-white text-slate-900 shadow-sm')}
+          ${themeOptBtn('dark', '🌑 Dark', 'bg-black text-white border border-white/25 shadow-sm')}
+          ${themeOptBtn('gold', '✨ Gold Growth', 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold shadow-sm')}
+        </div>
       </div>
     `;
 
@@ -9835,21 +9901,181 @@ function toggleNavPin() {
   lastNavSig = '';
   render(true);
 }
+let goldCanvasRaf = null;
+function stopGoldGrowthCanvas_() {
+  if (goldCanvasRaf) { cancelAnimationFrame(goldCanvasRaf); goldCanvasRaf = null; }
+  const cv = $('goldGrowthCanvas');
+  if (cv && cv.getContext) {
+    const ctx = cv.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
+  }
+}
+function startGoldGrowthCanvas_() {
+  const cv = $('goldGrowthCanvas');
+  if (!cv || !cv.getContext || typeof requestAnimationFrame !== 'function') return;
+  if (goldCanvasRaf) return;
+  const ctx = cv.getContext('2d');
+  let w = 0, h = 0, t = 0;
+  const pts = [];
+  const bars = [];
+  const initEntities = () => {
+    w = cv.width = window.innerWidth || 1280;
+    h = cv.height = window.innerHeight || 720;
+    if (!pts.length) {
+      for (let i = 0; i < 48; i++) {
+        pts.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() * 0.35 + 0.12),
+          vy: -(Math.random() * 0.45 + 0.16),
+          r: Math.random() * 1.9 + 0.9,
+          gold: Math.random() > 0.28,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      for (let b = 0; b < 18; b++) {
+        bars.push({ xFrac: (b + 0.5) / 18, baseH: 0.08 + (b / 18) * 0.24, ph: b * 0.45 });
+      }
+    }
+  };
+  initEntities();
+
+  const frame = () => {
+    if (!document.documentElement || !document.documentElement.classList.contains('theme-gold')) {
+      stopGoldGrowthCanvas_();
+      return;
+    }
+    if (cv.width !== window.innerWidth || cv.height !== window.innerHeight) initEntities();
+    t += 0.016;
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. Subtle rising growth bar silhouettes along lower horizon
+    const barW = Math.max(10, (w / bars.length) * 0.42);
+    bars.forEach(b => {
+      const pulse = 0.85 + 0.15 * Math.sin(t * 1.4 + b.ph);
+      const bh = h * b.baseH * pulse;
+      const bx = b.xFrac * w - barW * 0.5;
+      const grad = ctx.createLinearGradient(0, h - bh, 0, h);
+      grad.addColorStop(0, 'rgba(251, 191, 36, 0.09)');
+      grad.addColorStop(1, 'rgba(251, 191, 36, 0.005)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx, h - bh, barW, bh);
+    });
+
+    // 2. Two ascending smooth Business Growth trajectories
+    const drawTrend = (yStartFrac, yEndFrac, amp, speed, alpha, glowPx) => {
+      ctx.save();
+      ctx.beginPath();
+      const steps = 42;
+      let headX = 0, headY = 0;
+      const travel = (t * speed) % 1.25;
+      for (let s = 0; s <= steps; s++) {
+        const u = s / steps;
+        const px = u * w;
+        const base = h * (yStartFrac - (yStartFrac - yEndFrac) * Math.pow(u, 0.88));
+        const wave = Math.sin(u * 8 - t * 1.1) * amp;
+        const py = base + wave;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+        if (Math.abs(u - Math.min(1, travel)) < 1 / steps) { headX = px; headY = py; }
+      }
+      ctx.strokeStyle = `rgba(251, 191, 36, ${alpha})`;
+      ctx.lineWidth = 1.6;
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.65)';
+      ctx.shadowBlur = glowPx;
+      ctx.stroke();
+
+      if (travel <= 1.02) {
+        ctx.beginPath();
+        ctx.arc(headX, headY, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+        ctx.shadowBlur = 14;
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+    drawTrend(0.84, 0.24, 14, 0.14, 0.26, 12);
+    drawTrend(0.92, 0.42, 10, 0.1, 0.16, 8);
+
+    // 3. Floating golden particles & connecting constellation lines
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x > w + 12) p.x = -12;
+      if (p.y < -12) { p.y = h + 12; p.x = Math.random() * w; }
+
+      for (let j = i + 1; j < pts.length; j++) {
+        const q = pts[j];
+        const dx = p.x - q.x, dy = p.y - q.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 15625) {
+          const lineAlpha = (1 - Math.sqrt(d2) / 125) * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = `rgba(251, 191, 36, ${lineAlpha.toFixed(3)})`;
+          ctx.lineWidth = 0.75;
+          ctx.stroke();
+        }
+      }
+
+      const tw = 0.55 + 0.45 * Math.sin(t * 2.2 + p.phase);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.gold
+        ? `rgba(251, 191, 36, ${(0.72 * tw).toFixed(3)})`
+        : `rgba(255, 255, 255, ${(0.5 * tw).toFixed(3)})`;
+      ctx.fill();
+    }
+
+    goldCanvasRaf = requestAnimationFrame(frame);
+  };
+  goldCanvasRaf = requestAnimationFrame(frame);
+}
+
+function getThemeMode() {
+  const el = document.documentElement;
+  if (!el) return 'light';
+  if (el.classList.contains('theme-gold')) return 'gold';
+  return el.classList.contains('dark') ? 'dark' : 'light';
+}
 function isDarkTheme() {
-  return document.documentElement && document.documentElement.classList.contains('dark');
+  return getThemeMode() !== 'light';
+}
+function applyThemeClasses_(mode) {
+  const el = document.documentElement;
+  if (!el) return;
+  if (mode === 'gold') {
+    el.classList.add('dark', 'theme-gold');
+    startGoldGrowthCanvas_();
+  } else if (mode === 'dark') {
+    el.classList.add('dark');
+    el.classList.remove('theme-gold');
+    stopGoldGrowthCanvas_();
+  } else {
+    el.classList.remove('dark', 'theme-gold');
+    stopGoldGrowthCanvas_();
+  }
+}
+function setThemeMode(mode) {
+  const next = (mode === 'gold' || mode === 'dark') ? mode : 'light';
+  applyThemeClasses_(next);
+  try { localStorage.setItem('luaak_theme', next); } catch (e) {}
+  lastNavSig = '';
+  render(true);
 }
 function initThemeFromStorage() {
   try {
     const saved = localStorage.getItem('luaak_theme');
-    if (document.documentElement) document.documentElement.classList.toggle('dark', saved === 'dark');
+    applyThemeClasses_(saved === 'gold' || saved === 'dark' ? saved : 'light');
   } catch (e) {}
 }
-function toggleDarkTheme(forceVal) {
-  const next = (forceVal !== undefined) ? !!forceVal : !isDarkTheme();
-  if (document.documentElement) document.documentElement.classList.toggle('dark', next);
-  try { localStorage.setItem('luaak_theme', next ? 'dark' : 'light'); } catch (e) {}
-  lastNavSig = '';
-  render(true);
+function toggleDarkTheme(forceMode) {
+  if (typeof forceMode === 'string') { setThemeMode(forceMode); return; }
+  if (forceMode === true || forceMode === false) { setThemeMode(forceMode ? 'dark' : 'light'); return; }
+  const cur = getThemeMode();
+  setThemeMode(cur === 'light' ? 'dark' : (cur === 'dark' ? 'gold' : 'light'));
 }
 
 function render(fromFit) {
@@ -9945,14 +10171,20 @@ function render(fromFit) {
     <button type="button" onclick="toggleNavPin()" title="${navPinned ? 'Collapse Sidebar' : 'Pin Sidebar Open'}" class="nav-label w-6 h-6 rounded-lg text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 flex items-center justify-center shrink-0 transition-colors">${navPinned ? '◀' : '📌'}</button>
   </div>`;
 
-  const isDark = isDarkTheme();
+  const curTheme = getThemeMode();
+  const isDark = curTheme !== 'light';
   const visibleTabs = TABS.filter(t => canAccessTab(t));
-  const navSig = `${tab}|${navPinned ? 1 : 0}|${isDark ? 1 : 0}|${userPermissions.role}|${userPermissions.email}|${visibleTabs.join(',')}|${canAccessTab('Setting')}`;
+  const navSig = `${tab}|${navPinned ? 1 : 0}|${curTheme}|${userPermissions.role}|${userPermissions.email}|${visibleTabs.join(',')}|${canAccessTab('Setting')}`;
   if (navSig !== lastNavSig) {
     lastNavSig = navSig;
     const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(tabLabel(t))}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 active:scale-[0.98] ${t === tab ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? 'text-emerald-400' : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(tabLabel(t))}</span></button>`).join('');
 
-    const darkSwitchBtn = `<button type="button" role="switch" aria-checked="${isDark ? 'true' : 'false'}" onclick="toggleDarkTheme()" title="${isDark ? 'Switch to Light Mode' : 'Switch to B&W Dark Mode'}" class="shrink-0 w-8 h-4 rounded-full p-0.5 flex items-center transition-colors border ${isDark ? 'bg-emerald-500 border-emerald-400 justify-end shadow-sm shadow-emerald-500/40' : 'bg-slate-700 border-slate-600 justify-start hover:border-slate-500'}"><span class="w-2.5 h-2.5 rounded-full bg-white shadow"></span></button>`;
+    const themePillTitle = curTheme === 'gold' ? 'Theme: Gold Growth (Click to switch)' : (curTheme === 'dark' ? 'Theme: Dark Mode (Click for Gold Growth)' : 'Theme: Normal (Click for Dark Mode)');
+    const themeSwitchCls = curTheme === 'gold'
+      ? 'bg-gradient-to-r from-amber-500 to-yellow-400 border-amber-300 text-slate-950 justify-end shadow-sm shadow-amber-500/40'
+      : (isDark ? 'bg-emerald-500 border-emerald-400 text-white justify-center shadow-sm shadow-emerald-500/40' : 'bg-slate-700 border-slate-600 text-slate-200 justify-start hover:border-slate-500');
+    const themeIconMini = curTheme === 'gold' ? '✨' : (isDark ? '🌑' : '☀️');
+    const darkSwitchBtn = `<button type="button" role="switch" aria-checked="${isDark ? 'true' : 'false'}" onclick="toggleDarkTheme()" title="${themePillTitle}" class="shrink-0 px-1.5 h-5 rounded-full flex items-center gap-1 text-[9.5px] font-bold transition-all border ${themeSwitchCls}"><span>${themeIconMini}</span></button>`;
     const roleFooter = `<div class="flex items-center justify-between gap-1.5 px-2 py-1.5 text-[9.5px] text-slate-400"><span class="nav-label truncate font-medium" title="${escAttr(userPermissions.email || '')}">${esc(userPermissions.role || 'User')}</span>${darkSwitchBtn}</div>`;
     const settingsBtn = canAccessTab('Setting')
       ? `<button onclick="go('Setting')" title="Settings" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 ${tab === 'Setting' ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0">${TAB_ICONS.Setting}</span><span class="nav-label">Settings</span></button>`
