@@ -343,7 +343,6 @@
   }
   html.dark .app-main > #view {
     position: relative;
-    z-index: 1;
   }
   html.dark #nav {
     z-index: 70 !important;
@@ -465,6 +464,59 @@
   html.theme-gold .xl-empty {
     border-color: rgba(251,191,36,0.26) !important;
   }
+  html.theme-gold .luaak-emblem {
+    background: linear-gradient(145deg, rgba(251,191,36,0.24), rgba(15,12,6,0.95)) !important;
+    border-color: rgba(251,191,36,0.5) !important;
+    box-shadow: 0 8px 22px -6px rgba(251,191,36,0.45), inset 0 1px 0 rgba(253,230,138,0.25) !important;
+  }
+  html.theme-gold .luaak-wordmark {
+    background: linear-gradient(120deg, #ffffff 0%, #fde68a 30%, #f59e0b 55%, #ffffff 78%, #fbbf24 100%) !important;
+    background-size: 220% auto !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+  }
+  html.theme-gold .luaak-tagline span { color: #fbbf24 !important; }
+  html.theme-gold #headerTabIcon {
+    background: rgba(251,191,36,0.14) !important;
+    color: #fbbf24 !important;
+    border-color: rgba(251,191,36,0.35) !important;
+    box-shadow: 0 0 14px rgba(251,191,36,0.16) !important;
+  }
+  html.theme-gold .hdr-icon:hover {
+    background: rgba(251,191,36,0.22) !important;
+    color: #fde68a !important;
+  }
+  html.theme-gold .hdr-icon.active {
+    background: linear-gradient(135deg, #d97706, #fbbf24) !important;
+    color: #09090b !important;
+  }
+  html.theme-gold .xl-actions button { color: #fbbf24 !important; }
+  html.theme-gold .xl-btn-ok {
+    background: linear-gradient(135deg, #d97706, #fbbf24) !important;
+    color: #09090b !important;
+  }
+  html.theme-gold .xl-btn-ok:hover {
+    background: linear-gradient(135deg, #b45309, #f59e0b) !important;
+  }
+  html.theme-gold .xl-search:focus { border-color: #fbbf24 !important; }
+  html.theme-gold .xl-item:hover { background: rgba(251,191,36,0.1) !important; }
+  html.theme-gold .pager-bar button,
+  html.theme-gold button.bg-emerald-600 {
+    background: linear-gradient(135deg, #d97706, #fbbf24) !important;
+    color: #09090b !important;
+    border-color: rgba(253,230,138,0.5) !important;
+  }
+  html.theme-gold #view button.dark\:text-emerald-400,
+  html.theme-gold #recoMenuSection .dark\:text-emerald-300 {
+    color: #fbbf24 !important;
+  }
+  html.theme-gold #recoMenuSection .dark\:bg-emerald-950\/60 {
+    background: rgba(251,191,36,0.14) !important;
+    border: 1px solid rgba(251,191,36,0.3) !important;
+  }
+  html.theme-gold header button:hover {
+    border-color: rgba(251,191,36,0.45) !important;
+  }
 </style>
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-slate-50 to-emerald-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-emerald-950/20 dark:text-slate-100">
@@ -576,6 +628,7 @@
 </div>
 
 <div id="dashTooltip" class="dash-tooltip hidden"></div>
+<div id="filterPanelHost"></div>
 
 <div class="app-shell">
   <nav id="nav" onmouseleave="this.classList.remove('nav-force-collapse')" class="shrink-0 bg-gradient-to-b from-slate-950 via-slate-950 to-slate-900 text-slate-300 border-r border-slate-800/90 p-2.5 flex flex-col justify-between text-xs overflow-y-auto shadow-xl shadow-slate-950/20"></nav>
@@ -794,7 +847,7 @@
 </div>
 
 <!-- Expenses PDF Upload Modal (Myntra & Flipkart Invoices / Credit Notes / Debit Notes) -->
-<div id="pdfUploadModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[125] hidden flex items-center justify-center p-2 sm:p-4">
+<div id="pdfUploadModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[200] hidden flex items-center justify-center p-2 sm:p-4">
   <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-6xl max-h-[94vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
     <div class="flex justify-between items-center pb-3 mb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
       <div>
@@ -2360,15 +2413,22 @@ function setFilterSearch(name, idx, val) {
 }
 
 function positionFilterPanel() {
+  const host = $('filterPanelHost');
   const p = document.getElementById('xlPanel');
   if (!p || !openFilter) return;
+  if (host && p.parentElement !== host) {
+    host.innerHTML = '';
+    host.appendChild(p);
+  }
   const safe = openFilter.tab.replace(/[^a-zA-Z0-9]/g, '_');
   const icon = document.getElementById('hdr-icon-' + safe + '-' + openFilter.idx);
   if (!icon) { p.style.visibility = 'hidden'; return; }
   const r = icon.getBoundingClientRect();
   const w = p.offsetWidth || 240, h = p.offsetHeight || 300;
+  const navEl = $('nav');
+  const minLeft = (navEl ? Math.ceil(navEl.getBoundingClientRect().right) : 64) + 8;
   let left = r.left + r.width / 2 - w / 2;
-  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  left = Math.max(minLeft, Math.min(left, window.innerWidth - w - 8));
   let top = r.bottom + 4;
   if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
   p.style.left = left + 'px';
@@ -8229,39 +8289,7 @@ const V = {
     return filterTable('Payment received', head, items, getters, rows) + pager('Payment received', info);
   },
   Expenses() {
-    const allExp = (S.Expenses || []).filter(e => e && (!e.channel || isChannelEnabled(e.channel)));
-    const activeCh = getActiveChannels();
-    const selCh = window.expensesChannelFilter || 'ALL';
-    const countsByCh = {};
-    allExp.forEach(e => {
-      const ch = e.channel || 'Manual';
-      countsByCh[ch] = (countsByCh[ch] || 0) + 1;
-    });
-    const visibleExp = selCh === 'ALL' ? allExp : allExp.filter(e => String(e.channel || 'Manual') === selCh);
-
-    const pill = (key, label, n) => `<button type="button" onclick="switchExpensesChannelFilter('${escAttr(key)}')" class="px-2 py-1 rounded-md text-[10.5px] font-semibold transition-all ${selCh === key ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(label)} (${n})</button>`;
-    const channelTabsHtml = pill('ALL', 'All', allExp.length) + activeCh.map(c => pill(c, c, countsByCh[c] || 0)).join('');
-
-    const canClear = canPerformAction('clearData');
-
-    const totalBase = visibleExp.reduce((s, r) => s + (Number(r.base) || 0), 0);
-    const totalGst = visibleExp.reduce((s, r) => s + (Number(r.igst) || 0) + (Number(r.cgst) || 0) + (Number(r.sgst) || 0), 0);
-    const totalAmt = visibleExp.reduce((s, r) => s + (Number(r.total) || 0), 0);
-    const cnCount = visibleExp.filter(r => String(r.type || '').toLowerCase() === 'credit note').length;
-
-    const subNavHtml = `
-      <div class="${card} mb-2 space-y-2.5 shrink-0">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-1.5 flex-wrap">${channelTabsHtml}</div>
-          <div class="flex items-center gap-2 flex-wrap shrink-0">
-            <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">Base: <b>${inr(totalBase)}</b></span>
-            <span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold">Input GST: <b>${inr(totalGst)}</b></span>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">Net Expense: <b>${inr(totalAmt)}</b></span>
-            <span class="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[10.5px] font-semibold">CNs: ${cnCount}</span>
-            ${canClear && visibleExp.length ? `<button type="button" onclick="clearCurrentTabData()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-semibold">🗑️ Clear</button>` : ''}
-          </div>
-        </div>
-      </div>`;
+    const visibleExp = (S.Expenses || []).filter(e => e && (!e.channel || isChannelEnabled(e.channel)));
 
     const head = ['Channel', 'Month', 'Doc Type', 'Document No', 'Date', 'Orig Invoice No', 'Description', 'Base Price', 'IGST', 'CGST', 'SGST', 'Total Amount', 'PDF Link'];
     const getters = [
@@ -8275,9 +8303,9 @@ const V = {
     const info = paginate('Expenses', filtered, filteredTotal, 'Net Total');
     const fmtTypeBadge = t => {
       const low = String(t || '').toLowerCase();
-      if (low === 'credit note') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">Credit Note</span>`;
-      if (low === 'debit note') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/60">Debit Note</span>`;
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${esc(t || 'Invoice')}</span>`;
+      if (low === 'credit note') return `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">Credit Note</span>`;
+      if (low === 'debit note') return `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/60">Debit Note</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${esc(t || 'Invoice')}</span>`;
     };
     const rows = info.slice.map(r => ({
       cells: [
@@ -8293,11 +8321,11 @@ const V = {
         inr(r.cgst || 0),
         inr(r.sgst || 0),
         `<b class="${Number(r.total) < 0 ? 'text-emerald-600' : ''}">${inr(r.total || 0)}</b>`,
-        r.pdfLink ? `<a href="${escAttr(r.pdfLink)}" target="_blank" rel="noopener" class="text-indigo-600 dark:text-indigo-400 underline font-semibold text-[11px]">Download PDF</a>` : '-'
+        r.pdfLink ? `<a href="${escAttr(r.pdfLink)}" target="_blank" rel="noopener" class="text-indigo-600 dark:text-indigo-400 underline font-semibold text-[10.5px]">Download PDF</a>` : '-'
       ]
     }));
 
-    return subNavHtml + filterTable('Expenses', head, visibleExp, getters, rows) + pager('Expenses', info);
+    return filterTable('Expenses', head, visibleExp, getters, rows) + pager('Expenses', info);
   },
   Returns() {
     const fmtDate = v => { if (!v) return ''; const d = new Date(String(v).replace(' ', 'T')); return isNaN(d) ? String(v) : d.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'}); };
@@ -9182,7 +9210,12 @@ function expExtractFlipkartTable(items) {
 
 async function expPdfToText(file) {
   const buf = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  let pdf;
+  try {
+    pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  } catch (workerErr) {
+    pdf = await pdfjsLib.getDocument({ data: buf, disableWorker: true }).promise;
+  }
   let out = '';
   let descRows = [];
   let fkRows = [];
@@ -9497,6 +9530,13 @@ async function processExpensePdfFiles(files, sourceInfo) {
   }
 
   hideLoading();
+  const chSel = $('expPdfChannel');
+  if (chSel && rawAll) {
+    const hasFk = /flipkart/i.test(rawAll) && /Net\s*Taxable/i.test(rawAll);
+    const hasMyn = /myntra/i.test(rawAll);
+    if (hasFk && !hasMyn && Array.from(chSel.options).some(o => o.value === 'Flipkart')) chSel.value = 'Flipkart';
+    else if (hasMyn && !hasFk && Array.from(chSel.options).some(o => o.value === 'Myntra')) chSel.value = 'Myntra';
+  }
   if ($('expPdfRawText')) $('expPdfRawText').value = rawAll;
   if ($('expPdfRawBox')) $('expPdfRawBox').classList.remove('hidden');
   renderExpPdfRows();
@@ -9504,7 +9544,7 @@ async function processExpensePdfFiles(files, sourceInfo) {
     $('expPdfPreviewWrap').classList.remove('hidden');
     $('expPdfPreviewWrap').classList.add('flex');
   }
-  const okMsg = (sourceInfo || '') + files.length + ' PDF se ' + expPdfRows.length + ' row(s) mili. Verify karke Save karein.';
+  const okMsg = (sourceInfo || '') + files.length + ' PDF se ' + expPdfRows.length + ' row(s) scrape hui. Check karke Save to Expenses dabayein.';
   if (failed.length) {
     setExpPdfStatus('Kuch files me problem (' + failed.length + '): ' + failed.join('; '), 'error');
   } else {
@@ -9517,10 +9557,11 @@ function bindExpensePdfListeners_() {
   expPdfListenersBound = true;
   const fEl = $('expPdfFiles');
   const dEl = $('expPdfFolder');
+  const isPdfFile = f => /\.pdf$/i.test(f.name) || String(f.type || '').toLowerCase() === 'application/pdf';
   if (fEl) {
     fEl.addEventListener('change', function () {
       if (dEl) dEl.value = '';
-      const files = Array.prototype.slice.call(this.files || []).filter(f => /\.pdf$/i.test(f.name));
+      const files = Array.prototype.slice.call(this.files || []).filter(isPdfFile);
       if (!files.length) {
         if (this.files && this.files.length) setExpPdfStatus('Select ki gayi files me koi PDF nahi mili.', 'error');
         return;
@@ -9533,7 +9574,7 @@ function bindExpensePdfListeners_() {
       if (fEl) fEl.value = '';
       const all = Array.prototype.slice.call(this.files || []);
       if (!all.length) return;
-      const pdfs = all.filter(f => /\.pdf$/i.test(f.name));
+      const pdfs = all.filter(isPdfFile);
       if (!pdfs.length) {
         if ($('expPdfPreviewWrap')) $('expPdfPreviewWrap').classList.add('hidden');
         setExpPdfStatus('Is folder me koi PDF file nahi mili (total files: ' + all.length + ').', 'error');
@@ -9557,8 +9598,7 @@ function bindExpensePdfListeners_() {
 function openPdfUploadModal() {
   if (!canPerformAction('upload')) { alert('Permission denied: You do not have access to upload files.'); return; }
   if (isBackendConnected() && !dataLoaded.Expenses) {
-    alert('"Expenses" ka data abhi server se load nahi hua. Refresh Data dabayein, phir upload karein.');
-    return;
+    ensureTabLoaded('Expenses', true);
   }
   bindExpensePdfListeners_();
   expPdfRows = [];
@@ -9577,12 +9617,12 @@ function openPdfUploadModal() {
   }
   const driveAvailable = !!(hasGAS || gasApiUrl || hasServerEnvGasUrl);
   if ($('expPdfUploadDrive')) {
-    $('expPdfUploadDrive').checked = driveAvailable;
+    $('expPdfUploadDrive').checked = false;
     $('expPdfUploadDrive').disabled = !driveAvailable;
   }
   if ($('expPdfDriveHint')) {
     $('expPdfDriveHint').textContent = driveAvailable
-      ? 'Google Drive upload active (Apps Script bridge connected).'
+      ? 'Optional: check above if you also want PDF files backed up to Google Drive.'
       : 'Drive upload optional — connect Apps Script URL in Settings to also store PDF links.';
   }
   $('pdfUploadModal').classList.remove('hidden');
@@ -9631,7 +9671,14 @@ async function saveParsedExpensePdfs() {
   if (saveBtn) saveBtn.disabled = true;
   setExpPdfStatus('', '');
 
+  if (isBackendConnected() && !dataLoaded.Expenses) {
+    showLoading('Loading existing Expenses before saving…');
+    await new Promise(resolve => ensureTabLoaded('Expenses', true, resolve));
+    if (!dataLoaded.Expenses) dataLoaded.Expenses = true;
+  }
+
   const linkMap = {};
+  let driveFailed = 0;
   if (useDrive) {
     const labels = [];
     rows.forEach(r => { if (labels.indexOf(r.file) === -1) labels.push(r.file); });
@@ -9640,7 +9687,7 @@ async function saveParsedExpensePdfs() {
       showLoading(`Uploading PDF to Google Drive (${i + 1}/${labels.length}): ${label}`);
       try {
         const fileObj = expPdfFileMap[label];
-        if (!fileObj) throw new Error('File memory me nahi mili, dobara select karein');
+        if (!fileObj) throw new Error('File memory me nahi mili');
         const b64 = await expReadFileBase64(fileObj);
         const flatName = label.replace(/[\\\/]+/g, '__');
         const up = await new Promise((resolve, reject) => {
@@ -9648,10 +9695,7 @@ async function saveParsedExpensePdfs() {
         });
         if (up && up.downloadUrl) linkMap[label] = up.downloadUrl;
       } catch (err) {
-        hideLoading();
-        if (saveBtn) saveBtn.disabled = false;
-        setExpPdfStatus('Drive upload error (' + label + '): ' + (err && err.message ? err.message : err), 'error');
-        return;
+        driveFailed++;
       }
     }
   }
@@ -10095,19 +10139,27 @@ function render(fromFit) {
   const clearTabNameSpan = $('currentTabClearName');
   if (clearTabNameSpan) clearTabNameSpan.textContent = tabLabel(tab);
 
+  const curTheme = getThemeMode();
+  const isDark = curTheme !== 'light';
+  const isGold = curTheme === 'gold';
+  const activeNavCls = isGold
+    ? 'bg-gradient-to-r from-amber-500/25 via-yellow-500/15 to-amber-500/5 text-amber-300 border border-amber-400/50 font-semibold shadow-sm shadow-amber-950/50'
+    : 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40';
+  const activeIconCls = isGold ? 'text-amber-300' : 'text-emerald-400';
+
   const brandHtml = `<div class="flex items-center justify-between gap-2 px-1.5 py-2 mb-4 border-b border-slate-800/80 pb-3.5">
     <div class="flex items-center gap-2.5 min-w-0">
       <div class="luaak-emblem w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
         <svg width="20" height="20" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="luaakGradNav" x1="4" y1="3" x2="24" y2="25" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#6ee7b7"/>
-              <stop offset="55%" stop-color="#10b981"/>
-              <stop offset="100%" stop-color="#38bdf8"/>
+              <stop offset="0%" stop-color="${isGold ? '#fef08a' : '#6ee7b7'}"/>
+              <stop offset="55%" stop-color="${isGold ? '#fbbf24' : '#10b981'}"/>
+              <stop offset="100%" stop-color="${isGold ? '#d97706' : '#38bdf8'}"/>
             </linearGradient>
           </defs>
           <path d="M8 5V20.5C8 21.6 8.9 22.5 10 22.5H21.5" stroke="url(#luaakGradNav)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M15.5 7.5L21.5 7.5M21.5 7.5L21.5 13.5M21.5 7.5L14 15" stroke="#a7f3d0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15.5 7.5L21.5 7.5M21.5 7.5L21.5 13.5M21.5 7.5L14 15" stroke="${isGold ? '#fde68a' : '#a7f3d0'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
       <div class="nav-label">
@@ -10115,16 +10167,14 @@ function render(fromFit) {
         <div class="luaak-tagline mt-1" style="font-size:8px;letter-spacing:0.12em;">E-COMMERCE <span>•</span> SUITE</div>
       </div>
     </div>
-    <button type="button" onclick="toggleNavPin()" title="${navPinned ? 'Collapse Sidebar' : 'Pin Sidebar Open'}" class="nav-label w-6 h-6 rounded-lg text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 flex items-center justify-center shrink-0 transition-colors">${navPinned ? '◀' : '📌'}</button>
+    <button type="button" onclick="toggleNavPin()" title="${navPinned ? 'Collapse Sidebar' : 'Pin Sidebar Open'}" class="nav-label w-6 h-6 rounded-lg text-slate-400 ${isGold ? 'hover:text-amber-300' : 'hover:text-emerald-300'} hover:bg-slate-800/80 flex items-center justify-center shrink-0 transition-colors">${navPinned ? '◀' : '📌'}</button>
   </div>`;
 
-  const curTheme = getThemeMode();
-  const isDark = curTheme !== 'light';
   const visibleTabs = TABS.filter(t => canAccessTab(t));
   const navSig = `${tab}|${navPinned ? 1 : 0}|${curTheme}|${userPermissions.role}|${userPermissions.email}|${visibleTabs.join(',')}|${canAccessTab('Setting')}`;
   if (navSig !== lastNavSig) {
     lastNavSig = navSig;
-    const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(tabLabel(t))}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 active:scale-[0.98] ${t === tab ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? 'text-emerald-400' : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(tabLabel(t))}</span></button>`).join('');
+    const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(tabLabel(t))}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 active:scale-[0.98] ${t === tab ? activeNavCls : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? activeIconCls : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(tabLabel(t))}</span></button>`).join('');
 
     const themePillTitle = curTheme === 'gold' ? 'Theme: Gold Growth (Click to switch)' : (curTheme === 'dark' ? 'Theme: Dark Mode (Click for Gold Growth)' : 'Theme: Normal (Click for Dark Mode)');
     const themeSwitchCls = curTheme === 'gold'
@@ -10134,7 +10184,7 @@ function render(fromFit) {
     const darkSwitchBtn = `<button type="button" role="switch" aria-checked="${isDark ? 'true' : 'false'}" onclick="toggleDarkTheme()" title="${themePillTitle}" class="shrink-0 px-1.5 h-5 rounded-full flex items-center gap-1 text-[9.5px] font-bold transition-all border ${themeSwitchCls}"><span>${themeIconMini}</span></button>`;
     const roleFooter = `<div class="flex items-center justify-between gap-1.5 px-2 py-1.5 text-[9.5px] text-slate-400"><span class="nav-label truncate font-medium" title="${escAttr(userPermissions.email || '')}">${esc(userPermissions.role || 'User')}</span>${darkSwitchBtn}</div>`;
     const settingsBtn = canAccessTab('Setting')
-      ? `<button onclick="go('Setting')" title="Settings" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 ${tab === 'Setting' ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-300 border border-emerald-500/35 font-semibold' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0">${TAB_ICONS.Setting}</span><span class="nav-label">Settings</span></button>`
+      ? `<button onclick="go('Setting')" title="Settings" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 ${tab === 'Setting' ? activeNavCls : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${tab === 'Setting' ? activeIconCls : ''}">${TAB_ICONS.Setting}</span><span class="nav-label">Settings</span></button>`
       : '';
     const bottomNav = `<div class="pt-3 mt-3 border-t border-slate-800/80 space-y-1">${settingsBtn}${roleFooter}</div>`;
     $('nav').innerHTML = `<div class="space-y-1">${topNav}</div>${bottomNav}`;
@@ -10164,6 +10214,8 @@ function render(fromFit) {
   const keepScroll = oldC && !isTabSwitch;
   const savedLeft = keepScroll ? oldC.scrollLeft : 0;
 
+  const fHost = $('filterPanelHost');
+  if (fHost) fHost.innerHTML = '';
   const viewEl = $('view');
   if (isTabSwitch && !fromFit) {
     viewEl.classList.remove('view-animate');
