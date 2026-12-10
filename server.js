@@ -74,17 +74,24 @@ function getTidbPool() {
   if (!hasTidbBackend()) return null;
   if (tidbPool) return tidbPool;
   const mysql = require('mysql2/promise');
+  const sanitizeDb = db => {
+    const d = String(db || '').replace(/^\//, '').trim();
+    if (!d || /^(sys|mysql|information_schema|performance_schema)$/i.test(d)) return 'test';
+    return d;
+  };
   let cfg;
   if (TIDB_URL) {
     const u = new URL(TIDB_URL);
     const sslParam = u.searchParams.get('ssl');
     const disableSsl = sslParam === 'false' || sslParam === '0' || process.env.TIDB_SSL === 'false';
+    const rawPathDb = (u.pathname || '').replace(/^\//, '').trim();
+    const targetDb = sanitizeDb(rawPathDb || TIDB_DATABASE);
     cfg = {
       host: u.hostname,
       port: Number(u.port || 4000),
       user: decodeURIComponent(u.username || ''),
       password: decodeURIComponent(u.password || ''),
-      database: (u.pathname || '/test').replace(/^\//, '') || 'test',
+      database: targetDb,
       waitForConnections: true,
       connectionLimit: 5,
       maxAllowedPacket: 16 * 1024 * 1024,
@@ -97,7 +104,7 @@ function getTidbPool() {
       port: TIDB_PORT,
       user: TIDB_USER,
       password: TIDB_PASSWORD,
-      database: TIDB_DATABASE || 'test',
+      database: sanitizeDb(TIDB_DATABASE),
       waitForConnections: true,
       connectionLimit: 5,
       maxAllowedPacket: 16 * 1024 * 1024,

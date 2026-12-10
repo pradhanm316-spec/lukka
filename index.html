@@ -8413,7 +8413,7 @@ const V = {
       const dlUrl = pUrl ? (pUrl.indexOf('/api/expense-pdf/') === 0 ? (pUrl + (pUrl.indexOf('?') === -1 ? '?download=1' : '&download=1')) : pUrl) : '';
       const pdfCell = pUrl
         ? `<div class="inline-flex items-center gap-1"><button type="button" onclick="openExpensePdfViewer('${escAttr(pUrl)}', '${escAttr(r.docNo || r.desc || 'Expense PDF')}')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold">👁️ View</button><a href="${escAttr(dlUrl)}" download="${escAttr((r.docNo || 'expense') + '.pdf')}" class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold">⬇️ Download</a></div>`
-        : '-';
+        : (hasServerTidb ? '-' : '<span title="Render LUAAK CONFIG me TIDB_URL (ya TIDB_HOST/USER/PASSWORD) add karne par yahan View & Download button aayega" class="text-[10px] text-amber-600 dark:text-amber-300/85 font-medium">TiDB Pending</span>');
       return {
         cells: [
           chBadge(r.channel),
@@ -9577,11 +9577,26 @@ function renderExpPdfRows() {
     cb.addEventListener('change', updateExpPdfSaveBtn);
     makeTd(cb).className += ' text-center';
 
-    const fDiv = document.createElement('div');
-    fDiv.className = 'text-[10px] text-slate-500 max-w-[140px] truncate';
+    const fWrap = document.createElement('div');
+    fWrap.className = 'flex items-center gap-1 max-w-[155px]';
+    const fPrev = document.createElement('button');
+    fPrev.type = 'button';
+    fPrev.textContent = '👁️';
+    fPrev.title = 'Preview PDF';
+    fPrev.className = 'shrink-0 px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[10px]';
+    fPrev.addEventListener('click', () => {
+      const fileObj = expPdfFileMap[r.file];
+      if (!fileObj) return;
+      const blobUrl = URL.createObjectURL(fileObj);
+      openExpensePdfViewer(blobUrl, r.file);
+    });
+    const fDiv = document.createElement('span');
+    fDiv.className = 'text-[10px] text-slate-500 truncate min-w-0';
     fDiv.textContent = r.file;
     fDiv.title = r.file;
-    makeTd(fDiv);
+    fWrap.appendChild(fPrev);
+    fWrap.appendChild(fDiv);
+    makeTd(fWrap);
 
     const sel = document.createElement('select');
     sel.className = 'w-full border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 text-[11px] bg-white dark:bg-slate-950';
