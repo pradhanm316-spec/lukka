@@ -249,11 +249,14 @@ function readRequestBody(req) {
 // ============================================================
 async function sbRequest(method, pathAndQuery, body, extraHeaders) {
   const url = SUPABASE_URL + pathAndQuery;
-  const headers = Object.assign({
+  const baseHeaders = {
     'apikey': SUPABASE_SERVICE_ROLE_KEY,
-    'Authorization': 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY,
     'Content-Type': 'application/json'
-  }, extraHeaders || {});
+  };
+  if (!SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_secret_')) {
+    baseHeaders['Authorization'] = 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY;
+  }
+  const headers = Object.assign(baseHeaders, extraHeaders || {});
 
   const res = await fetch(url, {
     method: method,
