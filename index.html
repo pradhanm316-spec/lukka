@@ -848,7 +848,7 @@
 
 <!-- Expenses PDF Upload Modal (Myntra & Flipkart Invoices / Credit Notes / Debit Notes) -->
 <div id="pdfUploadModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[200] hidden flex items-center justify-center p-1 sm:p-2">
-  <div class="bg-white dark:bg-slate-900 rounded-xl w-full h-full max-w-none flex flex-col p-2.5 sm:p-3 shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+  <div class="bg-white dark:bg-slate-900 rounded-xl w-full h-full max-w-none min-w-0 flex flex-col p-2.5 sm:p-3 shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
     <div class="flex justify-between items-center pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800 shrink-0 gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">📄 Expense PDF Scraper &amp; TiDB Upload</h2>
@@ -883,28 +883,28 @@
 
     <div id="expPdfStatus" class="hidden text-[11px] px-2.5 py-1 rounded-md mb-1.5 font-medium shrink-0"></div>
 
-    <div id="expPdfPreviewWrap" class="hidden flex-col flex-1 min-h-0 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+    <div id="expPdfPreviewWrap" class="hidden flex-col flex-1 min-h-0 min-w-0 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
       <div class="bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-[10.5px] shrink-0">
         <span class="text-slate-600 dark:text-slate-300 font-medium">Review scraped rows — <span class="px-1 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Yellow</span> Base+Tax ≠ Total, <span class="px-1 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">Red</span> Missing Doc No</span>
         <button id="expPdfSaveBtn" type="button" onclick="saveParsedExpensePdfs()" disabled class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white px-3 py-1 rounded-md font-bold text-[11px] shadow-sm transition-colors">Save to Expenses</button>
       </div>
-      <div class="overflow-auto flex-1">
-        <table class="w-full min-w-[1040px] border-collapse text-[11px]">
+      <div class="overflow-auto flex-1 min-w-0">
+        <table class="w-full border-collapse text-[11px]">
           <thead class="sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">
             <tr class="text-left text-[10.5px] font-bold text-slate-700 dark:text-slate-200">
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-8 text-center">On</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-36">File</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-24">Type</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-36">Document No</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-24">Date</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20">Month</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-36">Orig Invoice No</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 min-w-[160px]">Description</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">Base</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">IGST</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">CGST</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">SGST</th>
-              <th class="px-1.5 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">Total</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-7 text-center">On</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-28">File</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-24">Type</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-32">Document No</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-24">Date</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20">Month</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-28">Orig Invoice No</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 min-w-[130px]">Description</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-16 text-right">Base</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-16 text-right">IGST</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-16 text-right">CGST</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-16 text-right">SGST</th>
+              <th class="px-1 py-1.5 border-b border-slate-200 dark:border-slate-700 w-20 text-right">Total</th>
             </tr>
           </thead>
           <tbody id="expPdfRowsBody"></tbody>
@@ -2867,10 +2867,25 @@ function applyMeta(d) {
   }
 }
 
+const collectionWaiters = {};
+function flushCollectionWaiters_(name) {
+  const q = collectionWaiters[name];
+  if (!q || !q.length) return;
+  delete collectionWaiters[name];
+  q.forEach(fn => { try { fn(); } catch (_) {} });
+}
+
 // Lazy-load a single collection when needed (parallel chunk fetching + IndexedDB cache)
 function loadSingleCollection(name, silent, done) {
-  if (!isBackendConnected() || dataLoaded[name] || loadingCollections[name]) {
+  if (!isBackendConnected() || dataLoaded[name]) {
     if (done) done();
+    return;
+  }
+  if (loadingCollections[name]) {
+    if (done) {
+      if (!collectionWaiters[name]) collectionWaiters[name] = [];
+      collectionWaiters[name].push(done);
+    }
     return;
   }
   loadingCollections[name] = true;
@@ -2893,6 +2908,7 @@ function loadSingleCollection(name, silent, done) {
       if (!(silent && (openFilter || tab === 'Setting'))) scheduleRender_();
     }
     if (done) done();
+    flushCollectionWaiters_(name);
   };
 
   const finishError = (e) => {
@@ -2900,6 +2916,7 @@ function loadSingleCollection(name, silent, done) {
     loadErrors[name] = e && e.message ? e.message : String(e);
     if (!silent) scheduleRender_();
     if (done) done();
+    flushCollectionWaiters_(name);
   };
 
   const runParallelOffsets = (firstRes, initialTotal) => {
@@ -3058,13 +3075,14 @@ function loadSingleCollection(name, silent, done) {
 }
 
 // Ensure all collections needed by a tab are loaded
-function ensureTabLoaded(t, silent) {
-  if (!isBackendConnected()) return;
-  const needed = TAB_COLLECTIONS[t] || [];
+function ensureTabLoaded(t, silent, done) {
+  if (!isBackendConnected()) { if (done) done(); return; }
+  const needed = (TAB_COLLECTIONS[t] || []).filter(c => !dataLoaded[c]);
+  if (!needed.length) { if (done) done(); return; }
+  let left = needed.length;
+  const onOne = () => { if (--left <= 0 && done) done(); };
   needed.forEach(c => {
-    if (!dataLoaded[c] && !loadingCollections[c]) {
-      loadSingleCollection(c, silent);
-    }
+    loadSingleCollection(c, silent, done ? onOne : null);
   });
 }
 
@@ -9450,9 +9468,10 @@ function renderExpPdfRows() {
     const mkInp = (val, key, num) => {
       const i = document.createElement('input');
       i.type = 'text';
+      i.size = num ? 7 : 10;
       i.value = val === undefined || val === null ? '' : val;
       i.setAttribute('data-k', key);
-      i.className = 'w-full border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 text-[11px] bg-white dark:bg-slate-950 ' + (num ? 'text-right font-mono' : '');
+      i.className = 'w-full min-w-0 border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 text-[11px] bg-white dark:bg-slate-950 ' + (num ? 'text-right font-mono' : '');
       i.addEventListener('input', () => {
         if (key === 'date') {
           const mEl = tr.querySelector('[data-k="month"]');
@@ -9747,125 +9766,144 @@ async function saveParsedExpensePdfs() {
   if (saveBtn) saveBtn.disabled = true;
   setExpPdfStatus('', '');
 
-  if (isBackendConnected() && !dataLoaded.Expenses) {
-    showLoading('Loading existing Expenses before saving…');
-    await new Promise(resolve => ensureTabLoaded('Expenses', true, resolve));
-    if (!dataLoaded.Expenses) dataLoaded.Expenses = true;
-  }
-
-  const linkMap = {};
-  const b64Cache = {};
-  const labels = [];
-  rows.forEach(r => { if (labels.indexOf(r.file) === -1) labels.push(r.file); });
-
-  let tidbFailed = 0;
-  if (useTidb && labels.length) {
-    showLoading(`Saving ${labels.length} PDF(s) to TiDB Cloud…`);
-    let uploaded = 0;
-    const PAR_UP = Math.min(3, labels.length);
-    await Promise.all(Array.from({ length: PAR_UP }, (_, w) => (async () => {
-      for (let i = w; i < labels.length; i += PAR_UP) {
-        const label = labels[i];
-        try {
-          const fileObj = expPdfFileMap[label];
-          if (!fileObj) throw new Error('File missing');
-          const b64 = b64Cache[label] || (b64Cache[label] = await expReadFileBase64(fileObj));
-          const resp = await fetch('/api/expense-pdf', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fileName: label, channel: chosenChannel, base64: b64 })
-          });
-          const data = await resp.json().catch(() => null);
-          if (resp.ok && data && data.ok && data.viewUrl) {
-            linkMap[label] = data.viewUrl;
-          } else {
-            tidbFailed++;
-          }
-        } catch (err) {
-          tidbFailed++;
-        }
-        uploaded++;
-        setLoadingText(`Saving PDFs to TiDB Cloud (${uploaded}/${labels.length})…`);
-      }
-    })()));
-  }
-
-  let driveFailed = 0;
-  if (useDrive) {
-    for (let i = 0; i < labels.length; i++) {
-      const label = labels[i];
-      showLoading(`Uploading PDF to Google Drive (${i + 1}/${labels.length}): ${label}`);
-      try {
-        const fileObj = expPdfFileMap[label];
-        if (!fileObj) throw new Error('File memory me nahi mili');
-        const b64 = b64Cache[label] || (b64Cache[label] = await expReadFileBase64(fileObj));
-        const flatName = label.replace(/[\\\/]+/g, '__');
-        const up = await new Promise((resolve, reject) => {
-          callServer('uploadPdfToDrive', [flatName, b64], resolve, reject);
-        });
-        if (up && up.downloadUrl && !linkMap[label]) linkMap[label] = up.downloadUrl;
-      } catch (err) {
-        driveFailed++;
+  try {
+    if (isBackendConnected() && !dataLoaded.Expenses) {
+      showLoading('Loading existing Expenses before saving…');
+      await Promise.race([
+        new Promise(resolve => ensureTabLoaded('Expenses', true, resolve)),
+        new Promise(resolve => setTimeout(resolve, 15000))
+      ]);
+      if (!dataLoaded.Expenses) {
+        hideLoading();
+        if (saveBtn) saveBtn.disabled = false;
+        setExpPdfStatus('Existing Expenses load nahi ho paye (' + (loadErrors.Expenses || 'timeout') + '). Ek baar Refresh Data karke dobara Save dabayein.', 'error');
+        return;
       }
     }
-  }
 
-  const expKeyOf = (docNo, desc, total) => String(docNo || '').trim() + '|' + String(desc || '').trim() + '|' + Number(total || 0).toFixed(2);
-  const existingSet = new Set();
-  (S.Expenses || []).forEach(r => {
-    if (r) existingSet.add(expKeyOf(r.docNo, r.desc, r.total));
-  });
+    const linkMap = {};
+    const b64Cache = {};
+    const labels = [];
+    rows.forEach(r => { if (labels.indexOf(r.file) === -1) labels.push(r.file); });
 
-  const newItems = [];
-  let skipped = 0;
-  rows.forEach(r => {
-    const isCredit = String(r.type || '').trim().toLowerCase() === 'credit note';
-    const signAmt = v => {
-      const n = Math.abs(Number(v) || 0);
-      return (isCredit && n !== 0) ? -n : n;
-    };
-    const base = signAmt(r.base);
-    const igst = signAmt(r.igst);
-    const cgst = signAmt(r.cgst);
-    const sgst = signAmt(r.sgst);
-    const total = signAmt(r.total);
-    const key = expKeyOf(r.docNo, r.desc, total);
-    if (existingSet.has(key)) { skipped++; return; }
-    existingSet.add(key);
+    let tidbFailed = 0;
+    if (useTidb && labels.length) {
+      showLoading(`Saving ${labels.length} PDF(s) to TiDB Cloud…`);
+      let uploaded = 0;
+      const PAR_UP = Math.min(3, labels.length);
+      await Promise.all(Array.from({ length: PAR_UP }, (_, w) => (async () => {
+        for (let i = w; i < labels.length; i += PAR_UP) {
+          const label = labels[i];
+          try {
+            const fileObj = expPdfFileMap[label];
+            if (!fileObj) throw new Error('File missing');
+            const b64 = b64Cache[label] || (b64Cache[label] = await expReadFileBase64(fileObj));
+            const resp = await fetch('/api/expense-pdf', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ fileName: label, channel: chosenChannel, base64: b64 })
+            });
+            const data = await resp.json().catch(() => null);
+            if (resp.ok && data && data.ok && data.viewUrl) {
+              linkMap[label] = data.viewUrl;
+            } else {
+              tidbFailed++;
+            }
+          } catch (err) {
+            tidbFailed++;
+          }
+          uploaded++;
+          setLoadingText(`Saving PDFs to TiDB Cloud (${uploaded}/${labels.length})…`);
+        }
+      })()));
+    }
 
-    newItems.push({
-      channel: chosenChannel,
-      month: r.month || expMonthFromDate(r.date),
-      type: r.type,
-      docNo: r.docNo,
-      date: r.date,
-      origNo: r.origNo,
-      desc: r.desc,
-      base, igst, cgst, sgst, total,
-      pdfLink: linkMap[r.file] || ''
+    let driveFailed = 0;
+    if (useDrive) {
+      for (let i = 0; i < labels.length; i++) {
+        const label = labels[i];
+        showLoading(`Uploading PDF to Google Drive (${i + 1}/${labels.length}): ${label}`);
+        try {
+          const fileObj = expPdfFileMap[label];
+          if (!fileObj) throw new Error('File memory me nahi mili');
+          const b64 = b64Cache[label] || (b64Cache[label] = await expReadFileBase64(fileObj));
+          const flatName = label.replace(/[\\\/]+/g, '__');
+          const up = await new Promise((resolve, reject) => {
+            callServer('uploadPdfToDrive', [flatName, b64], resolve, reject);
+          });
+          if (up && up.downloadUrl && !linkMap[label]) linkMap[label] = up.downloadUrl;
+        } catch (err) {
+          driveFailed++;
+        }
+      }
+    }
+
+    const expKeyOf = (docNo, desc, total) => String(docNo || '').trim() + '|' + String(desc || '').trim() + '|' + Number(total || 0).toFixed(2);
+    const existingSet = new Set();
+    (S.Expenses || []).forEach(r => {
+      if (r) existingSet.add(expKeyOf(r.docNo, r.desc, r.total));
     });
-  });
 
-  if (!newItems.length) {
-    hideLoading();
-    if (saveBtn) saveBtn.disabled = false;
-    setExpPdfStatus(`Sabhi ${skipped} row(s) pehle se Expenses me maujood hain (duplicate skipped).`, 'error');
-    return;
-  }
+    const newItems = [];
+    let skipped = 0;
+    rows.forEach(r => {
+      const isCredit = String(r.type || '').trim().toLowerCase() === 'credit note';
+      const signAmt = v => {
+        const n = Math.abs(Number(v) || 0);
+        return (isCredit && n !== 0) ? -n : n;
+      };
+      const base = signAmt(r.base);
+      const igst = signAmt(r.igst);
+      const cgst = signAmt(r.cgst);
+      const sgst = signAmt(r.sgst);
+      const total = signAmt(r.total);
+      const key = expKeyOf(r.docNo, r.desc, total);
+      if (existingSet.has(key)) { skipped++; return; }
+      existingSet.add(key);
 
-  showLoading(`Saving ${newItems.length} Expense rows…`);
-  S.Expenses = newItems.concat(S.Expenses || []);
-  pageState.Expenses = 1;
-  localVersion++;
-  syncBusy = true;
-  save('Expenses', true, () => {
+      newItems.push({
+        channel: chosenChannel,
+        month: r.month || expMonthFromDate(r.date),
+        type: r.type,
+        docNo: r.docNo,
+        date: r.date,
+        origNo: r.origNo,
+        desc: r.desc,
+        base, igst, cgst, sgst, total,
+        pdfLink: linkMap[r.file] || ''
+      });
+    });
+
+    if (!newItems.length) {
+      hideLoading();
+      if (saveBtn) saveBtn.disabled = false;
+      setExpPdfStatus(`Sabhi ${skipped} row(s) pehle se Expenses me maujood hain (duplicate skipped).`, 'error');
+      return;
+    }
+
+    showLoading(`Saving ${newItems.length} Expense rows…`);
+    S.Expenses = newItems.concat(S.Expenses || []);
+    pageState.Expenses = 1;
+    localVersion++;
+    syncBusy = true;
+    save('Expenses', true, res => {
+      syncBusy = false;
+      hideLoading();
+      if (saveBtn) saveBtn.disabled = false;
+      if (!res || !res.ok) {
+        setExpPdfStatus('Expenses save failed. Dobara try karein.', 'error');
+        return;
+      }
+      closePdfUploadModal();
+      render();
+      alert(`${newItems.length} row(s) "Expenses" me save ho gayi.${skipped ? ' ' + skipped + ' duplicate skip hui.' : ''}${tidbFailed ? ' (TiDB PDF upload failed: ' + tidbFailed + ')' : ''}${driveFailed ? ' (Drive upload skipped: ' + driveFailed + ')' : ''}`);
+    });
+  } catch (err) {
     syncBusy = false;
     hideLoading();
     if (saveBtn) saveBtn.disabled = false;
-    closePdfUploadModal();
-    render();
-    alert(`${newItems.length} row(s) "Expenses" me save ho gayi.${skipped ? ' ' + skipped + ' duplicate skip hui.' : ''}${tidbFailed ? ' (TiDB PDF upload failed: ' + tidbFailed + ')' : ''}${driveFailed ? ' (Drive upload skipped: ' + driveFailed + ')' : ''}`);
-  });
+    setExpPdfStatus('Save error: ' + (err && err.message ? err.message : err), 'error');
+  }
 }
 
 // =====================================================
