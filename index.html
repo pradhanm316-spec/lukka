@@ -440,13 +440,15 @@
   }
   html.dark:not(.theme-gold) .xl-search:focus { border-color: rgba(255,255,255,0.55) !important; }
   html.dark:not(.theme-gold) .pager-bar button,
-  html.dark:not(.theme-gold) button.bg-emerald-600 {
+  html.dark:not(.theme-gold) button.bg-emerald-600,
+  html.dark:not(.theme-gold) button.dark\:bg-emerald-600 {
     background: linear-gradient(135deg, #27272a, #09090b) !important;
     color: #ffffff !important;
     border-color: rgba(255,255,255,0.32) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 12px rgba(0,0,0,0.6) !important;
   }
-  html.dark:not(.theme-gold) button.bg-emerald-600:hover {
+  html.dark:not(.theme-gold) button.bg-emerald-600:hover,
+  html.dark:not(.theme-gold) button.dark\:bg-emerald-600:hover {
     background: linear-gradient(135deg, #3f3f46, #18181b) !important;
     border-color: rgba(255,255,255,0.48) !important;
   }
@@ -9595,7 +9597,7 @@ const V = {
               ${esc(f.label)}
               ${f.required ? `<span class="ml-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">Core</span>` : ''}
             </td>
-            <td class="p-1.5 w-20">
+            <td class="p-1.5 w-24">
               <select ${canEditSettings ? '' : 'disabled'} onchange="updateMappingFieldType('${escAttr(f.key)}', this.value)" class="w-full border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-1 text-[10.5px] bg-slate-50/60 dark:bg-slate-950 font-semibold">
                 <option value="str" ${f.type !== 'num' ? 'selected' : ''}>Text</option>
                 <option value="num" ${f.type === 'num' ? 'selected' : ''}>Number</option>
@@ -9665,7 +9667,7 @@ const V = {
                   <th class="p-2 text-center text-[10px] uppercase text-slate-500 font-semibold w-12">Show</th>
                   <th class="p-2 text-center text-[10px] uppercase text-slate-500 font-semibold w-8">#</th>
                   <th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold w-48">Target Header</th>
-                  <th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold w-20">Type</th>
+                  <th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold w-24">Type</th>
                   <th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold w-48">Mapped Column</th>
                   <th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold">Formula / Multi-Column Sum / Aliases (ColA + ColB)</th>
                   ${showSheetCol ? `<th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold w-36">Source Sheet</th>` : ''}
