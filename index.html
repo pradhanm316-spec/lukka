@@ -713,6 +713,91 @@
   html.theme-gold .recon-table tr.sec-row td { background: rgba(45,35,16,0.95) !important; color: #fde68a !important; }
   tr.dragging-row { opacity: 0.45; }
   tr.drag-over-row td { border-top: 2px solid #10b981 !important; }
+
+  /* --- NEUMORPHIC 3-STATE SLIDING THEME TOGGLE --- */
+  .theme-pill-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 136px;
+    height: 34px;
+    padding: 3px;
+    border-radius: 9999px;
+    border: 1px solid #cbd5e1;
+    background: linear-gradient(180deg, #f3f5f8 0%, #e5e9f0 100%);
+    box-shadow: inset 0 2px 5px rgba(15,23,42,0.18), inset 0 -1px 2px rgba(255,255,255,0.85), 0 1px 3px rgba(0,0,0,0.08);
+    transition: background 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
+    user-select: none;
+    overflow: hidden;
+  }
+  .theme-pill-switch[data-mode="dark"] {
+    border-color: #64748b;
+    background: linear-gradient(90deg, #e2e8f0 0%, #94a3b8 50%, #334155 100%);
+    box-shadow: inset 0 2px 5px rgba(15,23,42,0.32), 0 1px 2px rgba(255,255,255,0.1);
+  }
+  .theme-pill-switch[data-mode="gold"] {
+    border-color: rgba(251,191,36,0.42);
+    background: linear-gradient(180deg, #2a2f39 0%, #171a21 100%);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.75), 0 0 12px rgba(251,191,36,0.18);
+  }
+  .theme-pill-knob {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+    box-shadow: 0 2px 6px rgba(15,23,42,0.28), inset 0 1px 0 #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    transition: transform 280ms cubic-bezier(0.34, 1.36, 0.64, 1), color 220ms ease;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .theme-pill-switch[data-mode="light"] .theme-pill-knob { transform: translateX(0); color: #64748b; }
+  .theme-pill-switch[data-mode="dark"] .theme-pill-knob { transform: translateX(51px); color: #475569; }
+  .theme-pill-switch[data-mode="gold"] .theme-pill-knob { transform: translateX(102px); color: #f59e0b; }
+  .theme-pill-label {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    padding: 0 10px;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.05;
+    text-transform: uppercase;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  .theme-pill-switch[data-mode="light"] .theme-pill-label { text-align: right; color: #94a3b8; padding-left: 32px; }
+  .theme-pill-switch[data-mode="dark"] .theme-pill-label { opacity: 0; }
+  .theme-pill-switch[data-mode="gold"] .theme-pill-label { text-align: left; color: #9ca3af; padding-right: 32px; }
+  .theme-pill-zones {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .theme-pill-zones > button { background: transparent; border: 0; cursor: pointer; padding: 0; margin: 0; }
+  .theme-pill-switch.is-mini {
+    width: 54px;
+    height: 22px;
+    padding: 2px;
+  }
+  .theme-pill-switch.is-mini .theme-pill-knob {
+    left: 2px;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+  }
+  .theme-pill-switch.is-mini[data-mode="light"] .theme-pill-knob { transform: translateX(0); }
+  .theme-pill-switch.is-mini[data-mode="dark"] .theme-pill-knob { transform: translateX(16px); }
+  .theme-pill-switch.is-mini[data-mode="gold"] .theme-pill-knob { transform: translateX(32px); }
 </style>
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-slate-50 to-emerald-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-emerald-950/20 dark:text-slate-100">
@@ -9355,8 +9440,20 @@ const V = {
     }
     const usersList = Array.isArray(userAccessSettings.users) ? userAccessSettings.users : [];
     const curTheme = getThemeMode();
-    const themeOptBtn = (m, lbl, activeCls) =>
-      `<button type="button" onclick="setThemeMode('${m}')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold transition-all ${curTheme === m ? activeCls : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}">${lbl}</button>`;
+    const themeSunSvg = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+    const themeMoonSvg = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"/><path d="M17.5 4.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></svg>`;
+    const pillIconSvg = curTheme === 'gold' ? themeMoonSvg : (curTheme === 'light' ? themeSunSvg : '');
+    const pillLabelTxt = curTheme === 'gold' ? 'DARK<br>GOLD' : 'LIGHT<br>MODE';
+    const themeSwitchFullHtml = `
+      <div class="theme-pill-switch" data-mode="${curTheme}" title="Switch Theme: Normal Light · Dark B&amp;W · Gold Growth">
+        <span class="theme-pill-knob">${pillIconSvg}</span>
+        <span class="theme-pill-label">${pillLabelTxt}</span>
+        <div class="theme-pill-zones">
+          <button type="button" onclick="setThemeMode('light')" title="Normal (Light Mode)" aria-label="Light Mode"></button>
+          <button type="button" onclick="setThemeMode('dark')" title="Dark Mode (B&amp;W)" aria-label="Dark Mode"></button>
+          <button type="button" onclick="setThemeMode('gold')" title="Gold Growth Mode" aria-label="Gold Growth Mode"></button>
+        </div>
+      </div>`;
     const subNavHtml = `
       <div class="flex items-center justify-between gap-2 flex-wrap shrink-0">
         <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex-wrap">
@@ -9373,11 +9470,7 @@ const V = {
             User Access &amp; Roles (${usersList.length})
           </button>` : ''}
         </div>
-        <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80" title="Theme Mode">
-          ${themeOptBtn('light', '☀️ Normal', 'bg-white text-slate-900 shadow-sm')}
-          ${themeOptBtn('dark', '🌑 Dark', 'bg-black text-white border border-white/25 shadow-sm')}
-          ${themeOptBtn('gold', '✨ Gold Growth', 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold shadow-sm')}
-        </div>
+        <div class="inline-flex items-center gap-2 shrink-0">${themeSwitchFullHtml}</div>
       </div>
     `;
 
@@ -11190,12 +11283,11 @@ function render(fromFit) {
     lastNavSig = navSig;
     const topNav = brandHtml + visibleTabs.map(t => `<button onclick="go('${escAttr(t)}')" title="${escAttr(tabLabel(t))}" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 active:scale-[0.98] ${t === tab ? activeNavCls : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${t === tab ? activeIconCls : ''}">${TAB_ICONS[t] || '•'}</span><span class="nav-label">${esc(tabLabel(t))}</span></button>`).join('');
 
-    const themePillTitle = curTheme === 'gold' ? 'Theme: Gold Growth (Click to switch)' : (curTheme === 'dark' ? 'Theme: Dark Mode (Click for Gold Growth)' : 'Theme: Normal (Click for Dark Mode)');
-    const themeSwitchCls = curTheme === 'gold'
-      ? 'bg-gradient-to-r from-amber-500 to-yellow-400 border-amber-300 text-slate-950 justify-end shadow-sm shadow-amber-500/40'
-      : (isDark ? 'bg-zinc-900 border-white/45 text-white justify-center shadow-sm shadow-white/10' : 'bg-slate-700 border-slate-600 text-slate-200 justify-start hover:border-slate-500');
-    const themeIconMini = curTheme === 'gold' ? '✨' : (isDark ? '🌑' : '☀️');
-    const darkSwitchBtn = `<button type="button" role="switch" aria-checked="${isDark ? 'true' : 'false'}" onclick="toggleDarkTheme()" title="${themePillTitle}" class="shrink-0 px-1.5 h-5 rounded-full flex items-center gap-1 text-[9.5px] font-bold transition-all border ${themeSwitchCls}"><span>${themeIconMini}</span></button>`;
+    const themePillTitle = curTheme === 'gold' ? 'Theme: Gold Growth (Click to switch)' : (curTheme === 'dark' ? 'Theme: Dark Mode (Click for Gold Growth)' : 'Theme: Light Mode (Click for Dark Mode)');
+    const miniSunSvg = `<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+    const miniMoonSvg = `<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"/></svg>`;
+    const miniKnobSvg = curTheme === 'gold' ? miniMoonSvg : (curTheme === 'light' ? miniSunSvg : '');
+    const darkSwitchBtn = `<button type="button" role="switch" aria-checked="${isDark ? 'true' : 'false'}" onclick="toggleDarkTheme()" title="${themePillTitle}" class="theme-pill-switch is-mini shrink-0"><span class="theme-pill-knob">${miniKnobSvg}</span></button>`.replace('class="theme-pill-switch is-mini shrink-0"', `data-mode="${curTheme}" class="theme-pill-switch is-mini shrink-0"`);
     const roleFooter = `<div class="flex items-center justify-between gap-1.5 px-2 py-1.5 text-[9.5px] text-slate-400"><span class="nav-label truncate font-medium" title="${escAttr(userPermissions.email || '')}">${esc(userPermissions.role || 'User')}</span>${darkSwitchBtn}</div>`;
     const settingsBtn = canAccessTab('Setting')
       ? `<button onclick="go('Setting')" title="Settings" class="flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-[11px] transition-all duration-150 ${tab === 'Setting' ? activeNavCls : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'}"><span class="w-6 flex items-center justify-center shrink-0 ${tab === 'Setting' ? activeIconCls : ''}">${TAB_ICONS.Setting}</span><span class="nav-label">Settings</span></button>`
