@@ -579,6 +579,138 @@
   html.theme-gold header button:hover {
     border-color: rgba(251,191,36,0.45) !important;
   }
+
+  /* --- VERTICAL-HEADER ORDER STRIP & MATRIX RECONCILIATION (ecommerce-reconciliation integration) --- */
+  .recon-list-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 2px;
+  }
+  .rc-row {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: grid;
+    grid-template-columns: 1.2fr 1.15fr 1.1fr 1.2fr 1.05fr 118px;
+    gap: 10px;
+    align-items: start;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .rc-row:hover { border-color: #94a3b8; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07); }
+  .rc-col { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; }
+  .rc-sec-title {
+    font-size: 9px;
+    font-weight: 800;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    margin-bottom: 2px;
+    padding-bottom: 2px;
+    border-bottom: 1px dashed rgba(148,163,184,0.35);
+  }
+  .rc-order-id { font-size: 11.5px; font-weight: 700; color: #0284c7; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .rc-line { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; line-height: 1.35; }
+  .rc-lbl { color: #64748b; font-size: 10px; }
+  .rc-val { color: #0f172a; font-weight: 500; word-break: break-word; font-variant-numeric: tabular-nums; font-size: 10.5px; }
+  .rc-val.bold { font-weight: 700; }
+  .rc-val.green { color: #059669; font-weight: 700; }
+  .rc-val.red { color: #dc2626; font-weight: 700; }
+  .rc-val.amber { color: #d97706; font-weight: 700; }
+  .rc-mini-pill {
+    display: inline-block; padding: 0 5px; border-radius: 4px; font-size: 9px; font-weight: 600; border: 1px solid transparent;
+  }
+  .mp-Paid { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+  .mp-Open { background: #fefce8; color: #a16207; border-color: #fde68a; }
+  .mp-Void { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+  .mp-Default { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+  .rc-status-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .rc-final-badge {
+    width: 100%; text-align: center; padding: 3px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #fff;
+  }
+  .fb-sales { background: #16a34a; }
+  .fb-creturn { background: #ea580c; }
+  .fb-cancelled { background: #dc2626; }
+  .fb-rto { background: #7c3aed; }
+  .fb-default { background: #475569; }
+  .rc-cn-missing { background: rgba(254, 226, 226, 0.45); border: 1px solid #fecaca; border-radius: 6px; padding: 3px 5px; }
+  .rc-miss-pill { font-size: 8.5px; background: #dc2626; color: #fff; padding: 1px 4px; border-radius: 3px; font-weight: 700; margin-left: 3px; }
+  .rc-sub-tag {
+    font-size: 9px; font-weight: 600; padding: 1px 5px; border-radius: 4px;
+    background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; white-space: nowrap;
+  }
+  .rc-sub-tag.month { background: #e0f2fe; border-color: #bae6fd; color: #0369a1; }
+  .rc-sub-tag.fwd { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+  .rc-sub-tag.rev { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+  .rc-sub-tag.ok { background: #ecfdf5; border-color: #a7f3d0; color: #059669; }
+  .rc-sub-tag.warn { background: #fffbeb; border-color: #fde68a; color: #d97706; }
+  .rc-sub-tag.bad { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+  @media (max-width: 1200px) { .rc-row { grid-template-columns: 1fr 1fr 1fr; } }
+  @media (max-width: 720px) { .rc-row { grid-template-columns: 1fr; } }
+
+  /* Vertical-Header Matrix Table */
+  .recon-table th.v-hdr-col,
+  .recon-table td.v-hdr-cell {
+    position: sticky; left: 0; z-index: 15;
+    background: #f1f5f9; color: #0f172a; font-weight: 700;
+    min-width: 200px; max-width: 220px; border-right: 2px solid #cbd5e1;
+  }
+  .recon-table thead th.v-hdr-col { z-index: 25; }
+  .recon-table th.v-tot-col,
+  .recon-table td.v-tot-cell {
+    position: sticky; left: 200px; z-index: 14;
+    background: #f8fafc; font-weight: 700;
+    min-width: 140px; border-right: 2px solid #cbd5e1;
+  }
+  .recon-table thead th.v-tot-col { z-index: 24; background: #eef2ff; }
+  .recon-table td.v-val-cell { min-width: 145px; max-width: 210px; }
+  .recon-table tr.sec-row td {
+    background: #e2e8f0 !important; color: #1e293b; font-weight: 800;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.45px; padding: 5px 10px;
+  }
+
+  /* Dark & Gold Overrides for Vertical-Header Reco UI */
+  html.dark .rc-row {
+    background: linear-gradient(155deg, rgba(28,28,32,0.72) 0%, rgba(10,10,12,0.84) 100%) !important;
+    border-color: rgba(255,255,255,0.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 8px 20px rgba(0,0,0,0.65) !important;
+  }
+  html.dark .rc-row:hover { border-color: rgba(255,255,255,0.34) !important; }
+  html.dark .rc-sec-title { color: #a1a1aa; border-bottom-color: rgba(255,255,255,0.14); }
+  html.dark .rc-lbl { color: #a1a1aa; }
+  html.dark .rc-val { color: #f4f4f5; }
+  html.dark .rc-val.green { color: #34d399; }
+  html.dark .rc-val.red { color: #fb7185; }
+  html.dark .rc-val.amber { color: #fbbf24; }
+  html.dark .rc-order-id { color: #7dd3fc; }
+  html.dark .rc-cn-missing { background: rgba(159,18,57,0.22); border-color: rgba(244,63,94,0.45); }
+  html.dark .rc-sub-tag { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); color: #e4e4e7; }
+  html.dark .rc-sub-tag.month { background: rgba(14,165,233,0.16); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+  html.dark .rc-sub-tag.fwd { background: rgba(16,185,129,0.16); border-color: rgba(52,211,153,0.35); color: #a7f3d0; }
+  html.dark .rc-sub-tag.rev { background: rgba(244,63,94,0.16); border-color: rgba(251,113,133,0.35); color: #fecdd3; }
+  html.dark .rc-sub-tag.ok { background: rgba(16,185,129,0.18); border-color: rgba(52,211,153,0.4); color: #6ee7b7; }
+  html.dark .rc-sub-tag.warn { background: rgba(245,158,11,0.18); border-color: rgba(251,191,36,0.4); color: #fde68a; }
+  html.dark .rc-sub-tag.bad { background: rgba(239,68,68,0.2); border-color: rgba(248,113,113,0.45); color: #fca5a5; }
+  html.dark .recon-table th.v-hdr-col,
+  html.dark .recon-table td.v-hdr-cell { background: #141418 !important; color: #f4f4f5 !important; border-right-color: rgba(255,255,255,0.18) !important; }
+  html.dark .recon-table th.v-tot-col,
+  html.dark .recon-table td.v-tot-cell { background: #1b1b20 !important; color: #fafafa !important; border-right-color: rgba(255,255,255,0.18) !important; }
+  html.dark .recon-table tr.sec-row td { background: #27272a !important; color: #e4e4e7 !important; }
+  html.theme-gold .rc-row {
+    background: linear-gradient(155deg, rgba(28,23,14,0.74) 0%, rgba(8,7,5,0.86) 100%) !important;
+    border-color: rgba(251,191,36,0.26) !important;
+  }
+  html.theme-gold .rc-row:hover { border-color: rgba(251,191,36,0.52) !important; }
+  html.theme-gold .rc-sec-title { color: #fde68a; border-bottom-color: rgba(251,191,36,0.22); }
+  html.theme-gold .rc-order-id { color: #fbbf24; }
+  html.theme-gold .recon-table tr.sec-row td { background: rgba(45,35,16,0.95) !important; color: #fde68a !important; }
+  tr.dragging-row { opacity: 0.45; }
+  tr.drag-over-row td { border-top: 2px solid #10b981 !important; }
 </style>
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-slate-50 to-emerald-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-emerald-950/20 dark:text-slate-100">
@@ -738,6 +870,7 @@
             <div id="recoMenuSection" class="hidden space-y-1">
               <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Reconciliation Views</div>
               <button type="button" data-reco-tab="orders" onclick="setRecoState({subTab:'orders'}); closeTopMenu();" class="reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">📦 Order Level Reco</button>
+              <button type="button" data-reco-tab="matrix" onclick="setRecoState({subTab:'matrix'}); closeTopMenu();" class="reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">📐 Vertical Header Table</button>
               <button type="button" data-reco-tab="summary" onclick="setRecoState({subTab:'summary'}); closeTopMenu();" class="reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">📊 Summary</button>
               <button type="button" data-reco-tab="mom" onclick="setRecoState({subTab:'mom'}); closeTopMenu();" class="reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">🗓️ Monthly</button>
               <button type="button" data-reco-tab="channelPl" onclick="setRecoState({subTab:'channelPl'}); closeTopMenu();" class="reco-menu-btn w-full text-left px-3 py-1.5 rounded-lg text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-2 text-slate-700 dark:text-slate-200">💹 Channel P&amp;L</button>
@@ -1640,12 +1773,15 @@ const TAB_SCHEMAS = {
     { key: 'totalOfferAmount',           label: 'Total Offer Amount',               type: 'num', def: ['total offer amount','offer amount'] },
     { key: 'myShare',                    label: 'My Share',                         type: 'num', def: ['my share'] },
     { key: 'customerAddOns',             label: 'Customer Add-ons',                 type: 'num', def: ['customer add ons amount','customer add ons'] },
+    { key: 'offerAdjustments',           label: 'Offer Adjustments',                type: 'num', def: ['offer adjustments','offer adjustments rs'] },
+    { key: 'protectionFund',             label: 'Protection Fund',                  type: 'num', def: ['protection fund','protection fund rs'] },
     { key: 'commission',                 label: 'Commission',                       type: 'num', def: ['commission','commission rs','marketplace commission','platform commission'] },
     { key: 'shippingFee',                label: 'Shipping Fee',                     type: 'num', def: ['shipping fee','forward shipping fee','delivery fee'] },
     { key: 'pickAndPackFee',             label: 'Pick and Pack Fee',                type: 'num', def: ['pick and pack fee','pick pack fee','packaging fee'] },
     { key: 'fixedFee',                   label: 'Fixed Fee',                        type: 'num', def: ['fixed fee','closing fee'] },
     { key: 'paymentGatewayFee',          label: 'Payment Gateway Fee',              type: 'num', def: ['payment gateway fee','pg fee','collection charges'] },
     { key: 'logisticsCommission',        label: 'Logistics Commission',             type: 'num', def: ['logistics commission','logistics fee'] },
+    { key: 'marketplaceFee',             label: 'Marketplace Fee',                  type: 'num', def: ['marketplace fee','marketplace fee rs sum v ai','logistics commission'] },
     { key: 'nodComment',                 label: 'NOD Comment',                      type: 'str', def: ['nod comment','comment','remarks','notes'] },
     { key: 'collectionFee',              label: 'Collection Fee',                   type: 'num', def: ['collection fee'] },
     { key: 'reverseShippingFee',         label: 'Reverse Shipping Fee',             type: 'num', def: ['reverse shipping fee','return shipping fee','rto fee'] },
@@ -1660,6 +1796,7 @@ const TAB_SCHEMAS = {
     { key: 'tcs',                        label: 'TCS',                              type: 'num', def: ['tcs','igst tcs','cgst tcs','sgst tcs'] },
     { key: 'tds',                        label: 'TDS',                              type: 'num', def: ['tds','tds 194 o'] },
     { key: 'gstOnMpFees',                label: 'GST on MP Fees',                   type: 'num', def: ['gst on mp fees','gst on mp fee','taxes'] },
+    { key: 'sellerId',                   label: 'Seller ID',                        type: 'str', def: ['seller id','pob id'] },
     { key: 'ads',                        label: 'Ads',                              type: 'num', def: ['ads','ads amount','ads fee'] },
     { key: 'fines',                      label: 'Fines',                            type: 'num', def: ['fines','fine','penalty'] },
     { key: 'reviewAccelerator',          label: 'Review Accelerator',               type: 'num', def: ['review accelerator','review accelerator services'] },
@@ -1717,12 +1854,77 @@ let mappingEditTab = 'Sales';
 let mappingEditChannel = 'ALL';
 let mappingSaveStatus = '';
 
-function buildDefaultMappings() {
+const DEFAULT_CHANNEL_PAYMENT_MAPPINGS = {
+  Myntra: {
+    neftRef: ['NEFT_Ref', 'neft number'],
+    paymentDate: ['Payment_Date', 'payment date'],
+    orderLineId: ['order_line_id', 'order line id'],
+    sellerOrderId: ['seller_order_id', 'sub id'],
+    invoiceAmount: ['customer_paid_amt', 'invoice amount'],
+    commission: ['Commission'],
+    shippingFee: ['Shipping_Fee'],
+    pickAndPackFee: ['pick_and_pack_fee'],
+    fixedFee: ['fixed_fee'],
+    paymentGatewayFee: ['Payment_Gateway_Fee'],
+    logisticsCommission: ['Logistics_Commission'],
+    marketplaceFee: ['Logistics_Commission'],
+    nodComment: ['NOD_Comment'],
+    tcs: ['IGST_TCS + CGST_TCS + SGST_TCS', 'tcs'],
+    tds: ['TDS'],
+    gstOnMpFees: ['igst_amount + cgst_amount + sgst_amount', 'taxes'],
+    orderType: ['Order_Type'],
+    sellerId: ['Seller_Id'],
+    settledAmount: ['Settled_Amount']
+  },
+  Flipkart: {
+    neftRef: ['NEFT ID', 'neft number'],
+    paymentDate: ['Payment Date'],
+    orderLineId: ['order_item_id', 'order line id'],
+    sellerOrderId: ['Order ID', 'sub id'],
+    invoiceAmount: ['Sale Amount (Rs.)'],
+    totalOfferAmount: ['Total Offer Amount (Rs.)'],
+    myShare: ['My share (Rs.)'],
+    customerAddOns: ['Customer Add-ons Amount (Rs.)'],
+    offerAdjustments: ['Offer Adjustments (Rs.)'],
+    protectionFund: ['Protection Fund (Rs.)'],
+    refund: ['Refund (Rs.)'],
+    commission: ['Commission (Rs.)'],
+    shippingFee: ['Shipping Fee (Rs.)'],
+    pickAndPackFee: ['Pick And Pack Fee (Rs.)'],
+    fixedFee: ['Fixed Fee (Rs.)'],
+    collectionFee: ['Collection Fee (Rs.)'],
+    reverseShippingFee: ['Reverse Shipping Fee (Rs.)'],
+    tcs: ['TCS (Rs.)'],
+    tds: ['TDS (Rs.)'],
+    gstOnMpFees: ['Taxes (Rs.)', 'gst on mp fees'],
+    orderType: ['Return Type', 'order type'],
+    marketplaceFee: ['Marketplace Fee (Rs.) = SUM (V:AI)'],
+    settledAmount: ['Bank Settlement Value (Rs.) = SUM(J:R)', 'Bank Settlement Value (Rs.)']
+  },
+  AJIO: {
+    neftRef: ['Clearing doc no', 'neft number'],
+    paymentDate: ['Clearing date', 'payment date'],
+    orderLineId: ['Invoice Number', 'order line id'],
+    sellerOrderId: ['Internal Document no', 'sub id'],
+    invoiceAmount: ['Value'],
+    settledAmount: ['Value'],
+    orderType: ['Journey Type'],
+    sellerId: ['POB ID']
+  }
+};
+
+function buildDefaultMappings(forChannel) {
   const base = {};
   Object.keys(TAB_SCHEMAS).forEach(t => {
     base[t] = {};
     TAB_SCHEMAS[t].forEach(f => { base[t][f.key] = f.def.slice(); });
   });
+  if (forChannel && DEFAULT_CHANNEL_PAYMENT_MAPPINGS[forChannel]) {
+    const ov = DEFAULT_CHANNEL_PAYMENT_MAPPINGS[forChannel];
+    Object.keys(ov).forEach(k => {
+      if (base['Payment received'][k]) base['Payment received'][k] = ov[k].slice();
+    });
+  }
   return base;
 }
 
@@ -1736,9 +1938,10 @@ function overlayMappingData_(baseMap, saved, channels) {
       const savedTab = saved[ch][t];
       if (!savedTab || typeof savedTab !== 'object') return;
       Object.keys(savedTab).forEach(key => {
-        if (key === '__sheets' && savedTab.__sheets && typeof savedTab.__sheets === 'object') {
-          if (!baseMap[ch][t].__sheets) baseMap[ch][t].__sheets = {};
-          Object.assign(baseMap[ch][t].__sheets, savedTab.__sheets);
+        if ((key === '__sheets' || key === '__hidden' || key === '__types' || key === '__order') && savedTab[key] && typeof savedTab[key] === 'object') {
+          if (!baseMap[ch][t][key]) baseMap[ch][t][key] = Array.isArray(savedTab[key]) ? [] : {};
+          if (Array.isArray(savedTab[key])) baseMap[ch][t][key] = savedTab[key].slice();
+          else Object.assign(baseMap[ch][t][key], savedTab[key]);
         } else if (Array.isArray(savedTab[key])) {
           baseMap[ch][t][key] = savedTab[key].slice();
         }
@@ -1748,9 +1951,8 @@ function overlayMappingData_(baseMap, saved, channels) {
 }
 
 function loadLocalHeaderMappings() {
-  const defaultMap = buildDefaultMappings();
-  const fullChannelsMap = { ALL: JSON.parse(JSON.stringify(defaultMap)) };
-  CH.forEach(c => { fullChannelsMap[c] = JSON.parse(JSON.stringify(defaultMap)); });
+  const fullChannelsMap = { ALL: buildDefaultMappings('ALL') };
+  CH.forEach(c => { fullChannelsMap[c] = buildDefaultMappings(c); });
 
   try {
     const raw = localStorage.getItem('luaak_header_mappings_channels');
@@ -1768,9 +1970,8 @@ function mergeServerHeaderMappings(serverData) {
   const hasAnyChannel = Object.keys(serverData).some(k => k === 'ALL' || CH.includes(k));
   if (!hasAnyChannel) return;
 
-  const defaultMap = buildDefaultMappings();
-  const merged = { ALL: JSON.parse(JSON.stringify(defaultMap)) };
-  CH.forEach(c => { merged[c] = JSON.parse(JSON.stringify(defaultMap)); });
+  const merged = { ALL: buildDefaultMappings('ALL') };
+  CH.forEach(c => { merged[c] = buildDefaultMappings(c); });
 
   if (customHeaderMappings && typeof customHeaderMappings === 'object') {
     overlayMappingData_(merged, customHeaderMappings, ['ALL', ...CH]);
@@ -1783,6 +1984,10 @@ function mergeServerHeaderMappings(serverData) {
   invalidatePaymentMapCache();
 }
 
+function isMetaMapKey_(k) {
+  return k === '__sheets' || k === '__hidden' || k === '__types' || k === '__order';
+}
+
 function syncTabSchemasWithCustomMappings() {
   const sourceMap = (customHeaderMappings[mappingEditChannel] && customHeaderMappings[mappingEditChannel][mappingEditTab])
     ? customHeaderMappings[mappingEditChannel][mappingEditTab]
@@ -1791,18 +1996,35 @@ function syncTabSchemasWithCustomMappings() {
   if (!sourceMap) return;
   if (!TAB_SCHEMAS[mappingEditTab]) TAB_SCHEMAS[mappingEditTab] = [];
 
-  const currentKeys = Object.keys(sourceMap).filter(k => k !== '__sheets');
+  const orderArr = Array.isArray(sourceMap.__order) && sourceMap.__order.length
+    ? sourceMap.__order.filter(k => !isMetaMapKey_(k))
+    : Object.keys(sourceMap).filter(k => !isMetaMapKey_(k));
+  const currentKeys = Array.from(new Set([
+    ...orderArr,
+    ...Object.keys(sourceMap).filter(k => !isMetaMapKey_(k)),
+    ...TAB_SCHEMAS[mappingEditTab].map(f => f.key)
+  ]));
   const existingKeysMap = {};
   TAB_SCHEMAS[mappingEditTab].forEach(f => { existingKeysMap[f.key] = f; });
+  const hiddenMap = (sourceMap.__hidden && typeof sourceMap.__hidden === 'object') ? sourceMap.__hidden : {};
+  const typesMap = (sourceMap.__types && typeof sourceMap.__types === 'object') ? sourceMap.__types : {};
 
   const updatedSchema = [];
   currentKeys.forEach(k => {
     if (existingKeysMap[k]) {
-      updatedSchema.push(existingKeysMap[k]);
-    } else {
+      const f = existingKeysMap[k];
+      if (typesMap[k] === 'num' || typesMap[k] === 'str') f.type = typesMap[k];
+      f.hidden = !!hiddenMap[k] && !f.required;
+      updatedSchema.push(f);
+    } else if (sourceMap[k]) {
       const labelName = k.replace(/^custom_/, '').replace(/_/g, ' ');
       const capitalized = labelName.charAt(0).toUpperCase() + labelName.slice(1);
-      updatedSchema.push({ key: k, label: capitalized, type: 'str', def: [labelName.toLowerCase()] });
+      updatedSchema.push({
+        key: k, label: capitalized,
+        type: (typesMap[k] === 'num' ? 'num' : 'str'),
+        hidden: !!hiddenMap[k],
+        def: [labelName.toLowerCase()]
+      });
     }
   });
 
@@ -1812,6 +2034,7 @@ function syncTabSchemasWithCustomMappings() {
       def: ['channel','marketplace','sales channel','portal','platform','source','store','channel name']
     };
     chField.required = true;
+    chField.hidden = false;
     const others = updatedSchema.filter(f => f.key !== 'channel');
     TAB_SCHEMAS[mappingEditTab] = [chField, ...others];
     ['ALL', ...CH].forEach(c => {
@@ -1822,16 +2045,20 @@ function syncTabSchemasWithCustomMappings() {
       }
     });
   } else if (mappingEditTab === 'Payment received') {
-    const priorityOrder = ['neftRef', 'paymentDate', 'orderLineId', 'sellerOrderId', 'orderType'];
-    const byKey = {};
-    updatedSchema.forEach(f => { byKey[f.key] = f; });
-    const ordered = [];
-    priorityOrder.forEach(k => { if (byKey[k]) { ordered.push(byKey[k]); delete byKey[k]; } });
-    const settled = byKey.settledAmount || null;
-    if (settled) delete byKey.settledAmount;
-    updatedSchema.forEach(f => { if (byKey[f.key]) { ordered.push(byKey[f.key]); delete byKey[f.key]; } });
-    if (settled) ordered.push(settled);
-    TAB_SCHEMAS[mappingEditTab] = ordered;
+    if (Array.isArray(sourceMap.__order) && sourceMap.__order.length) {
+      TAB_SCHEMAS[mappingEditTab] = updatedSchema;
+    } else {
+      const priorityOrder = ['neftRef', 'paymentDate', 'orderLineId', 'sellerOrderId', 'orderType'];
+      const byKey = {};
+      updatedSchema.forEach(f => { byKey[f.key] = f; });
+      const ordered = [];
+      priorityOrder.forEach(k => { if (byKey[k]) { ordered.push(byKey[k]); delete byKey[k]; } });
+      const settled = byKey.settledAmount || null;
+      if (settled) delete byKey.settledAmount;
+      updatedSchema.forEach(f => { if (byKey[f.key]) { ordered.push(byKey[f.key]); delete byKey[f.key]; } });
+      if (settled) ordered.push(settled);
+      TAB_SCHEMAS[mappingEditTab] = ordered;
+    }
     invalidatePaymentMapCache();
   } else {
     TAB_SCHEMAS[mappingEditTab] = updatedSchema;
@@ -1877,19 +2104,138 @@ function updateMappingInput(channel, tabName, key, rawCsv) {
   mappingSaveStatus = 'Unsaved changes';
 }
 
-function addNewColumnToMapping() {
-  const colName = prompt('Enter new column name (Label):');
+function isMappingFieldVisible(channel, tabName, key) {
+  const f = (TAB_SCHEMAS[tabName] || []).find(x => x.key === key);
+  if (f && f.required) return true;
+  const chMap = customHeaderMappings[channel] && customHeaderMappings[channel][tabName];
+  if (chMap && chMap.__hidden && chMap.__hidden[key] !== undefined) return !chMap.__hidden[key];
+  const allMap = customHeaderMappings.ALL && customHeaderMappings.ALL[tabName];
+  if (allMap && allMap.__hidden && allMap.__hidden[key] !== undefined) return !allMap.__hidden[key];
+  return !(f && f.hidden);
+}
+
+function toggleMappingFieldShow(key, checked) {
+  if (!customHeaderMappings[mappingEditChannel]) customHeaderMappings[mappingEditChannel] = {};
+  if (!customHeaderMappings[mappingEditChannel][mappingEditTab]) customHeaderMappings[mappingEditChannel][mappingEditTab] = {};
+  if (!customHeaderMappings[mappingEditChannel][mappingEditTab].__hidden) customHeaderMappings[mappingEditChannel][mappingEditTab].__hidden = {};
+  if (checked) delete customHeaderMappings[mappingEditChannel][mappingEditTab].__hidden[key];
+  else customHeaderMappings[mappingEditChannel][mappingEditTab].__hidden[key] = true;
+  const f = (TAB_SCHEMAS[mappingEditTab] || []).find(x => x.key === key);
+  if (f && !f.required) f.hidden = !checked;
+  mappingSaveStatus = 'Unsaved changes';
+  invalidatePaymentMapCache();
+  render();
+}
+
+function updateMappingFieldType(key, typeVal) {
+  const t = typeVal === 'num' ? 'num' : 'str';
+  const f = (TAB_SCHEMAS[mappingEditTab] || []).find(x => x.key === key);
+  if (f) f.type = t;
+  ['ALL', ...CH].forEach(c => {
+    if (!customHeaderMappings[c]) customHeaderMappings[c] = {};
+    if (!customHeaderMappings[c][mappingEditTab]) customHeaderMappings[c][mappingEditTab] = {};
+    if (!customHeaderMappings[c][mappingEditTab].__types) customHeaderMappings[c][mappingEditTab].__types = {};
+    customHeaderMappings[c][mappingEditTab].__types[key] = t;
+  });
+  mappingSaveStatus = 'Unsaved changes';
+  invalidatePaymentMapCache();
+}
+
+function moveMappingField_(fromIdx, toIdx) {
+  const schema = TAB_SCHEMAS[mappingEditTab] || [];
+  if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= schema.length || toIdx >= schema.length) return;
+  const [moved] = schema.splice(fromIdx, 1);
+  schema.splice(toIdx, 0, moved);
+  const nextOrder = schema.map(f => f.key);
+  ['ALL', ...CH].forEach(c => {
+    if (!customHeaderMappings[c]) customHeaderMappings[c] = {};
+    if (!customHeaderMappings[c][mappingEditTab]) customHeaderMappings[c][mappingEditTab] = {};
+    customHeaderMappings[c][mappingEditTab].__order = nextOrder.slice();
+  });
+  mappingSaveStatus = `Moved "${moved.label}" to #${toIdx + 1} (click Save Mapping)`;
+  invalidatePaymentMapCache();
+  render();
+}
+
+function selectAllMappingFields() {
+  const schema = TAB_SCHEMAS[mappingEditTab] || [];
+  ['ALL', mappingEditChannel].forEach(c => {
+    if (!customHeaderMappings[c]) customHeaderMappings[c] = {};
+    if (!customHeaderMappings[c][mappingEditTab]) customHeaderMappings[c][mappingEditTab] = {};
+    customHeaderMappings[c][mappingEditTab].__hidden = {};
+  });
+  schema.forEach(f => { f.hidden = false; });
+  mappingSaveStatus = 'All headers enabled';
+  invalidatePaymentMapCache();
+  render();
+}
+
+function unselectAllMappingFields() {
+  const schema = TAB_SCHEMAS[mappingEditTab] || [];
+  const keepSet = new Set(['channel', 'orderLineId', 'orderId', 'lineId', 'invoiceAmount', 'amount']);
+  ['ALL', mappingEditChannel].forEach(c => {
+    if (!customHeaderMappings[c]) customHeaderMappings[c] = {};
+    if (!customHeaderMappings[c][mappingEditTab]) customHeaderMappings[c][mappingEditTab] = {};
+    const h = {};
+    schema.forEach(f => {
+      if (!f.required && !keepSet.has(f.key)) { h[f.key] = true; f.hidden = true; }
+      else { f.hidden = false; }
+    });
+    customHeaderMappings[c][mappingEditTab].__hidden = h;
+  });
+  mappingSaveStatus = 'Minimized to core headers';
+  invalidatePaymentMapCache();
+  render();
+}
+
+function applyMappingSelectDropdown(key, val) {
+  if (!customHeaderMappings[mappingEditChannel]) customHeaderMappings[mappingEditChannel] = {};
+  if (!customHeaderMappings[mappingEditChannel][mappingEditTab]) customHeaderMappings[mappingEditChannel][mappingEditTab] = {};
+  const arr = val ? [val] : [];
+  customHeaderMappings[mappingEditChannel][mappingEditTab][key] = arr;
+  const inp = document.getElementById('map-inp-' + mappingEditChannel + '-' + mappingEditTab + '-' + key);
+  if (inp) inp.value = arr.join(', ');
+  mappingSaveStatus = 'Unsaved changes';
+}
+
+function getDetectedRawHeaders_(channel, tabName) {
+  const coll = (tabName === 'Payment received') ? 'Payments'
+    : (tabName === 'Sales' || tabName === 'Sales Invoice') ? 'Sales'
+    : (tabName === 'Returns' || tabName === 'Credit Notes') ? 'Returns'
+    : (tabName === 'Bank Details') ? 'BankDetails'
+    : (tabName === 'Payment Advice') ? 'PaymentAdvice' : '';
+  const seen = new Set();
+  const list = [];
+  if (coll && Array.isArray(S[coll])) {
+    for (let i = 0; i < Math.min(S[coll].length, 500); i++) {
+      const r = S[coll][i];
+      if (!r || typeof r !== 'object') continue;
+      if (channel && channel !== 'ALL' && r.channel && String(r.channel).toLowerCase() !== String(channel).toLowerCase()) continue;
+      Object.keys(r).forEach(k => {
+        if (k === 'channel' || k.charAt(0) === '_' || seen.has(k)) return;
+        seen.add(k);
+        list.push(k);
+      });
+      if (list.length >= 120) break;
+    }
+  }
+  return list;
+}
+
+function addNewColumnToMapping(inlineName, inlineType) {
+  const colName = inlineName !== undefined ? String(inlineName) : prompt('Enter new column name (Label):');
   if (!colName || !colName.trim()) return;
   const trimmedName = colName.trim();
   const key = 'custom_' + trimmedName.toLowerCase().replace(/[^a-z0-9]/g, '_');
 
   if (!TAB_SCHEMAS[mappingEditTab]) TAB_SCHEMAS[mappingEditTab] = [];
   if (TAB_SCHEMAS[mappingEditTab].some(f => f.key === key || f.label.toLowerCase() === trimmedName.toLowerCase())) {
-    alert('Column already exists!');
+    alert('Column "' + trimmedName + '" already exists!');
     return;
   }
 
-  const newField = { key: key, label: trimmedName, type: 'str', def: [trimmedName.toLowerCase()] };
+  const fType = (inlineType === 'num' || inlineType === 'number') ? 'num' : 'str';
+  const newField = { key: key, label: trimmedName, type: fType, hidden: false, def: [trimmedName.toLowerCase()] };
 
   if (mappingEditTab === 'Payment received') {
     const settledIdx = TAB_SCHEMAS[mappingEditTab].findIndex(f => f.key === 'settledAmount');
@@ -1899,10 +2245,14 @@ function addNewColumnToMapping() {
     TAB_SCHEMAS[mappingEditTab].push(newField);
   }
 
+  const nextOrder = TAB_SCHEMAS[mappingEditTab].map(f => f.key);
   ['ALL', ...CH].forEach(ch => {
     if (!customHeaderMappings[ch]) customHeaderMappings[ch] = {};
     if (!customHeaderMappings[ch][mappingEditTab]) customHeaderMappings[ch][mappingEditTab] = {};
     customHeaderMappings[ch][mappingEditTab][key] = [trimmedName.toLowerCase()];
+    customHeaderMappings[ch][mappingEditTab].__order = nextOrder.slice();
+    if (!customHeaderMappings[ch][mappingEditTab].__types) customHeaderMappings[ch][mappingEditTab].__types = {};
+    customHeaderMappings[ch][mappingEditTab].__types[key] = fType;
   });
 
   saveAllHeaderMappings();
@@ -2583,7 +2933,7 @@ function distinctValues(items, getter) {
   return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
 }
 
-function filterTable(name, head, dataItems, getters, rows) {
+function filterTable(name, head, dataItems, getters, rows, opts) {
   const safe = name.replace(/[^a-zA-Z0-9]/g, '_');
   const headerHtml = head.map((h, i) => {
     const isActive = isColFiltered(name, i);
@@ -2591,9 +2941,10 @@ function filterTable(name, head, dataItems, getters, rows) {
     return `<th class="${th}"><div class="hdr-wrap"><span>${esc(h)}</span>${hasFilter ? `<span id="hdr-icon-${safe}-${i}" class="hdr-icon ${isActive ? 'active' : ''}" title="Filter" onclick="toggleFilterDropdown('${escAttr(name)}', ${i}, event)">▼</span>` : ''}</div></th>`;
   }).join('');
 
-  const bodyHtml = rows.length
+  const customBody = opts && opts.customBodyHtml;
+  const bodyHtml = customBody !== undefined ? '' : (rows.length
     ? rows.map(r => `<tr>${r.cells.map(c => `<td class="${td}">${c}</td>`).join('')}</tr>`).join('')
-    : `<tr><td class="${td} text-center" colspan="${head.length}">${emptyMsgFor(name)}</td></tr>`;
+    : `<tr><td class="${td} text-center" colspan="${head.length}">${emptyMsgFor(name)}</td></tr>`);
   const activeCount = Object.keys(getFilters(name)).filter(k => isColFiltered(name, +k)).length;
   const clearBtn = activeCount > 0 ? `<div class="flex justify-end mb-1"><button class="text-[10px] underline text-rose-600 font-bold" onclick="clearTabFilters('${escAttr(name)}')">Clear filters (${activeCount})</button></div>` : '';
 
@@ -2612,6 +2963,15 @@ function filterTable(name, head, dataItems, getters, rows) {
       <div class="xl-list" id="xlList">${filterListHtml(name, i)}</div>
       <div class="xl-footer"><button type="button" class="xl-btn xl-btn-ok" onclick="toggleFilterDropdown('${escAttr(name)}', ${i}, event)">OK</button></div>
     </div>`;
+  }
+
+  if (customBody !== undefined) {
+    return `<div class="flex-1 min-h-0 flex flex-col mb-2 overflow-hidden">${clearBtn}
+      <div class="${card} p-0 mb-2 shrink-0 overflow-x-auto">
+        <table class="w-full table-text"><thead><tr>${headerHtml}</tr></thead></table>
+      </div>
+      <div class="recon-list-wrap">${customBody}</div>
+    </div>` + panelHtml;
   }
 
   return `<div class="${card} data-card mb-2">${clearBtn}
@@ -5574,9 +5934,26 @@ function processWorkbookData_(workbook) {
           const obj = { channel: selectedChannel, _sheetName: sheetName };
           let hasMapped = false;
           paySchema.forEach(f => {
-            const matchedCol = payKeyMap[f.key];
-            if (matchedCol === undefined) return;
-            const cIdx = colNameToIdx[matchedCol];
+            const spec = payKeyMap[f.key];
+            if (!spec) return;
+            if (Array.isArray(spec)) {
+              let sum = 0, anyVal = false;
+              spec.forEach(colNm => {
+                const cIdx = colNameToIdx[colNm];
+                if (cIdx === undefined) return;
+                const rv = sheetRowArr[cIdx];
+                if (rv !== '' && rv !== null && rv !== undefined) {
+                  sum += parseCleanNumber(rv);
+                  anyVal = true;
+                }
+              });
+              if (anyVal && sum !== 0) {
+                obj[f.key] = Math.round(sum * 100) / 100;
+                hasMapped = true;
+              }
+              return;
+            }
+            const cIdx = colNameToIdx[spec];
             const rawVal = cIdx !== undefined ? sheetRowArr[cIdx] : '';
             if (f.type === 'num') {
               const nv = parseCleanNumber(rawVal);
@@ -6360,6 +6737,21 @@ let payMapVersion = 0;
 let recoCache = null;
 function invalidatePaymentMapCache() { payMapVersion++; payMapCache = null; recoCache = null; }
 
+function resolveFormulaParts_(expr, labels, rawKeys) {
+  if (!expr || String(expr).indexOf('+') === -1) return null;
+  const fullNorm = normalizeHeader(expr);
+  if (fullNorm && labels.some(l => l === fullNorm)) return null;
+  const parts = String(expr).split('+').map(p => normalizeHeader(p)).filter(Boolean);
+  if (parts.length < 2) return null;
+  const matchedCols = [];
+  parts.forEach(part => {
+    let idx = labels.findIndex(l => l === part);
+    if (idx < 0) idx = labels.findIndex(l => l && l.indexOf(part) !== -1);
+    if (idx >= 0) matchedCols.push(rawKeys[idx]);
+  });
+  return matchedCols.length ? matchedCols : null;
+}
+
 function matchPaymentKeys_(channel, rawKeys, schema, sheetName) {
   const labels = rawKeys.map(normalizeHeader);
   const used = new Set(), map = {};
@@ -6372,10 +6764,16 @@ function matchPaymentKeys_(channel, rawKeys, schema, sheetName) {
         return;
       }
     }
-    const kws = getFieldKeywords(channel, 'Payment received', f.key).map(normalizeHeader).filter(Boolean);
-    for (let i = 0; i < labels.length; i++) {
-      if (used.has(i) || !labels[i]) continue;
-      for (const k of kws) {
+    const rawKws = getFieldKeywords(channel, 'Payment received', f.key);
+    for (const rawKw of rawKws) {
+      if (rawKw && String(rawKw).indexOf('+') !== -1) {
+        const formulaCols = resolveFormulaParts_(rawKw, labels, rawKeys);
+        if (formulaCols) { map[f.key] = formulaCols; return; }
+      }
+      const k = normalizeHeader(rawKw);
+      if (!k) continue;
+      for (let i = 0; i < labels.length; i++) {
+        if (used.has(i) || !labels[i]) continue;
         if (f.key === 'commission' && isRateOrPctCol(labels[i], k)) continue;
         if (exact ? labels[i] === k : labels[i].indexOf(k) !== -1) {
           map[f.key] = rawKeys[i]; used.add(i); return;
@@ -6434,7 +6832,20 @@ function getMappedPayments() {
     const o = { channel: String(p.channel || 'Manual'), _sheetName: String(p._sheetName || ''), _rawKeys: g.keys };
     let has = false;
     schema.forEach(f => {
-      let v = gm[f.key] !== undefined ? p[gm[f.key]] : p[f.key];
+      const spec = gm[f.key];
+      let v;
+      if (Array.isArray(spec)) {
+        let sum = 0, found = false;
+        spec.forEach(colNm => {
+          if (p[colNm] !== undefined && p[colNm] !== null && p[colNm] !== '') {
+            sum += parseCleanNumber(p[colNm]);
+            found = true;
+          }
+        });
+        v = found ? Math.round(sum * 100) / 100 : '';
+      } else {
+        v = spec !== undefined ? p[spec] : p[f.key];
+      }
       if (v === undefined || v === null) v = '';
       if (f.type === 'num') { if (v !== '') v = parseCleanNumber(v); }
       else v = String(v).trim();
@@ -6457,12 +6868,12 @@ function getMappedPayments() {
   });
 
   const usedSchema = (() => {
-    const base = (TAB_SCHEMAS['Payment received'] || []).slice();
+    const base = (TAB_SCHEMAS['Payment received'] || []).filter(f => !f.hidden).slice();
     const seen = new Set(base.map(f => f.key));
     const addExtras = mp => {
       if (!mp) return;
       Object.keys(mp).forEach(k => {
-        if (k === '__sheets' || seen.has(k)) return;
+        if (isMetaMapKey_(k) || seen.has(k) || (mp.__hidden && mp.__hidden[k])) return;
         seen.add(k);
         const labelName = k.replace(/^custom_/, '').replace(/_/g, ' ');
         base.push({ key: k, label: labelName.charAt(0).toUpperCase() + labelName.slice(1), type: 'str', def: [labelName.toLowerCase()] });
@@ -6720,8 +7131,9 @@ function buildUnifiedRecoData() {
     retRowCount: 0, retReason: '', retStatus: '', retAmount: 0,
     cnNo: '', cnDate: '', cnAmount: 0, cnStatus: '',
     payCount: 0, fwdCount: 0, revCount: 0, hasClearing13: false,
-    payOrderTypes: [], returnTypes: [], neftRefs: [], cPaymentNos: [], payDates: [], nodComments: [],
+    payOrderTypes: [], returnTypes: [], neftRefs: [], cPaymentNos: [], payDates: [], nodComments: [], sellerIds: [],
     fwdInvoiceAmt: 0, refundAmt: 0, totalOfferAmount: 0, myShare: 0, customerAddOns: 0,
+    offerAdjustments: 0, protectionFund: 0, marketplaceFee: 0,
     commission: 0, shippingFee: 0, pickAndPackFee: 0, fixedFee: 0, paymentGatewayFee: 0,
     logisticsCommission: 0, collectionFee: 0, reverseShippingFee: 0, noCostEmiFeeReimbursement: 0,
     installationFee: 0, techVisitFee: 0, uninstallationPackagingFee: 0,
@@ -6729,7 +7141,10 @@ function buildUnifiedRecoData() {
     tcs: 0, tds: 0, gstOnMpFees: 0,
     directAds: 0, directFines: 0, directRa: 0,
     allocAds: 0, allocFines: 0, allocRa: 0,
-    fwdSettled: 0, revSettled: 0,
+    fwdCustPaid: 0, fwdCommission: 0, fwdShipping: 0, fwdPickPack: 0, fwdFixedFee: 0, fwdPgFee: 0, fwdExpenses: 0, fwdSettled: 0, fwdDeduction: 0,
+    revCustPaid: 0, revCommRecovery: 0, revShipping: 0, revPickPack: 0, revFixedFee: 0, revPgFee: 0, revNetExpenses: 0, revSettled: 0, revDeduction: 0,
+    netCustomerPaid: 0, invoiceSettlementValue: 0, netSalesAfterExpenses: 0, totalExpenses: 0,
+    recoStatus: 'No Advice Linked', returnTypeFinal: '', bankMatchStatus: '-', isCnMissing: false, pendingReason: '',
     purBillNo: '', purRetNo: '', purAmt: 0, purRetAmt: 0, purSource: 'None',
     bankMatched: false, missingInSales: false
   });
@@ -6807,10 +7222,11 @@ function buildUnifiedRecoData() {
     const cpay = String(p.cPaymentNo || '').trim();
     const pdate = String(p.paymentDate || '').trim();
     const nod = String(p.nodComment || '').trim();
+    const selId = String(p.sellerId || '').trim();
     const invA = Number(p.invoiceAmount) || 0;
     const refA = Number(p.refund) || 0;
     const settled = (Number(p.settledAmount) || 0) / d;
-    const isRev = /rev|ret|rto|ref|cancel/i.test(ot) || (refA !== 0 && invA === 0) || /^13/.test(neft);
+    const isRev = /rev|ret|rto|ref|cancel/i.test(ot) || (refA !== 0 && invA === 0) || /^13/.test(neft) || settled < 0;
     if (/^13/.test(neft)) row.hasClearing13 = true;
 
     row.payCount++;
@@ -6820,13 +7236,16 @@ function buildUnifiedRecoData() {
     if (cpay && row.cPaymentNos.indexOf(cpay) === -1) row.cPaymentNos.push(cpay);
     if (pdate && row.payDates.indexOf(pdate) === -1) row.payDates.push(pdate);
     if (nod && row.nodComments.indexOf(nod) === -1) row.nodComments.push(nod);
+    if (selId && row.sellerIds.indexOf(selId) === -1) row.sellerIds.push(selId);
 
     if (isRev) {
       row.revCount++;
       row.revSettled += settled;
+      row.revCustPaid += invA / d;
     } else {
       row.fwdCount++;
       row.fwdSettled += settled;
+      row.fwdCustPaid += invA / d;
       row.fwdInvoiceAmt += invA / d;
     }
 
@@ -6834,6 +7253,9 @@ function buildUnifiedRecoData() {
     row.totalOfferAmount += (Number(p.totalOfferAmount) || 0) / d;
     row.myShare += (Number(p.myShare) || 0) / d;
     row.customerAddOns += (Number(p.customerAddOns) || 0) / d;
+    row.offerAdjustments += (Number(p.offerAdjustments) || 0) / d;
+    row.protectionFund += (Number(p.protectionFund) || 0) / d;
+    row.marketplaceFee += (Number(p.marketplaceFee) || 0) / d;
     row.commission += (Number(p.commission) || 0) / d;
     row.shippingFee += (Number(p.shippingFee) || 0) / d;
     row.pickAndPackFee += (Number(p.pickAndPackFee) || 0) / d;
@@ -6856,6 +7278,27 @@ function buildUnifiedRecoData() {
     row.directAds += (Number(p.ads) || 0) / d;
     row.directFines += (Number(p.fines) || 0) / d;
     row.directRa += (Number(p.reviewAccelerator) || 0) / d;
+
+    if (String(p.channel || '').toLowerCase() === 'myntra' && !/nod/i.test(ot)) {
+      const rComm = ((Number(p.commission) || 0) + (Number(p.tcs) || 0) + (Number(p.tds) || 0)) / d;
+      const rShipGst = ((Number(p.shippingFee) || 0) * 1.18) / d;
+      const rPickGst = ((Number(p.pickAndPackFee) || 0) * 1.18) / d;
+      const rFixGst = ((Number(p.fixedFee) || 0) * 1.18) / d;
+      const rPgGst = ((Number(p.paymentGatewayFee) || 0) * 1.18) / d;
+      if (isRev) {
+        row.revCommRecovery += rComm;
+        row.revShipping += rShipGst;
+        row.revPickPack += rPickGst;
+        row.revFixedFee += rFixGst;
+        row.revPgFee += rPgGst;
+      } else {
+        row.fwdCommission += rComm;
+        row.fwdShipping += rShipGst;
+        row.fwdPickPack += rPickGst;
+        row.fwdFixedFee += rFixGst;
+        row.fwdPgFee += rPgGst;
+      }
+    }
   };
 
   mappedPays.forEach((p, pidx) => {
@@ -6975,8 +7418,9 @@ function buildUnifiedRecoData() {
     // Bank statement UTR check
     const allRefs = [...row.neftRefs, ...row.cPaymentNos].map(x => String(x || '').trim().toUpperCase()).filter(Boolean);
     row.bankMatched = allRefs.some(u => (bankUtrCredits[u] || 0) > 0);
+    row.bankMatchStatus = row.payCount === 0 ? '-' : (row.bankMatched ? 'MATCHED' : 'UNMATCHED');
 
-    // Financials
+    // Financials (Aligned with ecommerce-reconciliation engine logic)
     row.grossSales = row.invoiceValue || row.saleAmount || row.fwdInvoiceAmt || 0;
     const inferredRevVal = (row.finalStatus === 'C-Return' || row.finalStatus === 'RTO')
       ? (row.cnAmount || row.retAmount || Math.abs(row.refundAmt) || row.grossSales)
@@ -7003,15 +7447,81 @@ function buildUnifiedRecoData() {
     row.grossOrderSettled = row.fwdSettled + row.revSettled;
     row.netSettled = row.grossOrderSettled - row.totalAllocCharge;
 
-    if (row.payCount === 0 && row.finalStatus !== 'Cancelled') {
+    const chLower = String(row.channel || '').toLowerCase();
+    const isRetType = row.finalStatus === 'C-Return' || row.finalStatus === 'RTO' || row.finalStatus === 'Cancelled';
+    if (isRetType) {
+      row.returnTypeFinal = row.finalStatus === 'RTO' ? 'Logistics Return' : (row.finalStatus === 'C-Return' ? 'Customer Return' : '');
+    }
+    row.isCnMissing = (row.finalStatus === 'Cancelled' || row.finalStatus === 'C-Return' || row.finalStatus === 'RTO') &&
+      Boolean(row.invoiceNo || row.invoiceValue > 0) && !row.cnNo && row.cnAmount === 0;
+
+    if (chLower === 'myntra' && row.payCount > 0) {
+      row.fwdCustPaid = round2(row.fwdCustPaid);
+      row.fwdCommission = round2(row.fwdCommission);
+      row.fwdShipping = round2(row.fwdShipping);
+      row.fwdPickPack = round2(row.fwdPickPack);
+      row.fwdFixedFee = round2(row.fwdFixedFee);
+      row.fwdPgFee = round2(row.fwdPgFee);
+      row.fwdSettled = round2(row.fwdSettled);
+      row.fwdExpenses = round2(row.fwdCommission + row.fwdShipping + row.fwdPickPack + row.fwdFixedFee + row.fwdPgFee);
+      row.fwdDeduction = row.fwdCount > 0 ? round2(row.fwdCustPaid - row.fwdSettled) : 0;
+
+      row.revCustPaid = round2(row.revCustPaid);
+      row.revCommRecovery = round2(Math.abs(row.revCommRecovery));
+      row.revShipping = round2(Math.abs(row.revShipping));
+      row.revPickPack = round2(Math.abs(row.revPickPack));
+      row.revFixedFee = round2(Math.abs(row.revFixedFee));
+      row.revPgFee = round2(Math.abs(row.revPgFee));
+      row.revNetExpenses = round2(row.revFixedFee + row.revShipping + row.revPickPack + row.revPgFee - row.revCommRecovery);
+      row.revDeduction = row.revCount > 0 ? round2(row.revCustPaid + row.revSettled) : 0;
+
+      row.netCustomerPaid = isRetType ? 0 : round2(row.fwdCustPaid - row.revCustPaid);
+      const mynExp = round2(row.fwdExpenses + row.revNetExpenses);
+      row.totalExpenses = mynExp > 0 ? mynExp : round2(row.totalDeductions);
+      row.netSalesAfterExpenses = round2(row.netCustomerPaid - row.totalExpenses);
+      const bankNet = round2(row.fwdSettled - Math.abs(row.revSettled));
+      row.invoiceSettlementValue = round2(row.fwdCustPaid - row.fwdExpenses);
+      row.expectedOrderNet = row.netSalesAfterExpenses;
+      const mynOut = round2(row.netSalesAfterExpenses - bankNet);
+      row.outstanding = Math.abs(mynOut) < 1 ? 0 : mynOut;
+      row.recoStatus = (Math.abs(mynOut) > 1.0 || (row.fwdCustPaid > 0 && bankNet === 0 && !isRetType))
+        ? 'Pending / Gap' : 'Matched';
+    } else if (chLower === 'flipkart' && row.payCount > 0) {
+      const isPureRet = Math.abs(row.refundAmt) > 0 && row.fwdInvoiceAmt === 0;
+      const isRetSale = Math.abs(row.refundAmt) > 0 && row.fwdInvoiceAmt > 0;
+      const fkInvVal = isPureRet ? row.refundAmt : (isRetSale ? (row.fwdInvoiceAmt + row.refundAmt) : row.fwdInvoiceAmt);
+      let fkMpFee = row.marketplaceFee;
+      if (fkMpFee === 0) {
+        fkMpFee = row.commission + row.fixedFee + row.collectionFee + row.pickAndPackFee +
+          row.shippingFee + row.reverseShippingFee + row.totalOfferAmount + row.myShare + row.customerAddOns;
+      }
+      const fkTotalDed = round2(fkMpFee + row.gstOnMpFees);
+      row.marketplaceFee = round2(fkMpFee);
+      row.totalExpenses = fkTotalDed;
+      row.netCustomerPaid = round2(fkInvVal);
+      row.invoiceSettlementValue = round2(fkInvVal + fkTotalDed);
+      row.netSalesAfterExpenses = row.invoiceSettlementValue;
+      row.expectedOrderNet = row.invoiceSettlementValue;
+      const fkDiff = round2(row.invoiceSettlementValue - row.grossOrderSettled);
+      row.outstanding = Math.abs(fkDiff) < 1 ? 0 : fkDiff;
+      row.recoStatus = Math.abs(fkDiff) > 1.0 ? 'Payment Reco Mismatch' : 'Fully Reconciled';
+    } else if (row.payCount === 0 && row.finalStatus !== 'Cancelled') {
+      row.netCustomerPaid = 0;
+      row.totalExpenses = 0;
       row.expectedOrderNet = row.netSales;
+      row.netSalesAfterExpenses = row.netSales;
       row.outstanding = row.netSales;
+      row.recoStatus = 'No Advice Linked';
     } else {
+      row.netCustomerPaid = round2(row.fwdInvoiceAmt);
+      row.totalExpenses = round2(row.totalDeductions);
       row.expectedOrderNet = (row.fwdInvoiceAmt || row.grossSales) - Math.abs(row.refundAmt || 0) +
         (row.customerAddOns || 0) - Math.abs(row.myShare || 0) +
         (row.noCostEmiFeeReimbursement || 0) - row.totalOrderFees - row.totalTaxes - row.totalDirectCharge;
+      row.netSalesAfterExpenses = row.expectedOrderNet;
       const diff = row.expectedOrderNet - row.grossOrderSettled;
       row.outstanding = Math.abs(diff) < 1 ? 0 : round2(diff);
+      row.recoStatus = row.payCount === 0 ? 'No Advice Linked' : (Math.abs(row.outstanding) > 2 ? 'Payment Reco Mismatch' : 'Matched');
     }
 
     if (row.finalStatus === 'Sales') {
@@ -8155,7 +8665,23 @@ const V = {
       const canUpdate = canPerformAction('updateStatus');
       const totalSettled = filteredOrders.reduce((s, r) => s + (Number(r.netSettled) || 0), 0);
       const info = paginate('Reconciliation', filteredOrders, totalSettled, 'Net Settled');
-      const rows = info.slice.map(r => {
+      const miniInvPill = st => {
+        const s = String(st || '').trim();
+        if (!s || s === '-') return '';
+        const low = s.toLowerCase();
+        const cls = low === 'paid' ? 'mp-Paid' : (low === 'open' || low === 'sent' ? 'mp-Open' : (low.includes('void') || low.includes('cancel') ? 'mp-Void' : 'mp-Default'));
+        return `<span class="rc-mini-pill ${cls}">${esc(s)}</span>`;
+      };
+      const fbClass = fs => {
+        const fUp = String(fs || '').toUpperCase();
+        if (fUp === 'SALES') return 'fb-sales';
+        if (fUp === 'C-RETURN') return 'fb-creturn';
+        if (fUp === 'CANCELLED') return 'fb-cancelled';
+        if (fUp === 'RTO') return 'fb-rto';
+        return 'fb-default';
+      };
+
+      const stripsHtml = info.slice.length ? info.slice.map(r => {
         const rLk = normRecoKey(r.lineId);
         const rOk = normRecoKey(r.orderId);
         const saleObj = (rLk && data.saleRefByLine && data.saleRefByLine[`${r.channel}||${rLk}`]) ||
@@ -8164,24 +8690,160 @@ const V = {
         const nextStepBtn = (canUpdate && saleObj && flowIdx > 0 && saleObj.status !== 'Delivered')
           ? `<button type="button" onclick="setStatus('${escAttr(saleObj.id)}','${escAttr(FLOW[flowIdx + 1])}')" class="px-2 py-0.5 rounded bg-slate-900 dark:bg-emerald-600 text-white text-[9.5px] font-semibold hover:opacity-90 whitespace-nowrap">${esc(FLOW[flowIdx + 1])}</button>`
           : '';
-        return {
-          cells: [
-            chBadge(r.channel),
-            `<b>${esc(r.lineId || '-')}</b>`,
-            esc(r.orderId || '-'),
-            esc(r.monthLabel || '-'),
-            `<span class="font-mono text-[10.5px]" title="${escAttr(r.skuName || '')}">${esc(r.sku || '-')}</span>`,
-            statusBadgeHtml(r.finalStatus),
-            `<b>${inr(r.netSales)}</b>`,
-            r.effectiveCn > 0 ? `<span class="text-amber-600 dark:text-amber-400 font-semibold">${inr(r.effectiveCn)}</span>` : '-',
-            `<span class="text-rose-600 dark:text-rose-400">${inr(r.totalDeductions)}</span>`,
-            `<span class="font-bold text-teal-600 dark:text-teal-400">${inr(r.netSettled)}</span>`,
-            auditBadgeHtml(r.auditRemark),
-            `<div class="inline-flex items-center gap-1">${nextStepBtn}<button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold">Details</button></div>`
-          ]
-        };
-      });
-      return filterTable('Reconciliation', head, visibleRecoRows, getters, rows) + pager('Reconciliation', info);
+
+        const feeLines = [];
+        const isMyn = String(r.channel || '').toLowerCase() === 'myntra';
+        const isFk = String(r.channel || '').toLowerCase() === 'flipkart';
+        if (isMyn && r.payCount > 0) {
+          if (r.fwdCount > 0) feeLines.push(`<div class="rc-line"><span class="rc-lbl">Fwd Exp:</span><span class="rc-val red">${inr(r.fwdExpenses)}</span><span class="rc-lbl">| Settled:</span><span class="rc-val green">${inr(r.fwdSettled)}</span></div>`);
+          if (r.revCount > 0) feeLines.push(`<div class="rc-line"><span class="rc-lbl">Rev Net Exp:</span><span class="rc-val amber">${inr(r.revNetExpenses)}</span><span class="rc-lbl">| Settled:</span><span class="rc-val">${inr(r.revSettled)}</span></div>`);
+        }
+        if (r.commission) feeLines.push(`<div class="rc-line"><span class="rc-lbl">Commission:</span><span class="rc-val">${inr(r.commission)}</span></div>`);
+        if (r.shippingFee) feeLines.push(`<div class="rc-line"><span class="rc-lbl">Shipping${isMyn ? ' (18%)' : ''}:</span><span class="rc-val">${inr(r.shippingFee)}</span></div>`);
+        if (r.marketplaceFee || r.logisticsCommission) feeLines.push(`<div class="rc-line"><span class="rc-lbl">Marketplace Fee:</span><span class="rc-val">${inr(r.marketplaceFee || r.logisticsCommission)}</span></div>`);
+        if (r.pickAndPackFee || r.fixedFee) feeLines.push(`<div class="rc-line"><span class="rc-lbl">Pick/Fixed${isMyn ? ' (18%)' : ''}:</span><span class="rc-val">${inr((r.pickAndPackFee || 0) + (r.fixedFee || 0))}</span></div>`);
+        if (r.paymentGatewayFee || r.collectionFee || r.reverseShippingFee) feeLines.push(`<div class="rc-line"><span class="rc-lbl">PG/Coll/Rev:</span><span class="rc-val">${inr((r.paymentGatewayFee || 0) + (r.collectionFee || 0) + (r.reverseShippingFee || 0))}</span></div>`);
+        if (r.totalOfferAmount || r.myShare || r.offerAdjustments || r.customerAddOns || r.protectionFund) {
+          feeLines.push(`<div class="rc-line"><span class="rc-lbl">Offers/Adj:</span><span class="rc-val">${inr((r.totalOfferAmount || 0) + (r.myShare || 0) + (r.offerAdjustments || 0) + (r.customerAddOns || 0) + (r.protectionFund || 0))}</span></div>`);
+        }
+        if (r.refundAmt) feeLines.push(`<div class="rc-line"><span class="rc-lbl">Refund:</span><span class="rc-val red">${inr(r.refundAmt)}</span></div>`);
+        if (r.tcs || r.tds || r.gstOnMpFees) feeLines.push(`<div class="rc-line"><span class="rc-lbl">TCS/TDS/Tax:</span><span class="rc-val">${inr(r.tcs)} / ${inr(r.tds)} / ${inr(r.gstOnMpFees)}</span></div>`);
+        if (!feeLines.length) {
+          feeLines.push(`<div class="rc-line"><span class="rc-lbl">Commission / Fees:</span><span class="rc-val">-</span></div>`);
+          feeLines.push(`<div class="rc-line"><span class="rc-lbl">TCS / TDS / Taxes:</span><span class="rc-val">-</span></div>`);
+        }
+
+        const diffNum = Number(r.outstanding || 0);
+        const diffCls = Math.abs(diffNum) <= 1 ? 'green' : (diffNum > 1 ? 'red' : 'amber');
+        const diffSign = diffNum > 0 ? '+' : '';
+
+        let netHtml = `<div class="rc-line"><span class="rc-lbl">Net Sales:</span><span class="rc-val green">${inr(r.netSales)}</span></div>`;
+        if (isMyn && r.payCount > 0) {
+          netHtml += `
+            <div class="rc-line"><span class="rc-lbl">Total Exp:</span><span class="rc-val red">${inr(r.totalExpenses || r.totalDeductions)}</span></div>
+            <div class="rc-line"><span class="rc-lbl">After Exp Net:</span><span class="rc-val">${inr(r.netSalesAfterExpenses)}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Bank Net:</span><span class="rc-val bold">${inr(r.netSettled)}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Outstanding:</span><span class="rc-val ${diffCls}">${diffSign}${inr(diffNum)}</span></div>`;
+        } else if (isFk && r.payCount > 0) {
+          netHtml += `
+            <div class="rc-line"><span class="rc-lbl">Total Ded:</span><span class="rc-val red">${inr(r.totalExpenses || r.totalDeductions)}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Inv Settle:</span><span class="rc-val">${inr(r.invoiceSettlementValue)}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Bank Settle:</span><span class="rc-val bold">${inr(r.netSettled)}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Settle Diff:</span><span class="rc-val ${diffCls}">${diffSign}${inr(diffNum)}</span></div>`;
+        } else {
+          netHtml += `
+            <div class="rc-line"><span class="rc-lbl">Fees &amp; Tax:</span><span class="rc-val red">${inr(r.totalDeductions)}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Bank Settled:</span><span class="rc-val bold">${inr(r.netSettled)}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Difference:</span><span class="rc-val ${diffCls}">${diffSign}${inr(diffNum)}</span></div>`;
+        }
+
+        const cnMissCls = r.isCnMissing ? 'rc-col rc-cn-missing' : 'rc-col';
+        const cnMissPill = r.isCnMissing ? `<span class="rc-miss-pill">CN Missing</span>` : '';
+        const recoTagCls = (r.recoStatus === 'Matched' || r.recoStatus === 'Fully Reconciled') ? 'ok' : 'bad';
+
+        return `<div class="rc-row">
+          <div class="rc-col">
+            <div class="rc-sec-title">ORDER &amp; SALES DETAIL</div>
+            <div class="rc-order-id"><span>#${esc(r.lineId || r.orderId || '-')}</span>${chBadge(r.channel)}</div>
+            ${r.orderId && r.orderId !== r.lineId ? `<div class="rc-line"><span class="rc-lbl">Order ID:</span><span class="rc-val">${esc(r.orderId)}</span></div>` : ''}
+            <div class="rc-line"><span class="rc-lbl">Date:</span><span class="rc-val">${esc(r.orderDate || r.invoiceDate || '-')}</span></div>
+            <div class="rc-line"><span class="rc-lbl">SKU:</span><span class="rc-val font-mono" title="${escAttr(r.skuName || '')}">${esc(r.sku || '-')}</span></div>
+            <div class="rc-line"><span class="rc-lbl">State/QTY:</span><span class="rc-val">${esc(r.state || '-')} · ${r.qty || 1}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Status:</span><span class="rc-val">${esc(r.rawStatus || '-')}</span></div>
+          </div>
+
+          <div class="${cnMissCls}">
+            <div class="rc-sec-title">INVOICE &amp; RETURN DETAIL ${cnMissPill}</div>
+            <div class="rc-line"><span class="rc-lbl">Invoice:</span><span class="rc-val bold">${esc(r.invoiceNo || '-')}</span> ${miniInvPill(r.invoiceStatus)}</div>
+            <div class="rc-line"><span class="rc-lbl">Sales Amt:</span><span class="rc-val bold">${inr(r.grossSales)}</span></div>
+            <div class="rc-line"><span class="rc-lbl">CN:</span><span class="rc-val">${esc(r.cnNo || '-')}</span> ${miniInvPill(r.cnStatus)}</div>
+            <div class="rc-line"><span class="rc-lbl">CN Date:</span><span class="rc-val">${esc(r.cnDate || '-')}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Ret/CN Amt:</span><span class="rc-val ${r.effectiveCn > 0 ? 'red' : ''}">${inr(r.effectiveCn)}</span></div>
+          </div>
+
+          <div class="rc-col">
+            <div class="rc-sec-title">PAYMENT DETAIL</div>
+            <div class="rc-line"><span class="rc-lbl">NEFT_Ref:</span><span class="rc-val">${esc(r.neftRefs.join(', ') || '-')}</span></div>
+            <div class="rc-line"><span class="rc-lbl">C Pay No:</span><span class="rc-val">${esc(r.cPaymentNos.join(', ') || '-')}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Pay Date:</span><span class="rc-val">${esc(r.payDates.join(', ') || '-')}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Order_Type:</span><span class="rc-val">${esc(r.payOrderTypes.join(', ') || '-')}</span></div>
+            <div class="rc-line"><span class="rc-lbl">Net Cust Paid:</span><span class="rc-val ${r.netCustomerPaid > 0 ? 'green' : ''}">${inr(r.netCustomerPaid || r.fwdInvoiceAmt)}</span></div>
+          </div>
+
+          <div class="rc-col">
+            <div class="rc-sec-title">DEDUCTIONS &amp; FEES</div>
+            ${feeLines.join('')}
+            ${r.nodComments && r.nodComments.length ? `<div class="rc-line"><span class="rc-lbl">NOD:</span><span class="rc-val">${esc(r.nodComments.join(', '))}</span></div>` : ''}
+          </div>
+
+          <div class="rc-col">
+            <div class="rc-sec-title">NET RECONCILIATION</div>
+            ${netHtml}
+          </div>
+
+          <div class="rc-col rc-status-col">
+            <div class="rc-sec-title">FINAL STATUS</div>
+            <div class="rc-final-badge ${fbClass(r.finalStatus)}">${esc(r.finalStatus)}</div>
+            <span class="rc-sub-tag month">${esc(r.monthLabel || 'Unknown')}</span>
+            ${r.fwdCount > 0 ? `<span class="rc-sub-tag fwd">Forward</span>` : ''}
+            ${r.revCount > 0 ? `<span class="rc-sub-tag rev">Reverse</span>` : ''}
+            ${r.returnTypeFinal ? `<span class="rc-sub-tag ${r.returnTypeFinal === 'Logistics Return' ? 'warn' : 'rev'}">${esc(r.returnTypeFinal)}</span>` : ''}
+            ${r.recoStatus && r.recoStatus !== 'No Advice Linked' ? `<span class="rc-sub-tag ${recoTagCls}">${esc(r.recoStatus)}</span>` : `<span class="rc-sub-tag warn">No Advice</span>`}
+            ${auditBadgeHtml(r.auditRemark)}
+            <div class="flex items-center gap-1 mt-1">${nextStepBtn}<button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 border border-slate-200 dark:border-slate-700 text-[9.5px] font-semibold">Details</button></div>
+          </div>
+        </div>`;
+      }).join('') : `<div class="${card} p-8 text-center text-xs text-slate-400">No orders match the current filters.</div>`;
+
+      return filterTable('Reconciliation', head, visibleRecoRows, getters, [], { customBodyHtml: stripsHtml }) + pager('Reconciliation', info);
+    }
+
+    if (recoSubTab === 'matrix') {
+      const totalSettled = filteredOrders.reduce((s, r) => s + (Number(r.netSettled) || 0), 0);
+      const info = paginate('Reconciliation', filteredOrders, totalSettled, 'Net Settled');
+      const slice = info.slice;
+      const vSections = [
+        { title: '1. ORDER & SALES DETAIL', fields: [
+          { lbl: 'Channel', tot: '-', fn: r => chBadge(r.channel) },
+          { lbl: 'Order Line ID', tot: `${filteredOrders.length} orders`, fn: r => `<b>${esc(r.lineId || '-')}</b>` },
+          { lbl: 'Order ID', tot: '-', fn: r => esc(r.orderId || '-') },
+          { lbl: 'Month / Date', tot: '-', fn: r => esc((r.monthLabel || '') + (r.orderDate ? ' · ' + r.orderDate : '')) },
+          { lbl: 'SKU', tot: '-', fn: r => esc(r.sku || '-') },
+          { lbl: 'Gross Sales / Invoice', tot: inr(sum.grossSales), fn: r => `<b>${inr(r.grossSales)}</b>` }
+        ]},
+        { title: '2. INVOICE & RETURN DETAIL', fields: [
+          { lbl: 'Invoice No & Status', tot: '-', fn: r => esc(r.invoiceNo || '-') + (r.invoiceStatus ? ` (${esc(r.invoiceStatus)})` : '') },
+          { lbl: 'Credit Note No', tot: '-', fn: r => r.isCnMissing ? `<span class="text-rose-600 font-bold">CN Missing</span>` : esc(r.cnNo || '-') },
+          { lbl: 'Return / CN Value', tot: inr(sum.cretAmt + sum.rtoAmt), fn: r => inr(r.effectiveCn) },
+          { lbl: 'Net Expected Sales', tot: inr(sum.netSales), fn: r => `<b>${inr(r.netSales)}</b>` }
+        ]},
+        { title: '3. PAYMENT DETAIL & FEES', fields: [
+          { lbl: 'NEFT Ref / C Pay No', tot: '-', fn: r => esc([...r.neftRefs, ...r.cPaymentNos].join(', ') || '-') },
+          { lbl: 'Order Type', tot: '-', fn: r => esc(r.payOrderTypes.join(', ') || '-') },
+          { lbl: 'Net Customer Paid', tot: inr(sum.netCustRealization), fn: r => inr(r.netCustomerPaid || r.fwdInvoiceAmt) },
+          { lbl: 'Commission', tot: inr(sum.commission), fn: r => inr(r.commission) },
+          { lbl: 'Shipping (Fwd + Rev)', tot: inr(sum.fwdShip + sum.revShip), fn: r => inr((r.shippingFee || 0) + (r.reverseShippingFee || 0)) },
+          { lbl: 'Pick / Fixed / PG / Coll', tot: inr(sum.pickFixedPgColl), fn: r => inr((r.pickAndPackFee || 0) + (r.fixedFee || 0) + (r.paymentGatewayFee || 0) + (r.collectionFee || 0)) },
+          { lbl: 'Taxes (TCS/TDS/GST)', tot: inr(sum.taxes), fn: r => inr(r.totalTaxes) },
+          { lbl: 'Total Deductions', tot: inr(sum.totalDeductions), fn: r => `<span class="text-rose-600 font-semibold">${inr(r.totalDeductions)}</span>` }
+        ]},
+        { title: '4. NET RECONCILIATION & STATUS', fields: [
+          { lbl: 'Bank Settled (Net)', tot: inr(sum.netSettled), fn: r => `<b class="text-teal-600">${inr(r.netSettled)}</b>` },
+          { lbl: 'Outstanding / Diff', tot: inr(sum.outstanding), fn: r => `<b class="${Math.abs(r.outstanding) > 1 ? 'text-rose-600' : 'text-emerald-600'}">${inr(r.outstanding)}</b>` },
+          { lbl: 'Purchase Cost', tot: inr(sum.netPurchase), fn: r => inr(r.netPurchase) },
+          { lbl: 'Net P&L', tot: inr(sum.totalPl), fn: r => `<b class="${r.pl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${inr(r.pl)}</b>` },
+          { lbl: 'Final Status', tot: '-', fn: r => statusBadgeHtml(r.finalStatus) },
+          { lbl: 'Payment Reco / Audit', tot: '-', fn: r => `${auditBadgeHtml(r.auditRemark)} <button type="button" onclick="openRecoTxByKey('${escAttr(r.key)}')" class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[9px] font-semibold">View</button>` }
+        ]}
+      ];
+      const matrixColsHdr = slice.map(r => `<th class="${th} v-val-cell text-center">#${esc(r.lineId || r.orderId || '-')}</th>`).join('');
+      const matrixRowsHtml = vSections.map(sec => {
+        const secBanner = `<tr class="sec-row"><td colspan="${2 + slice.length}">${sec.title}</td></tr>`;
+        const fRows = sec.fields.map(fld => `<tr><td class="${td} v-hdr-cell">${esc(fld.lbl)}</td><td class="${td} v-tot-cell text-right">${fld.tot}</td>${slice.map(r => `<td class="${td} v-val-cell text-right">${fld.fn(r)}</td>`).join('')}</tr>`).join('');
+        return secBanner + fRows;
+      }).join('');
+      const matrixHtml = `<div class="${card} data-card mb-2"><div class="table-container"><table class="w-full table-text recon-table"><thead><tr><th class="${th} v-hdr-col">Vertical Field Header</th><th class="${th} v-tot-col text-right">Filtered Total</th>${matrixColsHdr}</tr></thead><tbody>${slice.length ? matrixRowsHtml : `<tr><td class="${td} text-center" colspan="3">No orders match current filters.</td></tr>`}</tbody></table></div></div>`;
+      return filterTable('Reconciliation', head, visibleRecoRows, getters, [], { customBodyHtml: matrixHtml }) + pager('Reconciliation', info);
     }
 
     let bodyHtml = '';
@@ -8899,70 +9561,115 @@ const V = {
       `).join('');
 
       const showSheetCol = (mappingEditTab === 'Payment received');
+      const detectedHeaders = getDetectedRawHeaders_(mappingEditChannel, mappingEditTab);
+      const totalCols = schema.length;
       const rowsHtml = schema.map((f, idx) => {
-        const currentKws = getFieldKeywords(mappingEditChannel, mappingEditTab, f.key).join(', ');
+        const currentArr = getFieldKeywords(mappingEditChannel, mappingEditTab, f.key);
+        const currentKws = currentArr.join(', ');
+        const firstExpr = currentArr[0] || '';
+        const isFormula = firstExpr.indexOf('+') !== -1;
+        const isVis = isMappingFieldVisible(mappingEditChannel, mappingEditTab, f.key);
         const currentSheet = showSheetCol ? getFieldSourceSheet(mappingEditChannel, mappingEditTab, f.key) : '';
+        const dropOpts = ['<option value="">(None / Auto Match)</option>']
+          .concat(detectedHeaders.map(h => `<option value="${escAttr(h)}" ${firstExpr === h ? 'selected' : ''}>${esc(h)}</option>`))
+          .concat(isFormula ? [`<option value="${escAttr(firstExpr)}" selected>${esc(firstExpr)} (Formula)</option>`] : []);
         return `
-          <tr class="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-            <td class="p-2.5 text-center text-slate-400 font-semibold w-10">${idx + 1}</td>
-            <td class="p-2.5 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap w-56">
-              ${esc(f.label)}
-              <span class="ml-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${f.type === 'num' ? 'Number' : 'Text'}</span>
-              ${f.required ? `<span class="ml-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">Mandatory</span>` : ''}
+          <tr draggable="${canEditSettings ? 'true' : 'false'}" data-idx="${idx}"
+            ondragstart="window._mapDragIdx=${idx}; this.classList.add('dragging-row'); event.dataTransfer.effectAllowed='move';"
+            ondragend="this.classList.remove('dragging-row'); this.closest('tbody').querySelectorAll('tr').forEach(r=>r.classList.remove('drag-over-row'));"
+            ondragover="event.preventDefault(); this.closest('tbody').querySelectorAll('tr').forEach(r=>r.classList.remove('drag-over-row')); if(window._mapDragIdx!==${idx}) this.classList.add('drag-over-row');"
+            ondrop="event.preventDefault(); this.closest('tbody').querySelectorAll('tr').forEach(r=>r.classList.remove('drag-over-row')); if(window._mapDragIdx!==undefined && window._mapDragIdx!==${idx}){ moveMappingField_(window._mapDragIdx, ${idx}); } window._mapDragIdx=undefined;"
+            class="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+            <td class="p-1.5 text-center whitespace-nowrap w-20">
+              <div class="inline-flex items-center gap-1">
+                <span class="cursor-grab text-slate-400 select-none px-0.5" title="Drag to reorder">⋮⋮</span>
+                <button type="button" ${(!canEditSettings || idx === 0) ? 'disabled' : ''} onclick="moveMappingField_(${idx}, ${idx - 1})" title="Move Up" class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[10px] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">↑</button>
+                <button type="button" ${(!canEditSettings || idx === totalCols - 1) ? 'disabled' : ''} onclick="moveMappingField_(${idx}, ${idx + 1})" title="Move Down" class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[10px] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">↓</button>
+              </div>
             </td>
-            <td class="p-2.5">
+            <td class="p-1.5 text-center w-12">
+              <input type="checkbox" ${isVis ? 'checked' : ''} ${(!canEditSettings || f.required) ? 'disabled' : ''} onchange="toggleMappingFieldShow('${escAttr(f.key)}', this.checked)" class="accent-emerald-600 w-3.5 h-3.5 cursor-pointer" />
+            </td>
+            <td class="p-1.5 text-center text-slate-400 font-semibold w-8">${idx + 1}</td>
+            <td class="p-1.5 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap w-48">
+              ${esc(f.label)}
+              ${f.required ? `<span class="ml-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">Core</span>` : ''}
+            </td>
+            <td class="p-1.5 w-20">
+              <select ${canEditSettings ? '' : 'disabled'} onchange="updateMappingFieldType('${escAttr(f.key)}', this.value)" class="w-full border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-1 text-[10.5px] bg-slate-50/60 dark:bg-slate-950 font-semibold">
+                <option value="str" ${f.type !== 'num' ? 'selected' : ''}>Text</option>
+                <option value="num" ${f.type === 'num' ? 'selected' : ''}>Number</option>
+              </select>
+            </td>
+            <td class="p-1.5 w-48">
+              <select ${canEditSettings ? '' : 'disabled'} onchange="applyMappingSelectDropdown('${escAttr(f.key)}', this.value)" class="w-full border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-[10.5px] bg-slate-50/60 dark:bg-slate-950">
+                ${dropOpts.join('')}
+              </select>
+            </td>
+            <td class="p-1.5">
               <input id="map-inp-${escAttr(mappingEditChannel)}-${escAttr(mappingEditTab)}-${escAttr(f.key)}" type="text"
                 value="${escAttr(currentKws)}"
                 oninput="updateMappingInput('${escAttr(mappingEditChannel)}', '${escAttr(mappingEditTab)}', '${escAttr(f.key)}', this.value)"
-                placeholder="${f.required ? 'Channel column keywords (auto-falls back to selected channel)' : 'Blank chhodenge toh upload par is column mein kuch nahi aayega'}"
-                class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-[11px] bg-slate-50/60 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500 transition-colors" />
+                placeholder="Excel column, ColA + ColB formula, or comma aliases"
+                class="w-full border border-slate-200 dark:border-slate-700 rounded-md px-2.5 py-1 text-[11px] bg-slate-50/60 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500 transition-colors" />
             </td>
             ${showSheetCol ? `
-            <td class="p-2.5 w-48">
+            <td class="p-1.5 w-36">
               <input id="map-sheet-${escAttr(mappingEditChannel)}-${escAttr(mappingEditTab)}-${escAttr(f.key)}" type="text"
                 value="${escAttr(currentSheet)}"
                 oninput="updateMappingSheetSource('${escAttr(mappingEditChannel)}', '${escAttr(mappingEditTab)}', '${escAttr(f.key)}', this.value)"
-                placeholder="All Sheets (or e.g. Ads, Fines)"
-                class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] bg-slate-50/60 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500 transition-colors" />
+                placeholder="All Sheets"
+                class="w-full border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-[10.5px] bg-slate-50/60 dark:bg-slate-950 focus:bg-white focus:outline-none focus:border-emerald-500 transition-colors" />
             </td>` : ''}
-            <td class="p-2.5 text-center w-12">
-              ${(canEditSettings && !f.required) ? `<button type="button" onclick="deleteColumnFromMapping('${escAttr(f.key)}')" title="Delete column" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold">✕</button>` : ''}
+            <td class="p-1.5 text-center w-10">
+              ${(canEditSettings && !f.required) ? `<button type="button" onclick="deleteColumnFromMapping('${escAttr(f.key)}')" title="Delete column" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold">✕</button>` : '<span class="text-[10px] text-slate-400">Core</span>'}
             </td>
           </tr>
         `;
       }).join('');
 
       return `
-        <div class="space-y-3 flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="space-y-2.5 flex-1 flex flex-col min-h-0 overflow-hidden">
           ${subNavHtml}
-          <div class="${card} flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0">
-            <div>
+          <div class="${card} flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 shrink-0 p-3">
+            <div class="min-w-0">
               <h2 class="text-sm font-bold text-slate-900 dark:text-white">Header Mapping — ${esc(tabLabel(mappingEditTab))} (${esc(mappingEditChannel)})</h2>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Naya column add karne ke liye "+ Add Column" button dabayein. ${showSheetCol ? 'Flipkart jaisi multi-sheet files ke liye "Source Sheet" me specific sheet ka naam (e.g. Ads, Fines, Flipkart Advice) bhi de sakte hain.' : ''}</p>
+              <p class="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">Columns reorder (⋮⋮ ↑ ↓), Show/Hide checkbox, Text/Number type, aur multi-column formula (e.g. <code>IGST_TCS + CGST_TCS + SGST_TCS</code>) set karein.</p>
             </div>
-            <div class="flex items-center gap-2 shrink-0 flex-wrap">
-              ${mappingSaveStatus ? `<span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">${esc(mappingSaveStatus)}</span>` : ''}
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+              ${mappingSaveStatus ? `<span class="text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 mr-1">${esc(mappingSaveStatus)}</span>` : ''}
               ${canEditSettings ? `
-                <button type="button" onclick="addNewColumnToMapping()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shadow-sm">+ Add Column</button>
-                <button type="button" onclick="resetChannelTabMapping('${escAttr(mappingEditChannel)}', '${escAttr(mappingEditTab)}')" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold hover:bg-amber-100">Reset Default</button>
-                <button type="button" onclick="saveAllHeaderMappings()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700 shadow-sm">Save Mapping</button>
+                <input id="inlineNewMapColName" type="text" placeholder="New Column Name…" class="w-36 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-[11px] bg-white dark:bg-slate-950" />
+                <select id="inlineNewMapColType" class="border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-1 text-[11px] bg-white dark:bg-slate-950">
+                  <option value="str">Text</option>
+                  <option value="num">Number</option>
+                </select>
+                <button type="button" onclick="addNewColumnToMapping(($('inlineNewMapColName')||{}).value, ($('inlineNewMapColType')||{}).value)" class="px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shadow-sm">+ Add Column</button>
+                <button type="button" onclick="selectAllMappingFields()" class="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">✓ Select All</button>
+                <button type="button" onclick="unselectAllMappingFields()" class="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">Unselect All</button>
+                <button type="button" onclick="resetChannelTabMapping('${escAttr(mappingEditChannel)}', '${escAttr(mappingEditTab)}')" class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10.5px] font-semibold hover:bg-amber-100">Reset</button>
+                <button type="button" onclick="saveAllHeaderMappings()" class="px-3 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700 shadow-sm">Save &amp; Apply</button>
               ` : ''}
             </div>
           </div>
-          <div class="flex flex-wrap gap-1.5 items-center bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-2.5 rounded-xl shrink-0">
+          <div class="flex flex-wrap gap-1.5 items-center bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-2.5 py-2 rounded-xl shrink-0">
             <span class="text-[10px] uppercase font-bold text-slate-400 mr-1">Channel:</span>
             ${channelOptions}
           </div>
-          <div class="flex flex-wrap gap-2 shrink-0">${tabPills}</div>
+          <div class="flex flex-wrap gap-1.5 shrink-0">${tabPills}</div>
           <div class="${card} flex-1 min-h-0 overflow-auto p-0">
             <table class="w-full text-left table-text border-collapse">
               <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 z-10">
                 <tr>
-                  <th class="p-2.5 text-center text-[10px] uppercase text-slate-500 font-semibold">#</th>
-                  <th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold">Website Header (${esc(tabLabel(mappingEditTab))})</th>
-                  <th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold">Excel Column Aliases / Keywords (Comma Separated)</th>
-                  ${showSheetCol ? `<th class="p-2.5 text-left text-[10px] uppercase text-slate-500 font-semibold w-48">Source Sheet (Optional)</th>` : ''}
-                  <th class="p-2.5 text-center text-[10px] uppercase text-slate-500 font-semibold w-12">Del</th>
+                  <th class="p-2 text-center text-[10px] uppercase text-slate-500 font-semibold w-20">Move</th>
+                  <th class="p-2 text-center text-[10px] uppercase text-slate-500 font-semibold w-12">Show</th>
+                  <th class="p-2 text-center text-[10px] uppercase text-slate-500 font-semibold w-8">#</th>
+                  <th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold w-48">Target Header</th>
+                  <th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold w-20">Type</th>
+                  <th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold w-48">Mapped Column</th>
+                  <th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold">Formula / Multi-Column Sum / Aliases (ColA + ColB)</th>
+                  ${showSheetCol ? `<th class="p-2 text-left text-[10px] uppercase text-slate-500 font-semibold w-36">Source Sheet</th>` : ''}
+                  <th class="p-2 text-center text-[10px] uppercase text-slate-500 font-semibold w-10">Action</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
